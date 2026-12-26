@@ -1,0 +1,801 @@
+#!/usr/bin/env python3
+# Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+"""Target-XS in three layers:
+  catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
+  apps/<app>/requires.yaml      what an app requires and can use besides (or a manifest in the app's own repo)
+  boards/esp32/devices/*.yaml   one file per ESP32 board: what it has and how it is wired - chip, display,
+                                touch, backlight, sound, LED, sensors, the board check, defaults. A board may
+                                extend another one (extends: <id>) and only name what differs. Register tables
+                                live in boards/esp32/devices/init/.
+
+    python tools/tgxs.py check                 validate every file and cross-check pins
+    python tools/tgxs.py list [--ids]                  one line per board
+    python tools/tgxs.py show <id>             the resolved board as JSON
+    python tools/tgxs.py gen <id> <dir>        devcfg.h, devguard_board.h, sdkconfig.tgxs and devcfg.json for a build
+    python tools/tgxs.py boards <target> <dir> devboards.h: the guards of every board for one target (analyzer)
+    python tools/tgxs.py caps <id>             what the board has, by the capability catalog, with grades
+    python tools/tgxs.py match <app> <id>      does the app fit the board? exit 0 yes, 3 no (and why)
+    python tools/tgxs.py release <app>         the boards the app is built for, one per line (skipped ones and
+                                                why go to stderr)
+    python tools/tgxs.py docs                  docs/BOARDS.md (boards, capabilities, apps)
+
+    gen <id> <dir> --app <app>   additionally devapp.h: the features the app is built with on this board
+    gen <id> <dir> --manifest <file.yaml>   the same with a manifest kept in another project (e.g. MCS4-Twin);
+                                 match and release take such a file in place of <app> as well
+
+The capability catalog (catalog/capabilities.yaml, schema/app.schema.json) is platform-neutral: an app's manifest names
+capabilities, not chips or pins. Board files, the board check and the drivers are this database's ESP32
+side; a database for another platform keeps the same catalog, so one manifest serves every platform.
+
+Nothing here talks to hardware."""
+import copy
+import glob
+import json
+import os
+import re
+import sys
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>/devices
+
+
+def _devices(root):
+    return os.path.join(root, "boards", PLATFORM, "devices")
+VERSION = "P1V1R1"
+MAGIC = "TGXS-P1V1R1-20261225"
+HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
+          "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
+
+
+# ---- loading -------------------------------------------------------------------------------------
+def _files(root=ROOT):
+    return sorted(glob.glob(os.path.join(_devices(root), "*.yaml")))
+
+
+def raw_all(root=ROOT):
+    out = {}
+    for f in _files(root):
+        with open(f, encoding="utf-8") as fh:
+            d = yaml.safe_load(fh)
+        if not isinstance(d, dict) or "id" not in d:
+            raise ValueError("%s: no id" % os.path.basename(f))
+        if d["id"] in out:
+            raise ValueError("%s: id %s twice" % (os.path.basename(f), d["id"]))
+        d["_file"] = os.path.relpath(f, root)
+        out[d["id"]] = d
+    return out
+
+
+def _merge(base, over):
+    """dictionaries merge key by key; anything else (lists, values) is replaced"""
+    r = copy.deepcopy(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(r.get(k), dict):
+            r[k] = _merge(r[k], v)
+        else:
+            r[k] = copy.deepcopy(v)
+    return r
+
+
+def resolve(dev_id, raws=None, root=ROOT, _seen=()):
+    raws = raws or raw_all(root)
+    if dev_id not in raws:
+        raise KeyError("no board %s (known: %s)" % (dev_id, ", ".join(sorted(raws))))
+    d = raws[dev_id]
+    if dev_id in _seen:
+        raise ValueError("extends loop at %s" % dev_id)
+    if "extends" in d:
+        base = resolve(d["extends"], raws, root, _seen + (dev_id,))
+        base.pop("_file", None)
+        own = {k: v for k, v in d.items() if k not in ("extends", "replace")}
+        merged = _merge(base, own)
+        for k in d.get("replace", []):              # sections the board states whole, not merged with its base
+            merged[k] = copy.deepcopy(d[k])
+        merged["extends"] = d["extends"]
+        # the sources of the base stay valid for what was not overridden
+        merged["sources"] = d.get("sources", []) + [s for s in base.get("sources", []) if s not in d.get("sources", [])]
+        return merged
+    return copy.deepcopy(d)
+
+
+def init_table(name, root=ROOT):
+    with open(os.path.join(_devices(root), "init", name + ".yaml"), encoding="utf-8") as fh:
+        t = yaml.safe_load(fh)
+    seq = []
+    for row in t["seq"]:
+        reg, data, wait = row
+        seq.append((int(reg), [int(x) for x in data], int(wait)))
+    return seq
+
+
+# ---- checking ------------------------------------------------------------------------------------
+def _schema(root=ROOT):
+    with open(os.path.join(root, "schema", "board.schema.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _pins(d):
+    """every GPIO the board file assigns, with what it is for"""
+    used = []
+
+    def add(p, what):
+        if isinstance(p, int) and p >= 0:
+            used.append((p, what))
+    if "i2c" in d:
+        add(d["i2c"]["sda"], "i2c sda")
+        add(d["i2c"]["scl"], "i2c scl")
+    disp = d["display"]
+    if "spi" in disp:
+        for k in ("mosi", "miso", "sclk", "cs", "dc", "rst"):
+            add(disp["spi"][k], "display " + k)
+    if "rgb" in disp:
+        for k in ("hsync_gpio", "vsync_gpio", "de_gpio", "pclk_gpio"):
+            add(disp["rgb"][k], "display " + k)
+        for i, p in enumerate(disp["rgb"]["data"]):
+            add(p, "display data %d" % i)
+    if "setup" in disp:
+        add(disp["setup"]["sda"], "display setup sda")
+        add(disp["setup"]["scl"], "display setup scl")
+    bl = d["backlight"]
+    if bl["kind"] == "gpio_pwm":
+        add(bl["pin"], "backlight")
+    t = d["touch"]
+    for k in ("int", "clk", "din", "dout", "cs"):
+        if isinstance(t.get(k), int):
+            add(t[k], "touch " + k)
+    s = d["sound"]
+    if s["kind"] == "dac":
+        add(s["dac_gpio"], "sound dac")
+        add(s["amp_enable"]["pin"], "sound amp enable")
+    led = d["led"]
+    if led["kind"] == "rgb_gpio":
+        for k in ("r", "g", "b"):
+            add(led[k], "led " + k)
+    return used
+
+
+def check_one(d, raws, root=ROOT):
+    import jsonschema
+    errs = []
+    clean = {k: v for k, v in d.items() if not k.startswith("_")}
+    v = jsonschema.Draft202012Validator(_schema(root))
+    for e in sorted(v.iter_errors(clean), key=lambda e: list(e.path)):
+        errs.append("%s: %s" % ("/".join(str(p) for p in e.path) or "(top)", e.message))
+    if errs:
+        return errs
+    # pins: none twice, unless the board shares a bus on purpose (touch on the display's SPI bus)
+    seen = {}
+    shared_ok = {("display mosi", "touch din"), ("display miso", "touch dout"), ("display sclk", "touch clk")}
+    for p, what in _pins(d):
+        if p in seen and (seen[p], what) not in shared_ok:
+            errs.append("GPIO %d used twice: %s and %s" % (p, seen[p], what))
+        seen.setdefault(p, what)
+    for p in d.get("safety", {}).get("never_drive", []):
+        if p in seen:
+            errs.append("GPIO %d is on the never-drive list but assigned to %s" % (p, seen[p]))
+    # targets: what the chip can do
+    chip = d["chip"]
+    if chip["target"] == "esp32":
+        if d["display"]["bus"] == "rgb":
+            errs.append("an RGB panel needs the ESP32-S3 LCD peripheral")
+        if chip["psram"] == "octal":
+            errs.append("the ESP32 has no octal PSRAM")
+        if any(p > 39 for p, _ in seen.items()):
+            errs.append("the ESP32 has no GPIO above 39")
+    if d["display"]["bus"] == "rgb" and "rgb" not in d["display"]:
+        errs.append("display bus rgb without rgb timing")
+    if d["display"]["bus"] == "spi" and "spi" not in d["display"]:
+        errs.append("display bus spi without spi pins")
+    if d["guard"]["chip"] != chip["target"]:
+        errs.append("guard chip %s differs from the target %s" % (d["guard"]["chip"], chip["target"]))
+    exp_names = set(d.get("expander", {}).get("outputs", {}))
+    refs = [d["backlight"].get("bit")] if d["backlight"]["kind"] == "expander_bit" else []
+    if d["sound"]["kind"] == "buzzer_expander":
+        refs.append(d["sound"].get("bit"))
+    for k in ("cs", "rst"):
+        r = d["display"].get("setup", {}).get(k)
+        if isinstance(r, dict):
+            refs.append(r["expander"])
+    if isinstance(d["touch"].get("rst"), dict):
+        refs.append(d["touch"]["rst"]["expander"])
+    if isinstance(d["display"].get("rst"), dict):
+        refs.append(d["display"]["rst"]["expander"])
+    if isinstance(d["storage"].get("cs"), dict):
+        refs.append(d["storage"]["cs"]["expander"])
+    for x in d.get("io", []):
+        if isinstance(x.get("pin"), dict):
+            refs.append(x["pin"]["expander"])
+    pid = d["guard"].get("panel_id")
+    if pid and any(len(a) != len(pid["expect"]) for a in pid.get("also", [])):
+        errs.append("guard.panel_id.also: every identity must have as many bytes as expect")
+    for r in refs:
+        if r not in exp_names:
+            errs.append("expander output %r is not defined" % r)
+    if "setup" in d["display"]:
+        try:
+            init_table(d["display"]["setup"]["init"], root)
+        except (OSError, KeyError, ValueError) as e:
+            errs.append("init table %s: %s" % (d["display"]["setup"]["init"], e))
+    if d["touch"]["controller"] == "xpt2046" and d["touch"]["bus"] == "spi_shared" and d["display"]["bus"] != "spi":
+        errs.append("touch on the display's SPI bus, but the display is not on SPI")
+    return errs
+
+
+def check(root=ROOT):
+    raws = raw_all(root)
+    report = {}
+    for i in sorted(raws):
+        try:
+            d = resolve(i, raws, root)
+            report[i] = check_one(d, raws, root)
+        except (KeyError, ValueError) as e:
+            report[i] = [str(e)]
+    return report
+
+
+# ---- generating ----------------------------------------------------------------------------------
+def _c_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def gen_header(d, root=ROOT):
+    L = ["// Target-XS - generated configuration for %s (from %s)" % (d["name"], d.get("_file", d["id"])),
+         "// " + HEADER.replace("\n", "\n// "),
+         "// Generated by tools/tgxs.py - do not edit; change the device file instead.",
+         "#pragma once", "#include <stdint.h>", ""]
+
+    def D(name, value):
+        L.append("#define %-28s %s" % (name, value))
+    D("DEV_ID", _c_str(d["id"]))
+    D("DEV_NAME", _c_str(d["name"]))
+    D("DEV_STATUS", _c_str(d["status"]))
+    D("TGXS_VERSION", _c_str(VERSION))
+    D("TGXS_MAGIC", _c_str(MAGIC))
+    c = d["chip"]
+    D("DEV_TARGET_" + c["target"].upper(), 1)
+    D("DEV_FLASH_MB", c["flash_mb"])
+    D("DEV_PSRAM_MB", c["psram_mb"])
+    if "i2c" in d:
+        D("DEV_I2C", 1)
+        D("DEV_I2C_SDA", d["i2c"]["sda"])
+        D("DEV_I2C_SCL", d["i2c"]["scl"])
+        D("DEV_I2C_HZ", d["i2c"]["hz"])
+    else:
+        D("DEV_I2C", 0)
+    e = d.get("expander")
+    if e:
+        D("DEV_EXP_" + e["chip"].upper(), 1)
+        D("DEV_EXP_ADDR", "0x%02X" % e.get("addr", 0))
+        mask = 0
+        for name, bit in sorted(e["outputs"].items(), key=lambda kv: kv[1]):
+            D("DEV_EXP_BIT_" + name.upper(), bit)
+            mask |= 1 << bit
+        D("DEV_EXP_OUT_MASK", "0x%02X" % mask)
+        idle = 0
+        for name in e.get("idle_high", []):
+            idle |= 1 << e["outputs"][name]
+        D("DEV_EXP_IDLE", "0x%02X" % idle)
+    else:
+        D("DEV_EXP_NONE", 1)
+    disp = d["display"]
+    D("DEV_DISP_" + disp["bus"].upper(), 1)
+    D("DEV_DISP_DRV_" + disp["driver"].upper(), 1)
+    D("DEV_DISP_W", disp["width"])
+    D("DEV_DISP_H", disp["height"])
+    D("DEV_DISP_BGR", 1 if disp["color_order"] == "bgr" else 0)
+    D("DEV_DISP_INVERT", 1 if disp["invert"] else 0)
+    # how the panel's memory is mapped onto the glass: mirrored columns (MADCTL MX) or rows (MY)
+    D("DEV_DISP_MIRROR_X", 1 if disp.get("mirror_x") else 0)
+    D("DEV_DISP_MIRROR_Y", 1 if disp.get("mirror_y") else 0)
+    D("DEV_DISP_LANDSCAPE", 1 if disp["natural"] == "landscape" else 0)
+    # the panel's own reset line where it is not part of the SPI pins or the set-up bus
+    if isinstance(disp.get("rst"), dict):
+        D("DEV_DISP_RST_EXP_BIT", e["outputs"][disp["rst"]["expander"]])
+    elif isinstance(disp.get("rst"), int) and disp["rst"] >= 0:
+        D("DEV_DISP_RST_GPIO", disp["rst"])
+    if "spi" in disp:
+        s = disp["spi"]
+        D("DEV_SPI_HOST", {"hspi": "SPI2_HOST", "spi2": "SPI2_HOST", "vspi": "SPI3_HOST", "spi3": "SPI3_HOST"}[s["host"]])
+        for k in ("mosi", "miso", "sclk", "cs", "dc", "rst", "hz"):
+            D("DEV_SPI_" + k.upper(), s[k])
+    if "rgb" in disp:
+        r = disp["rgb"]
+        D("DEV_RGB_PCLK_HZ", r["pclk_hz"])
+        for k in ("pulse", "back", "front"):
+            D("DEV_RGB_HSYNC_" + k.upper(), r["hsync"][k])
+            D("DEV_RGB_VSYNC_" + k.upper(), r["vsync"][k])
+        D("DEV_RGB_PCLK_NEG", 1 if r["pclk_active_neg"] else 0)
+        for k in ("hsync_gpio", "vsync_gpio", "de_gpio", "pclk_gpio"):
+            D("DEV_RGB_" + k.upper(), r[k])
+        D("DEV_RGB_DATA", "{" + ", ".join(str(p) for p in r["data"]) + "}")
+    if "setup" in disp:
+        st = disp["setup"]
+        D("DEV_SETUP_SPI9", 1)
+        D("DEV_SETUP_SDA", st["sda"])
+        D("DEV_SETUP_SCL", st["scl"])
+        for k in ("cs", "rst"):
+            if isinstance(st[k], dict):
+                D("DEV_SETUP_%s_EXP_BIT" % k.upper(), e["outputs"][st[k]["expander"]])
+            else:
+                D("DEV_SETUP_%s_GPIO" % k.upper(), st[k])
+        seq = init_table(st["init"], root)
+        flat = []
+        for reg, data, wait in seq:
+            flat += [reg, len(data), wait & 0xFF, wait >> 8] + data
+        L.append("// register table %s: per entry register, count, wait (lo, hi), data" % st["init"])
+        D("DEV_SETUP_INIT_LEN", len(flat))
+        D("DEV_SETUP_INIT", "{" + ", ".join("0x%02X" % b for b in flat) + "}")
+    bl = d["backlight"]
+    D("DEV_BL_" + bl["kind"].upper(), 1)
+    if bl["kind"] == "gpio_pwm":
+        D("DEV_BL_PIN", bl["pin"])
+    else:
+        D("DEV_BL_EXP_BIT", e["outputs"][bl["bit"]])
+    D("DEV_BL_ACTIVE_HIGH", 1 if bl["active_high"] else 0)
+    t = d["touch"]
+    D("DEV_TOUCH_" + t["controller"].upper(), 1)
+    D("DEV_TOUCH_BUS_" + t["bus"].upper(), 1)
+    if t.get("addrs"):
+        D("DEV_TOUCH_ADDRS", "{" + ", ".join("0x%02X" % a for a in t["addrs"]) + "}")
+    for k in ("int", "clk", "din", "dout", "cs", "hz"):
+        if k in t:
+            D("DEV_TOUCH_" + k.upper(), t[k])
+    if isinstance(t.get("rst"), dict):
+        D("DEV_TOUCH_RST_EXP_BIT", e["outputs"][t["rst"]["expander"]])
+    elif isinstance(t.get("rst"), int):
+        D("DEV_TOUCH_RST_GPIO", t["rst"])
+    D("DEV_TOUCH_CALIBRATE", 1 if t.get("calibrate") else 0)
+    s = d["sound"]
+    D("DEV_SOUND_" + s["kind"].upper(), 1)
+    if s["kind"] == "dac":
+        D("DEV_SOUND_DAC_GPIO", s["dac_gpio"])
+        D("DEV_SOUND_AMP_PIN", s["amp_enable"]["pin"])
+        D("DEV_SOUND_AMP_ACTIVE_LOW", 1 if s["amp_enable"]["active_low"] else 0)
+    if s["kind"] == "buzzer_expander":
+        D("DEV_SOUND_EXP_BIT", e["outputs"][s["bit"]])
+    D("DEV_SOUND_DEFAULT_ON", 1 if s.get("default_on", s["kind"] != "none") else 0)
+    led = d["led"]
+    D("DEV_LED_" + led["kind"].upper(), 1)
+    if led["kind"] == "rgb_gpio":
+        D("DEV_LED_R", led["r"])
+        D("DEV_LED_G", led["g"])
+        D("DEV_LED_B", led["b"])
+        D("DEV_LED_ACTIVE_LOW", 1 if led.get("active_low") else 0)
+    for sen in d.get("sensors", []):
+        D("DEV_HAS_" + sen["kind"].upper(), 1)
+        if "addrs" in sen:
+            D("DEV_%s_ADDRS" % sen["kind"].upper(), "{" + ", ".join("0x%02X" % a for a in sen["addrs"]) + "}")
+        else:
+            D("DEV_%s_ADDR" % sen["kind"].upper(), "0x%02X" % sen["addr"])
+    g = d["guard"]
+    D("DEV_GUARD_MIN_FLASH_MB", g["min_flash_mb"])
+    D("DEV_GUARD_MIN_PSRAM_MB", g.get("min_psram_mb", 0))
+    D("DEV_GUARD_PULLED_UP", "{" + ", ".join(str(p) for p in g.get("pulled_up", [])) + "}")
+    D("DEV_GUARD_PULLED_UP_N", len(g.get("pulled_up", [])))
+    D("DEV_GUARD_NOT_PULLED_UP", "{" + ", ".join(str(p) for p in g.get("not_pulled_up", [])) + "}")
+    D("DEV_GUARD_NOT_PULLED_UP_N", len(g.get("not_pulled_up", [])))
+    ids = []
+    for x in g.get("i2c_ids", []):
+        for a in x.get("addrs", [x.get("addr")]):
+            ids.append("{0x%02X, %d, %d, %s}" % (a, x.get("reg", -1), x.get("value", -1), _c_str(x["what"])))
+    L.append("typedef struct { uint8_t addr; int16_t reg; int16_t value; const char* what; } dev_i2c_id_t;")
+    L.append("typedef struct { uint8_t addr; int16_t reg; int16_t value; const char* what; uint8_t group; } dev_i2c_id_g_t;")
+    groups = []
+    for gi, x in enumerate(g.get("i2c_ids", [])):
+        for a in x.get("addrs", [x.get("addr")]):
+            groups.append("{0x%02X, %d, %d, %s, %d}" % (a, x.get("reg", -1), x.get("value", -1), _c_str(x["what"]), gi))
+    D("DEV_GUARD_I2C_IDS", "{" + ", ".join(groups) + "}")
+    D("DEV_GUARD_I2C_IDS_N", len(groups))
+    D("DEV_GUARD_I2C_GROUPS", len(g.get("i2c_ids", [])))
+    if "panel_id" in g:
+        D("DEV_GUARD_PANEL_CMD", "0x%02X" % g["panel_id"]["cmd"])
+        D("DEV_GUARD_PANEL_EXPECT", "{" + ", ".join("0x%02X" % b for b in g["panel_id"]["expect"]) + "}")
+        D("DEV_GUARD_PANEL_N", len(g["panel_id"]["expect"]))
+        D("DEV_GUARD_PANEL_WHAT", _c_str(g["panel_id"]["what"]))
+        # other identities the same board is known to answer with (another panel batch, the datasheet default)
+        alts = [a for a in g["panel_id"].get("also", []) if len(a) == len(g["panel_id"]["expect"])]
+        D("DEV_GUARD_PANEL_ALT_N", len(alts))
+        if alts:
+            D("DEV_GUARD_PANEL_ALT", "{" + ", ".join("{" + ", ".join("0x%02X" % b for b in a) + "}" for a in alts) + "}")
+    df = d["defaults"]
+    D("DEV_DEF_LANDSCAPE", 1 if df["orientation"] == "landscape" else 0)
+    D("DEV_DEF_DIM_AFTER_S", df["dim_after_s"])
+    D("DEV_DEF_OFF_AFTER_S", df["off_after_s"])
+    nd = d.get("safety", {}).get("never_drive", [])
+    D("DEV_NEVER_DRIVE", "{" + ", ".join(str(p) for p in nd) + "}")
+    D("DEV_NEVER_DRIVE_N", len(nd))
+    return "\n".join(L) + "\n"
+
+
+def gen_sdkconfig(d):
+    c = d["chip"]
+    L = ["# Target-XS - sdkconfig defaults for %s" % d["name"], "# " + HEADER.replace("\n", "\n# "),
+         'CONFIG_IDF_TARGET="%s"' % c["target"],
+         "CONFIG_ESPTOOLPY_FLASHSIZE_%dMB=y" % c["flash_mb"],
+         'CONFIG_ESPTOOLPY_FLASHSIZE="%dMB"' % c["flash_mb"],
+         "CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y",
+         "CONFIG_FREERTOS_HZ=1000",
+         "CONFIG_ESP_TASK_WDT_TIMEOUT_S=10"]
+    if c["psram"] == "octal":
+        L += ["CONFIG_SPIRAM=y", "CONFIG_SPIRAM_MODE_OCT=y", "CONFIG_SPIRAM_SPEED_80M=y", "CONFIG_SPIRAM_USE_MALLOC=y"]
+    elif c["psram"] == "quad":
+        L += ["CONFIG_SPIRAM=y", "CONFIG_SPIRAM_USE_MALLOC=y"]
+    if c["target"] == "esp32s3":
+        L += ["CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y"]
+    else:
+        L += ["CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y"]
+    if c["usb"] == "native":
+        L += ["CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y"]
+    else:
+        L += ["CONFIG_ESP_CONSOLE_UART_DEFAULT=y"]
+    return "\n".join(L) + "\n"
+
+
+# ---- capabilities: what a board has, in one catalog for boards and apps ---------------------------------
+# The static side. A board file says what is there (with its grade); an app's manifest
+# (apps/<app>/requires.yaml) says what it needs and what it can use besides. tgxs matches the two at build
+# time: a missing requirement means no build for that board, named with its reason; an optional capability
+# the board lacks is not built in at all. Whether a built-in part answers is the app's business at run time.
+def load_catalog(root=ROOT):
+    """[(name, what)] from catalog/capabilities.yaml, in its order"""
+    with open(os.path.join(root, "catalog", "capabilities.yaml"), encoding="utf-8") as fh:
+        c = yaml.safe_load(fh)
+    return [(x["name"], x["what"]) for x in c["capabilities"]]
+
+
+CAPS = load_catalog()
+CAP_NAMES = [c for c, _ in CAPS]
+
+
+def capabilities(d):
+    """{capability: {"has": bool, "grade": grade or None, "what": short text}} in catalog order"""
+    sens = {x["kind"]: x for x in d.get("sensors", [])}
+    bl, t = d["backlight"], d["touch"]
+    dim = bl["kind"] == "gpio_pwm" or bl.get("dimmable", False)
+    io = d.get("io", [])
+
+    def io_of(kind):
+        xs = [x for x in io if x["kind"] == kind]
+        return bool(xs), (xs[0]["grade"] if xs else None), ", ".join(x["name"] for x in xs)
+    disp = d["display"]
+    r = {
+        "display": (True, disp["grade"], "%s %s %dx%d" % (disp["driver"].upper(), disp["bus"].upper(), disp["width"], disp["height"])),
+        "backlight": (True, bl["grade"], "PWM" if bl["kind"] == "gpio_pwm" else "expander bit"),
+        "backlight_dim": (dim, bl["grade"] if dim else None, "dimmable" if dim else ""),
+        "touch": (t["controller"] != "none", t.get("grade"), t["controller"].upper() if t["controller"] != "none" else ""),
+        "sound": (d["sound"]["kind"] != "none", d["sound"].get("grade"), d["sound"]["kind"].replace("_", " ") if d["sound"]["kind"] != "none" else ""),
+        "led": (d["led"]["kind"] != "none", d["led"].get("grade"), "RGB" if d["led"]["kind"] != "none" else ""),
+        "imu": ("qmi8658" in sens, sens.get("qmi8658", {}).get("grade"), "QMI8658" if "qmi8658" in sens else ""),
+        "rtc": ("pcf85063" in sens, sens.get("pcf85063", {}).get("grade"), "PCF85063" if "pcf85063" in sens else ""),
+        "psram": (d["chip"]["psram_mb"] > 0, d["chip"]["grade"] if d["chip"]["psram_mb"] else None,
+                  "%d MB" % d["chip"]["psram_mb"] if d["chip"]["psram_mb"] else ""),
+        "storage": (d["storage"]["kind"] == "tf", d["storage"].get("grade"),
+                    {"tf": "TF card", "unknown": "not known yet", "none": ""}[d["storage"]["kind"]]),
+        "battery": (d["battery"]["kind"] != "none", d["battery"].get("grade"), "ADC" if d["battery"]["kind"] != "none" else ""),
+        "di": io_of("di"), "do": io_of("do"), "can": io_of("can"), "rs485": io_of("rs485"),
+    }
+    return {c: {"has": r[c][0], "grade": r[c][1], "what": r[c][2]} for c in CAP_NAMES}
+
+
+def _app_schema(root=ROOT):
+    with open(os.path.join(root, "schema", "app.schema.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def app_names(root=ROOT):
+    return sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(os.path.join(root, "apps", "*", "requires.yaml")))
+
+
+def _is_manifest_path(app):
+    return app.endswith((".yaml", ".yml")) or os.sep in app or "/" in app
+
+
+def load_app(app, root=ROOT):
+    """an app's manifest: by name from apps/<app>/requires.yaml, or from a file anywhere (another project's
+    repository, e.g. MCS4-Twin) - always checked against this database's schema and capability catalog"""
+    import jsonschema
+    external = _is_manifest_path(app)
+    path = os.path.abspath(app) if external else os.path.join(root, "apps", app, "requires.yaml")
+    if not os.path.isfile(path):
+        if external:
+            raise SystemExit("tgxs: no manifest file %s" % path)
+        raise SystemExit("tgxs: no manifest for app %r (apps/%s/requires.yaml; known: %s)" % (app, app, ", ".join(app_names(root)) or "-"))
+    with open(path, encoding="utf-8") as fh:
+        m = yaml.safe_load(fh)
+    errs = ["%s: %s" % ("/".join(str(p) for p in e.path) or "(top)", e.message)
+            for e in jsonschema.Draft202012Validator(_app_schema(root)).iter_errors(m)]
+    if not errs and not external and m["app"] != app:
+        errs.append("app is %r, the folder is %r" % (m["app"], app))
+    both = set(m.get("requires", [])) & set(m.get("optional", []))
+    if both:
+        errs.append("both required and optional: %s" % ", ".join(sorted(both)))
+    if errs:
+        raise SystemExit("tgxs: %s:\n  %s" % (path, "\n  ".join(errs)))
+    m["_path"] = path
+    return m
+
+
+def match(m, d):
+    """the static decision for one app on one board: fits, what is missing, which features are built in"""
+    caps = capabilities(d)
+    missing = [c for c in m.get("requires", []) if not caps[c]["has"]]
+    built = {c: caps[c] for c in m.get("requires", []) + m.get("optional", []) if caps[c]["has"]}
+    return {"app": m["app"], "board": d["id"], "fits": not missing, "missing": missing,
+            "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
+
+
+def skip_reason(r):
+    return "requires %s, board has %s" % (", ".join(r["missing"]), "none" if len(r["missing"]) == 1 else "none of them")
+
+
+def release(app, root=ROOT):
+    """every board in turn: (board, match result); boards that fail their own check stop it"""
+    m = load_app(app, root)
+    raws = raw_all(root)
+    out = []
+    for i in sorted(raws):
+        d = resolve(i, raws, root)
+        errs = check_one(d, raws, root)
+        if errs:
+            raise SystemExit("tgxs: %s does not pass the check" % i)
+        out.append(match(m, d))
+    return out
+
+
+def gen_app(r):
+    L = ["// Target-XS - features app %s is built with on board %s (written by tools/tgxs.py, do not edit)" % (r["app"], r["board"]),
+         "// " + HEADER.replace("\n", "\n// "),
+         "// 1: built in (the board has it and the app asks for it); 0: not built in - no code, no screen line.",
+         "#pragma once", ""]
+    for c in CAP_NAMES:
+        L.append("#define %-28s %d" % ("APP_FEAT_" + c.upper(), 1 if c in r["features"] else 0))
+    L.append("#define %-28s %s" % ("APP_NAME", _c_str(r["app"])))
+    L.append("// name and grade of each built-in feature, for the start report")
+    L.append("#define %-28s %d" % ("APP_FEATS_N", len(r["features"])))
+    L.append("#define %-28s {%s}" % ("APP_FEATS", ", ".join("{%s, %s}" % (_c_str(c), _c_str(f["grade"] or "?"))
+                                                          for c, f in r["features"].items())))
+    L.append("#define %-28s %s" % ("APP_LEFT_OUT", _c_str(", ".join(r["left_out"]) or "-")))
+    return "\n".join(L) + "\n"
+
+
+# ---- the board's guard as data, for the devguard component ---------------------------------------------
+SPI_HOSTS = {"hspi": "SPI2_HOST", "spi2": "SPI2_HOST", "vspi": "SPI3_HOST", "spi3": "SPI3_HOST"}
+
+
+def guard_c(d):
+    """C for one board: the array of its I2C identities and the dg_board_t initializer."""
+    g = d["guard"]
+    sym = "DG_IDS_" + re.sub(r"[^A-Za-z0-9]", "_", d["id"]).upper()
+    ids = []
+    for gi, x in enumerate(g.get("i2c_ids", [])):
+        for a in x.get("addrs", [x.get("addr")]):
+            ids.append("{0x%02X, %d, %d, %s, %d}" % (a, x.get("reg", -1), x.get("value", -1), _c_str(x["what"]), gi))
+    arr = "static const dg_i2c_id_t %s[] = {%s};" % (sym, ", ".join(ids) if ids else "{0}")
+    up, down = g.get("pulled_up", []), g.get("not_pulled_up", [])
+    i2c = d.get("i2c") or {}
+    f = ["/*id*/ %s" % _c_str(d["id"]), "/*name*/ %s" % _c_str(d["name"]), "/*status*/ %s" % _c_str(d["status"]),
+         "/*target_s3*/ %s" % ("true" if d["chip"]["target"] == "esp32s3" else "false"),
+         "/*min_flash_mb*/ %d" % g["min_flash_mb"], "/*min_psram_mb*/ %d" % g.get("min_psram_mb", 0),
+         "/*up*/ {%s}" % ", ".join(str(p) for p in up), "/*n_up*/ %d" % len(up),
+         "/*down*/ {%s}" % ", ".join(str(p) for p in down), "/*n_down*/ %d" % len(down),
+         "/*i2c_sda*/ %d" % i2c.get("sda", -1), "/*i2c_scl*/ %d" % i2c.get("scl", -1), "/*i2c_hz*/ %d" % i2c.get("hz", 100000),
+         "/*ids*/ %s" % sym, "/*n_ids*/ %d" % len(ids), "/*n_groups*/ %d" % len(g.get("i2c_ids", []))]
+    pid = g.get("panel_id")
+    spi = d["display"].get("spi") or {}
+    if pid and spi:
+        alts = [a for a in pid.get("also", []) if len(a) == len(pid["expect"])][:2]
+        f += ["/*panel*/ true", "/*spi_host*/ %s" % SPI_HOSTS[spi["host"]], "/*mosi*/ %d" % spi["mosi"],
+              "/*miso*/ %d" % spi["miso"], "/*sclk*/ %d" % spi["sclk"], "/*cs*/ %d" % spi["cs"], "/*dc*/ %d" % spi["dc"],
+              "/*cmd*/ 0x%02X" % pid["cmd"], "/*expect*/ {%s}" % ", ".join("0x%02X" % b for b in pid["expect"]),
+              "/*alt*/ {%s}" % ", ".join("{" + ", ".join("0x%02X" % b for b in a) + "}" for a in alts),
+              "/*n*/ %d" % len(pid["expect"]), "/*n_alt*/ %d" % len(alts), "/*what*/ %s" % _c_str(pid["what"])]
+    else:
+        f += ["/*panel*/ false", "0", "0", "0", "0", "0", "0", "0", "{0}", "{{0}}", "0", "0", "\"\""]
+    rtc = [x for x in d.get("sensors", []) if x["kind"] == "pcf85063"]
+    f.append("/*rtc_pcf85063*/ 0x%02X" % (rtc[0]["addr"] if rtc else 0))
+    return arr, "{" + ", ".join(f) + "}"
+
+
+def _guard_header(title, body):
+    return "\n".join(["// Target-XS - %s (written by tools/tgxs.py, do not edit)" % title,
+                      "// Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>" % (VERSION, MAGIC),
+                      "// (C) 2026 Thomas Walloschke, secon trust consult",
+                      "#pragma once", "#include <stdbool.h>", "#include \"devguard.h\"",
+                      "#include \"driver/spi_master.h\"", ""] + body + [""])
+
+
+def gen_guard(d):
+    arr, init = guard_c(d)
+    return _guard_header("the guard of board %s" % d["id"], [arr, "static const dg_board_t DEV_BOARD = %s;" % init])
+
+
+def gen_boards(target, out, root=ROOT):
+    """devboards.h: the guards of every board for one target, for the analyzer."""
+    raws = raw_all(root)
+    arrs, inits = [], []
+    for i in sorted(raws):
+        d = resolve(i, raws, root)
+        if d["chip"]["target"] != target:
+            continue
+        if check_one(d, raws, root):
+            raise SystemExit("tgxs: %s does not pass the check" % i)
+        a, init = guard_c(d)
+        arrs.append(a)
+        inits.append("    " + init)
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, "devboards.h")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(_guard_header("the guards of all %s boards in the database" % target,
+                               arrs + ["static const dg_board_t DG_BOARDS[] = {", ",\n".join(inits), "};",
+                                       "#define DG_BOARDS_N %d" % len(inits)]))
+    return path, len(inits)
+
+
+class NoFit(SystemExit):
+    """the app does not fit the board: not an error of the files, a board to skip"""
+
+
+def gen(dev_id, out, root=ROOT, app=None):
+    raws = raw_all(root)
+    d = resolve(dev_id, raws, root)
+    errs = check_one(d, raws, root)
+    if errs:
+        raise SystemExit("tgxs: %s does not pass the check:\n  " % dev_id + "\n  ".join(errs))
+    r = None
+    if app:
+        r = match(load_app(app, root), d)
+        if not r["fits"]:
+            raise NoFit("tgxs: %s skipped for %s: %s" % (r["app"], dev_id, skip_reason(r)))
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "devcfg.h"), "w", encoding="utf-8") as f:
+        f.write(gen_header(d, root))
+    with open(os.path.join(out, "devguard_board.h"), "w", encoding="utf-8") as f:
+        f.write(gen_guard(d))
+    with open(os.path.join(out, "sdkconfig.tgxs"), "w", encoding="utf-8") as f:
+        f.write(gen_sdkconfig(d))
+    if r:
+        with open(os.path.join(out, "devapp.h"), "w", encoding="utf-8") as f:
+            f.write(gen_app(r))
+    j = {k: v for k, v in d.items() if not k.startswith("_")}
+    j["_capabilities"] = capabilities(d)
+    if r:
+        j["_app"] = {"name": r["app"], "features": {c: f["grade"] for c, f in r["features"].items()}, "left_out": r["left_out"]}
+    with open(os.path.join(out, "devcfg.json"), "w", encoding="utf-8") as f:
+        json.dump(j, f, indent=2)
+    return d
+
+
+# ---- documentation -------------------------------------------------------------------------------
+def _yn(x):
+    return "yes" if x else "-"
+
+
+def docs(root=ROOT):
+    raws = raw_all(root)
+    rows = []
+    for i in sorted(raws):
+        d = resolve(i, raws, root)
+        c, disp, t = d["chip"], d["display"], d["touch"]
+        sensors = ", ".join(s["kind"].upper() for s in d.get("sensors", [])) or "-"
+        bl = "PWM" if d["backlight"]["kind"] == "gpio_pwm" else "on/off"
+        rows.append("| `%s` | %s | %s | %s %d/%d MB | %s %dx%d %s | %s %s | %s | %s | %s | %s | %s |" % (
+            d["id"], d["name"], d["status"], c["target"], c["flash_mb"], c["psram_mb"], disp["driver"].upper(),
+            disp["width"], disp["height"], disp["bus"].upper(), t["controller"].upper(), t["bus"].replace("_", " "),
+            bl, d["sound"]["kind"].replace("_", " "), _yn(d["led"]["kind"] != "none"), sensors,
+            d.get("apps", {}).get("mcs4", {}).get("layout", "-")))
+    caprows = []
+    for i in sorted(raws):
+        cp = capabilities(resolve(i, raws, root))
+        caprows.append("| `%s` | " % i + " | ".join(
+            ("yes (%s)" % cp[c]["grade"] if cp[c]["grade"] else "yes") if cp[c]["has"] else
+            ("?" if c == "storage" and cp[c]["what"] == "not known yet" else "-") for c in CAP_NAMES) + " |")
+    approws = []
+    for a in app_names(root):
+        m = load_app(a, root)
+        approws += ["", "### %s" % a, "",
+                    "Requires: %s. Optional: %s." % (", ".join(m.get("requires", [])) or "-", ", ".join(m.get("optional", [])) or "-"), "",
+                    "| board | built | built in | left out |", "|---|---|---|---|"]
+        for r in release(a, root):
+            if r["fits"]:
+                approws.append("| `%s` | yes | %s | %s |" % (r["board"], ", ".join(r["features"]), ", ".join(r["left_out"]) or "-"))
+            else:
+                approws.append("| `%s` | **skipped**: %s | - | - |" % (r["board"], skip_reason(r)))
+    md = ["# Boards in Target-XS", "",
+          "<!-- " + HEADER.replace("\n", " | ") + " -->", "",
+          "Generated by `tools/tgxs.py docs` from `boards/esp32/devices/*.yaml`. Each value in a device file carries its",
+          "grade: *vendor* (vendor documentation), *measured* (seen on our board), *derived* (worked out, not yet",
+          "confirmed). Status *tested* means a board of ours ran it.", "",
+          "| id | board | status | chip flash/PSRAM | display | touch | backlight | sound | LED | sensors | MCS4 layout |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"] + rows + ["",
+          "## Capabilities", "",
+          "The catalog boards and apps share (`catalog/capabilities.yaml`); the grade in brackets, `?` not known yet.", "",
+          "| id | " + " | ".join(CAP_NAMES) + " |", "|---|" + "---|" * len(CAP_NAMES)] + caprows + ["",
+          "## Apps", "",
+          "What each app needs is in `apps/<app>/requires.yaml`. A board that lacks a requirement is skipped at",
+          "build time, with the reason, and has no image in the release; an optional capability the board lacks is",
+          "not built in."] + approws + ["",
+          "Trademarks: Waveshare, Freenove and Espressif are trademarks of their owners; not affiliated.", ""]
+    path = os.path.join(root, "docs", "BOARDS.md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(md))
+    return path
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    cmd = argv[1]
+    if cmd == "check":
+        rep = check()
+        bad = 0
+        for i, errs in rep.items():
+            print("%-10s %s" % (i, "ok" if not errs else "FAIL"))
+            for e in errs:
+                print("    " + e)
+            bad += bool(errs)
+        print("tgxs: %d boards, %s" % (len(rep), "all pass" if not bad else "%d FAIL" % bad))
+        return 1 if bad else 0
+    if cmd == "list":
+        raws = raw_all()
+        for i in sorted(raws):
+            if "--ids" in argv:
+                print(i)
+                continue
+            d = resolve(i, raws)
+            print("%-10s %-9s %-8s %s" % (i, d["status"], d["chip"]["target"], d["name"]))
+        return 0
+    if cmd == "show" and len(argv) == 3:
+        d = resolve(argv[2])
+        d.pop("_file", None)
+        print(json.dumps(d, indent=2))
+        return 0
+    if cmd == "gen" and len(argv) in (4, 6) and (len(argv) == 4 or argv[4] in ("--app", "--manifest")):
+        app = argv[5] if len(argv) == 6 else None
+        try:
+            d = gen(argv[2], argv[3], app=app)
+        except NoFit as e:
+            print(e, file=sys.stderr)
+            return 3
+        print("tgxs: %s generated into %s (target %s%s)" % (d["id"], argv[3], d["chip"]["target"], ", app " + load_app(app)["app"] if app else ""))
+        return 0
+    if cmd == "caps" and len(argv) == 3:
+        for c, f in capabilities(resolve(argv[2])).items():
+            print("%-14s %-4s %-9s %s" % (c, "yes" if f["has"] else "-", f["grade"] or "", f["what"]))
+        return 0
+    if cmd == "match" and len(argv) == 4:
+        r = match(load_app(argv[2]), resolve(argv[3]))
+        if not r["fits"]:
+            print("%s on %s: skipped: %s" % (r["app"], argv[3], skip_reason(r)))
+            return 3
+        print("%s on %s: fits; built in: %s; left out: %s" % (r["app"], argv[3],
+              ", ".join("%s (%s)" % (c, f["grade"]) for c, f in r["features"].items()), ", ".join(r["left_out"]) or "-"))
+        return 0
+    if cmd == "release" and len(argv) == 3:
+        for r in release(argv[2]):
+            if r["fits"]:
+                print(r["board"])
+            else:
+                print("tgxs: %s skipped for %s: %s" % (r["app"], r["board"], skip_reason(r)), file=sys.stderr)
+        return 0
+    if cmd == "target" and len(argv) == 3:
+        print(resolve(argv[2])["chip"]["target"])
+        return 0
+    if cmd == "boards" and len(argv) == 4:
+        path, n = gen_boards(argv[2], argv[3])
+        print("tgxs: %d %s boards written to %s" % (n, argv[2], path))
+        return 0
+    if cmd == "docs":
+        print("tgxs: written %s" % docs())
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

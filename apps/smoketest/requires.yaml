@@ -1,0 +1,10 @@
+# Target-XS - what the smoke test app needs from a board
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: smoketest
+name: smoke test app
+requires: [display, backlight, touch]
+optional: [sound, led, imu, rtc]
+note: >
+  A board without touch is not a board for this app: it is skipped at build time, with the reason, and has
+  no image in the release. Sound, LED, motion sensor and RTC are built in only where the board has them.

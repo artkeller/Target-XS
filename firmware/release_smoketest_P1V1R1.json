@@ -1,0 +1,11 @@
+{
+  "app": "smoketest",
+  "version": "P1V1R1",
+  "magic": "TGXS-P1V1R1-20261225",
+  "boards": [
+    {"board": "fnk0114b", "built": true, "file": "smoketest_fnk0114b_P1V1R1.bin", "sha256": "77072f2d352c99980c29d9d83f7b391ea3a29d287c5ad4c027842ecfba1e70d3"},
+    {"board": "fnk0114s", "built": true, "file": "smoketest_fnk0114s_P1V1R1.bin", "sha256": "417f4f0a4a34375c9e2777e528ab97c8c726c94399fc24d0a1b150aaa6277172"},
+    {"board": "ws28b", "built": true, "file": "smoketest_ws28b_P1V1R1.bin", "sha256": "80037127ce29e6ad299da71efcb4c60664c343840d8930dd9b6b61bdc73f5283"},
+    {"board": "ws43b", "built": true, "file": "smoketest_ws43b_P1V1R1.bin", "sha256": "3ea1df20135490215d922cefc4e4a347a7f9bee9c0cf0fbf5bc166187111c1ed"}
+  ]
+}

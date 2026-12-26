@@ -1,0 +1,7 @@
+# Target-XS - P1V1R1
+_local/
+backups/
+apps/smoketest/out/
+__pycache__/
+*.pyc
+boards/esp32/analyzer/out/

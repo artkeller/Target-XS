@@ -1,0 +1,78 @@
+# Target-XS - Waveshare ESP32-S3-Touch-LCD-2.8B
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Grade of each fact: vendor (vendor documentation), measured (seen on our board), derived (worked out,
+# not yet confirmed). Waveshare is a trademark of its owner; not affiliated.
+id: ws28b
+name: Waveshare ESP32-S3-Touch-LCD-2.8B
+vendor: Waveshare
+model: ESP32-S3-Touch-LCD-2.8B
+status: tested                     # MCS4-Twin runs on it since release 1 of P1V3
+sources:
+  - {what: product page and wiki, url: "https://www.waveshare.com/esp32-s3-touch-lcd-2.8b.htm"}
+  - {what: MCS4-Twin board support (board_ws28b.cpp), url: "https://github.com/artkeller/MCS4-Twin"}
+chip: {target: esp32s3, flash_mb: 16, psram_mb: 8, psram: octal, usb: native, grade: measured}
+i2c: {sda: 15, scl: 7, hz: 400000, grade: measured}
+expander:
+  chip: tca9554
+  addr: 0x20
+  outputs: {lcd_rst: 0, tp_rst: 1, lcd_cs: 2, sd_cs: 3, buzzer: 7}
+  idle_high: [lcd_rst, tp_rst, lcd_cs, sd_cs]
+  inputs: [4, 5, 6]                # interrupt lines of IMU and RTC
+  grade: measured
+display:
+  driver: st7701
+  bus: rgb
+  width: 480
+  height: 640
+  natural: portrait
+  color_order: rgb
+  invert: false
+  rgb:
+    pclk_hz: 16000000
+    hsync: {pulse: 10, back: 70, front: 60}
+    vsync: {pulse: 10, back: 20, front: 20}
+    pclk_active_neg: false
+    hsync_gpio: 38
+    vsync_gpio: 39
+    de_gpio: 40
+    pclk_gpio: 41
+    data: [5, 45, 48, 47, 21, 14, 13, 12, 11, 10, 9, 46, 3, 8, 18, 17]   # B0-4, G0-5, R0-4
+  setup:                           # the ST7701 wants its registers over a 9-bit SPI first
+    bus: spi9
+    sda: 1
+    scl: 2
+    cs: {expander: lcd_cs}
+    rst: {expander: lcd_rst}
+    init: st7701_ws28b
+  grade: measured
+backlight: {kind: gpio_pwm, pin: 6, active_high: true, grade: measured}
+touch:
+  controller: gt911
+  bus: i2c
+  addrs: [0x5D, 0x14]
+  int: 16
+  rst: {expander: tp_rst}
+  grade: measured
+sound: {kind: buzzer_expander, bit: buzzer, grade: measured}
+led: {kind: none}
+sensors:
+  - {kind: qmi8658, addrs: [0x6B, 0x6A], grade: measured}
+  - {kind: pcf85063, addr: 0x51, grade: vendor}
+battery: {kind: none}
+storage: {kind: tf, grade: vendor, note: "TF card slot; GPIO 1/2 are shared with the ST7701 set-up bus (see safety)"}
+guard:
+  chip: esp32s3
+  min_flash_mb: 16
+  min_psram_mb: 8
+  pulled_up: [15, 7]               # an I2C bus here ...
+  not_pulled_up: [8, 9]            # ... and none on 8/9 (the 4.3B family has its I2C bus there)
+  i2c_ids:
+    - {addr: 0x20, what: TCA9554}
+    - {addrs: [0x6B, 0x6A], reg: 0x00, value: 0x05, what: QMI8658 WHO_AM_I}
+defaults: {orientation: portrait, auto_rotate: true, dim_after_s: 60, off_after_s: 300, click: true}
+apps:
+  mcs4: {layout: L, lab: full}
+safety:
+  never_drive: []
+  notes: GPIO 1/2 are shared by the ST7701 set-up bus and the TF card.

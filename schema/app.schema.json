@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
+  "title": "Target-XS app manifest: what an app needs from a board",
+  "description": "Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "type": "object",
+  "required": ["app", "name", "requires"],
+  "additionalProperties": false,
+  "$defs": {
+    "cap": {"enum": ["display", "backlight", "backlight_dim", "touch", "sound", "led", "imu", "rtc", "psram",
+                     "storage", "battery", "di", "do", "can", "rs485"]}
+  },
+  "properties": {
+    "app": {"type": "string", "pattern": "^[a-z0-9_]{2,24}$"},
+    "name": {"type": "string"},
+    "requires": {"description": "without these the app is not built for a board", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/cap"}},
+    "optional": {"description": "built in where the board has them, left out entirely where not", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/cap"}},
+    "note": {"type": "string"}
+  }
+}

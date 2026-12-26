@@ -1,0 +1,8 @@
+# Target-XS - Python packages of the PC tools (pinned)
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# The packages with compiled parts (PyYAML, cryptography, cffi, tibs, rpds-py) are taken only as ready-made
+# wheels, so no C compiler is needed; checked for Windows ARM64 and x64, Python 3.12 to 3.15.
+esptool==5.1.0
+PyYAML==6.0.5
+jsonschema==4.25.1

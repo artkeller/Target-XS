@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Target-XS - runs every test; the QEMU test skips itself where QEMU or esptool are missing
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$HERE/.."
+PY="${PYTHON:-}"
+[ -n "$PY" ] || { [ -x "$ROOT/_local/venv/bin/python" ] && PY="$ROOT/_local/venv/bin/python"; } || true
+[ -n "$PY" ] || PY=python3
+export FACTORY_PYTHON="${FACTORY_PYTHON:-$PY}"
+rc=0
+"$PY" "$ROOT/tools/tgxs.py" check || rc=1
+for t in test_tgxs.py test_smoketest_host.py test_imagecheck.py test_factory_qemu.py; do
+    echo "== $t"
+    "$PY" "$HERE/$t" || rc=1
+done
+[ $rc -eq 0 ] && echo "ALL PASS" || echo "FAIL"
+exit $rc

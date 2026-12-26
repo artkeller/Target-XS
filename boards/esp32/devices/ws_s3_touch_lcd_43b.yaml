@@ -1,0 +1,87 @@
+# Target-XS - Waveshare ESP32-S3-Touch-LCD-4.3B
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Waveshare is a trademark of its owner; not affiliated.
+id: ws43b
+name: Waveshare ESP32-S3-Touch-LCD-4.3B
+vendor: Waveshare
+model: ESP32-S3-Touch-LCD-4.3B
+status: tested
+sources:
+  - {what: vendor documentation, url: "https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B"}
+chip: {target: esp32s3, flash_mb: 16, psram_mb: 8, psram: octal, usb: native, grade: vendor}
+i2c: {sda: 8, scl: 9, hz: 400000, grade: vendor}
+expander:
+  chip: ch422g
+  outputs: {di0: 0, tp_rst: 1, disp: 2, lcd_rst: 3, sd_cs: 4, di1: 5}
+  idle_high: [di0, tp_rst, lcd_rst, sd_cs, di1]
+  inputs: []
+  open_drain_never: [0, 1]         # OD0/OD1 switch DO0/DO1 (5-36 V, up to 450 mA): never written
+  grade: vendor
+  note: >-
+    The CH422G sets all EXIO lines to output or all to input. The backlight and the touch reset need
+    outputs, so DI0 (EXIO0) and DI1 (EXIO5) are driven high and cannot be read while this firmware runs.
+    Keep the DI terminals unconnected for the smoke test (open question). EXIO3 is the panel reset
+    (LCD_RST, vendor wiki); P1V1R5 missed it and held the panel in reset (measured: black screen with
+    backlight on). EXIO6 and EXIO7 are not named by the vendor and are driven low.
+display:
+  driver: rgb_only                 # no set-up registers documented; the panel runs on RGB timing alone
+  bus: rgb
+  width: 800
+  height: 480
+  natural: landscape
+  color_order: rgb
+  invert: false
+  rst: {expander: lcd_rst}
+  rgb:
+    pclk_hz: 16000000
+    hsync: {pulse: 4, back: 8, front: 8}
+    vsync: {pulse: 4, back: 8, front: 8}
+    pclk_active_neg: true
+    hsync_gpio: 46
+    vsync_gpio: 3
+    de_gpio: 5
+    pclk_gpio: 7
+    data: [14, 38, 18, 17, 10, 39, 0, 45, 48, 47, 21, 1, 2, 42, 41, 40]   # B3-7, G2-7, R3-7
+  grade: measured
+  note: >-
+    Pins from the vendor documentation; the timing values are those of the vendor demos for the 4.3.
+    Measured on our 4.3B (2026-12-25, Zappel P1V1R6): picture with this timing once the panel reset
+    (EXIO3) is released.
+backlight: {kind: expander_bit, bit: disp, active_high: true, dimmable: false, grade: vendor}
+touch:
+  controller: gt911
+  bus: i2c
+  addrs: [0x5D, 0x14]
+  int: 4
+  rst: {expander: tp_rst}
+  grade: measured
+  note: >-
+    The vendor names 5-point capacitive touch on I2C 8/9 with IRQ on GPIO 4, not the chip. Measured
+    (2026-12-25): GT911 at 0x5D, product id "911"; the dot follows the finger.
+sound: {kind: none}
+led: {kind: none}
+sensors:
+  - {kind: pcf85063, addr: 0x51, grade: vendor}
+battery: {kind: none, note: "battery connector and charger, no voltage measurement documented"}
+storage: {kind: tf, cs: {expander: sd_cs}, grade: vendor}
+io:
+  - {kind: di, name: DI0, pin: {expander: di0}, isolated: true, grade: vendor, note: "driven high while the CH422G is in output mode (see expander): not readable by this firmware"}
+  - {kind: di, name: DI1, pin: {expander: di1}, isolated: true, grade: vendor, note: "as DI0"}
+  - {kind: do, name: DO0, isolated: true, grade: vendor, note: "CH422G open-drain OD0 (5-36 V, up to 450 mA); never written"}
+  - {kind: do, name: DO1, isolated: true, grade: vendor, note: "CH422G open-drain OD1; never written"}
+  - {kind: can, name: CAN, grade: vendor, note: "on GPIO 15/16/43/44 together with RS485 (never driven); which pin is which is not taken from the vendor documentation yet"}
+  - {kind: rs485, name: RS485, grade: vendor, note: "see CAN"}
+guard:
+  chip: esp32s3
+  min_flash_mb: 16
+  min_psram_mb: 8
+  pulled_up: [8, 9]
+  i2c_ids:
+    - {addr: 0x51, what: PCF85063}
+defaults: {orientation: landscape, auto_rotate: false, dim_after_s: 0, off_after_s: 300, click: false}
+apps:
+  mcs4: {layout: XL, lab: full}
+safety:
+  never_drive: [15, 16, 43, 44]    # CAN and RS485 lines
+  notes: DO0/DO1 are isolated outputs for real loads; no code of ours writes the CH422G open-drain register.

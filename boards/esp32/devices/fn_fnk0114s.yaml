@@ -1,0 +1,61 @@
+# Target-XS - Freenove ESP32 Display 4.0" (FNK0114S, ST7796)
+# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Freenove is a trademark of its owner; not affiliated.
+id: fnk0114s
+name: Freenove ESP32 Display 4.0" FNK0114S
+vendor: Freenove
+model: FNK0114S (printed a1b0)
+status: tested
+extends: fnk0114b                  # same board, other panel, backlight and touch wiring
+replace: [touch, guard]            # these two are stated whole here
+sources:
+  - {what: TFT_eSPI set-up FNK0114S_4.0_320x480_ST7796.h in Libraries/FNK0114S_4.0inch_ST7796/TFT_eSPI_Setups_v1.4.zip, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
+display:
+  driver: st7796
+  width: 320
+  height: 480
+  color_order: bgr
+  invert: false
+  mirror_x: true
+  grade: measured
+  note: >-
+    Measured on our FNK0114S (2026-12-25, Zappel P1V1R12): board check passed (ST7796 ID4 00 77 96), but the
+    picture was mirrored and red and blue were swapped with color_order rgb and no mirroring. Now bgr and
+    mirrored columns (MADCTL 0x48): right way round, red top left, colours right (measured with P1V1R13).
+backlight: {kind: gpio_pwm, pin: 27, active_high: true, grade: vendor}
+touch:
+  controller: xpt2046
+  bus: spi_shared
+  cs: 33
+  hz: 2500000
+  int: -1
+  calibrate: true
+  grade: measured
+  note: >-
+    Measured (2026-12-25, P1V1R13): the dot follows the fingernail and sits under it at the right edge; near
+    the left edge taps were lost (x not below about 18, the bottom-left calibration cross only answered beside
+    it). With P1V1R14 (press detected by the pressure from Z1 and Z2) the bottom-left cross was hit with a
+    stylus, but the left edge still ended at about x 15, and the dot moved a few pixels left and then jumped
+    far right. With P1V1R15 no calibration crosses were seen and the dot jumped between left and right.
+    With P1V1R16 (read like the vendor's sketches: power-down between conversions, last of several
+    conversions, z = 4095 + Z1 - Z2 above 350, two readings agreeing within 20) touch works across the
+    screen (measured 2026-12-25), but the edges ended 4-17 pixels short (calibration a tenth inward) and
+    values jumped now and then at the very edge. P1V1R17 calibrates on the four corners as the vendor's
+    sketch does and reports a point only after two steady readings. Measured with P1V1R17 (2026-12-25): the
+    dot reaches every edge; afterwards the screen is fairly well controlled with stylus and fingernail. The
+    corner taps need a firm press with the stylus before they register (the corners of a resistive panel
+    answer weakest; the press floor of 350 and the 150 ms minimum apply there too).
+sound:
+  kind: dac
+  dac_gpio: 26
+  amp_enable: {pin: 4, active_low: true}
+  grade: derived
+  default_on: true
+led: {kind: rgb_gpio, r: 22, g: 16, b: 17, active_low: true, grade: derived, note: "as on the FNK0114B (measured there); not yet checked on this board"}
+guard:
+  chip: esp32
+  min_flash_mb: 4
+  panel_id: {cmd: 0xD3, expect: [0x00, 0x77, 0x96], what: ST7796 ID4}
+apps:
+  mcs4: {layout: M, lab: cards}
