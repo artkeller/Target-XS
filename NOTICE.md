@@ -14,7 +14,7 @@ This notice must remain visible on the display whenever the device is in normal 
 
 ## Naming and Versioning of Modified Versions
 
-Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R1” or any similar official versioning pattern).
+Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R8” or any similar official versioning pattern).
 
 Modified versions must be clearly identified as modified and must carry a different name and their own version identifier so that they cannot be mistaken for the official, digitally signed firmware distributed by the original author.
 
@@ -34,7 +34,7 @@ The contents of this NOTICE file are for informational purposes. Attribution not
 
 ## Trademark notices
 
-Target-XS · P1V1R1 · Magic `TGXS-P1V1R1-20261225` · (C) 2026 Thomas Walloschke, secon trust consult
+Target-XS · P1V1R8 · Magic `TGXS-P1V1R8-20261226` · (C) 2026 Thomas Walloschke, secon trust consult
 
 This project is independent and has no affiliation with the manufacturers named. It uses no third-party logos.
 
@@ -44,6 +44,7 @@ This project is independent and has no affiliation with the manufacturers named.
 - Waveshare is a trademark of Waveshare Electronics.
 - Freenove is a trademark of its owner.
 - Sitronix (ST7701, ST7789, ST7796), Goodix (GT911), QST (QMI8658), NXP (PCF85063), Texas Instruments (TCA9554) and WCH (CH422G) are named only to describe the parts on the boards; the names are trademarks of their owners.
+- Adafruit and STEMMA are trademarks of Adafruit Industries; SparkFun and Qwiic of SparkFun Electronics; JST of J.S.T. Mfg. Co., Ltd.; Molex and PicoBlade of Molex, LLC; Grove and Seeed of Seeed Technology Co., Ltd.; M5Stack of M5Stack Technology Co., Ltd.; Maxim Integrated (MAX17048) and Linear Technology (LTC4316) belong to Analog Devices, Inc. They are named only to say which part or plug is meant.
 - Python is a trademark of the Python Software Foundation.
 - Microsoft and Windows are trademarks of the Microsoft group of companies.
 - GitHub is a trademark of GitHub, Inc.

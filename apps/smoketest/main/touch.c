@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: touch, GT911 (I2C, capacitive) or XPT2046-type (SPI, resistive)
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -159,9 +159,9 @@ void touch_set_cal(const int32_t cal[6]) { memcpy(s_cal, cal, sizeof s_cal); }
 // use TFT_eSPI, which reads like this): power-down mode between conversions (commands 0xB0 Z1, 0xC0 Z2,
 // 0xD0 X, 0x90 Y), each channel converted several times and only the last kept (the first conversions
 // after switching the channel have not settled), pressure z = 4095 + Z1 - Z2 above 350, and two readings in
-// a row that agree within 20 raw units. P1V1R14/15 kept the ADC on between conversions (0xB1 ...), took
-// the first conversions, and refused only by spread: on our FNK0114S the dot then jumped between left and
-// right and the calibration taps were taken without a touch.
+// a row that agree within 20 raw units. Keeping the ADC on between conversions (0xB1 ...), taking the first
+// conversions and refusing only by spread was tried first: on our FNK0114S the dot then jumped between left
+// and right and calibration taps were taken without a touch.
 #define TP_PRESSED 350
 #define TP_AGREE 20
 static int s_reads, s_presses, s_refused, s_lx, s_ly, s_lz;

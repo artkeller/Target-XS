@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - factory backup, refusal, Smoketest flash and restore against an emulated ESP32 (QEMU)
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Needs qemu-system-xtensa from ESP-IDF (QEMU_XTENSA, or found under IDF_TOOLS_PATH) and a Python with
@@ -59,6 +59,10 @@ def qemu(q, flash, download, log, port=None):
     return p
 
 
+def _flash_line(text):
+    return next((l for l in text.splitlines() if l.startswith("factory: writing")), "")
+
+
 def run(py, env, *a, stdin=None, fault=False):
     cmd = [py, FACTORY] + list(a)
     if fault:
@@ -85,7 +89,26 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
 
+def tables():
+    """the board analyzer and the Smoketest have the same data partitions, so the analyzer step keeps the NVS"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("factory_mod", FACTORY)
+    f = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(f)
+    for chip, addr, board in (("esp32", 0x1000, "fnk0114b"), ("esp32s3", 0x0, "ws28b")):
+        a = os.path.join(ROOT, "firmware", "analyzer_%s_%s.bin" % (chip, f.VERSION))
+        b = os.path.join(ROOT, "firmware", "smoketest_%s_%s.bin" % (board, f.VERSION))
+        if not (os.path.isfile(a) and os.path.isfile(b)):
+            continue
+        data = []
+        for x in (a, b):
+            raw = open(x, "rb").read()[f.PT_OFF - addr:f.PT_OFF - addr + f.PT_LEN]
+            data.append([e[:4] for e in f._ptable(raw) if e[0] == 1])
+        ok(data[0] == data[1] and len(data[0]) == 2, "%s: analyzer and Smoketest share their data partitions (NVS kept between them)" % chip)
+
+
 def main():
+    tables()
     q = find_qemu()
     py = os.environ.get("FACTORY_PYTHON", sys.executable)
     has_esptool = subprocess.run([py, "-c", "import esptool"], capture_output=True).returncode == 0
@@ -103,7 +126,7 @@ def main():
     p = qemu(q, flash, True, None, port)
     url = "socket://127.0.0.1:%d" % port
     try:
-        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R1.bin")
+        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R8.bin")
         built = os.path.isfile(fw_b)
         if built:
             rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
@@ -125,11 +148,48 @@ def main():
         rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "nosuch")
         ok(rc != 0 and "no Smoketest image" in last[0], "an unknown board id is refused with the list of images")
         if built:
-            rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
+            rc, last, text = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
             now = open(flash, "rb").read()
             b = open(fw_b, "rb").read()
             # the emulated board stays in download mode after the reset, so no app reports back here
             ok(now[0x1000:0x1000 + len(b)] == b and "no verdict" in last[0], "the shipped Smoketest image is flashed at 0x1000 with a backup present")
+            ok("written whole" in _flash_line(text), "on a board without our partition table the image is written whole")
+            # something in the NVS, as a calibrated board has it; the next flash keeps it, the app is written
+            mark = bytes(range(256)) * 16
+            mf = os.path.join(tmp, "mark.bin")
+            open(mf, "wb").write(mark)
+            subprocess.run([py, "-m", "esptool", "--port", url, "--baud", "115200", "--after", "no-reset",
+                            "write-flash", "0x9000", mf], capture_output=True, text=True, timeout=200)
+            _, _, text = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
+            now = open(flash, "rb").read()
+            ok(now[0x9000:0x9000 + len(mark)] == mark and now[0x10000:0x10000 + len(b) - 0xF000] == b[0xF000:]
+               and "kept as they were: nvs (0x9000, 24 KB)" in _flash_line(text),
+               "an update keeps the NVS (the calibration) and writes the app: %s" % _flash_line(text))
+            bj = os.path.join(tmp, "backups", "boards.json")
+            rc, last, _ = run(py, env, "recal", "--port", url, "--baud", "115200", stdin="RECAL\n")
+            ok(rc != 0 and "is not known" in last[0] and open(flash, "rb").read()[0x9000:0x9000 + len(mark)] == mark,
+               "recal on a board nobody has named (no app answers, nothing recorded) erases nothing")
+            json.dump({"00:00:00:00:00:00": "ws43b"}, open(bj, "w"))
+            rc, last, _ = run(py, env, "recal", "--port", url, "--baud", "115200", stdin="RECAL\n")
+            ok(rc != 0 and "ws43b has capacitive touch (gt911), it needs no calibration" in last[0]
+               and open(flash, "rb").read()[0x9000:0x9000 + len(mark)] == mark,
+               "recal on a board without calibration (ws43b, capacitive) erases nothing: %s" % last[0])
+            json.dump({"00:00:00:00:00:00": "fnk0114b"}, open(bj, "w"))
+            rc, last, _ = run(py, env, "recal", "--port", url, "--baud", "115200", stdin="no\n")
+            ok(rc != 0 and "not erased" in last[0] and open(flash, "rb").read()[0x9000:0x9000 + len(mark)] == mark,
+               "recal without RECAL erases nothing")
+            rc, last, _ = run(py, env, "recal", "--port", url, "--baud", "115200", stdin="RECAL\n")
+            now2 = open(flash, "rb").read()
+            ok(rc == 0 and now2[0x9000:0xF000] == b"\xff" * 0x6000 and now2[:0x9000] == now[:0x9000] and now2[0xF000:] == now[0xF000:],
+               "recal on fnk0114b (resistive, calibrated) erases the NVS partition and nothing else")
+            # how much is said: -q nothing on success, normal one line per step, -v esptool's own lines too
+            rc, _, tq = run(py, env, "-q", "flash", "--port", url, "--baud", "115200", "fnk0114b")
+            rc2, _, tn = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
+            rc3, _, tv = run(py, env, "flash", "-v", "--port", url, "--baud", "115200", "fnk0114b")
+            ok("factory: writing" not in tq and "factory: writing" in tn and "factory: writing" in tv
+               and "Hard resetting" not in tn and "Hard resetting" in tv and len(tq.splitlines()) <= 2,
+               "-q says only what went wrong, normal one line per step, -v esptool's lines as well (%d/%d/%d lines)"
+               % (len(tq.splitlines()), len(tn.splitlines()), len(tv.splitlines())))
         rc, last, _ = run(py, env, "restore", "--port", url, "--baud", "115200", bins[0], stdin="1234\n")
         ok(rc != 0 and "not restored" in last[0], "restore with the wrong confirmation does nothing")
         rc, last, _ = run(py, env, "restore", "--port", url, "--baud", "115200", bins[0], stdin="0000\n")
@@ -138,7 +198,7 @@ def main():
         p.terminate()
         p.wait()
     # verify: a flash with a real layout (the Smoketest image), backed up, then compared with the board
-    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R1.bin")
+    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R8.bin")
     if os.path.isfile(fw):
         env2 = dict(env, TGXS_BACKUPS=os.path.join(tmp, "backups2"))
         lay = bytearray(b"\xff" * (4 << 20))
@@ -152,7 +212,7 @@ def main():
         try:
             run(py, env2, "backup", "--port", url, "--baud", "115200")
             rc, last, text = run(py, env2, "verify", "--port", url, "--baud", "115200")
-            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R1" in text and "MD5 of the table matches" in text,
+            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R8" in text and "MD5 of the table matches" in text,
                "verify: file, bootloader, partition table, app and every region against the chip")
         finally:
             p.terminate()
@@ -203,11 +263,11 @@ def main():
         p.wait()
         ok("board check failed" in text and "nothing is driven" in text and "panel %dx%d up" not in text,
            "Smoketest in the emulator: no panel answers, the board check stops it")
-        ok("Smoketest P1V1R1 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
+        ok("Smoketest P1V1R8 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
         m = re.search(r"stack: (\d+) of \d+ bytes never used \(after the board check\)", text)
         ok(bool(m), "Smoketest: reports its measured stack after the board check (%s bytes never used)" % (m.group(1) if m else "-"))
-    # the board analyzer for the ESP32, started directly: no panel answers, so "none"; it takes the time
-    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R1.bin")
+    # the board analyzer for the ESP32, started directly: no panel answers, so "none", and no clock service
+    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R8.bin")
     if os.path.isfile(an):
         img = bytearray(b"\xff" * (4 << 20))
         b = open(an, "rb").read()
@@ -219,16 +279,17 @@ def main():
         p = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(2)
         code = ("import json, sys; sys.path.insert(0, %r); import factory; "
-                "print(json.dumps(factory._analyzer_session('socket://127.0.0.1:%d', max_s=30)))" % (os.path.join(ROOT, "tools"), port))
+                "r = factory._analyzer_session('socket://127.0.0.1:%d', ('Europe/Berlin', 'pc'), max_s=30); "
+                "print(json.dumps([r[0], r[1], r[2], r[3].found, r[4]]))" % (os.path.join(ROOT, "tools"), port))
         out = subprocess.run([py, "-c", code], capture_output=True, text=True, env=env, timeout=60).stdout
         try:
-            result, boards, panels, rtc, stack = json.loads(out.strip().splitlines()[-1])
+            result, boards, panels, clock, stack = json.loads(out.strip().splitlines()[-1])
         except (ValueError, IndexError):
-            result, boards, panels, rtc, stack = None, {}, {}, None, None
+            result, boards, panels, clock, stack = None, {}, {}, None, None
         p.terminate()
         p.wait()
-        ok(result == "none" and set(boards) == {"fnk0114b", "fnk0114s"} and rtc == "no board",
-           "analyzer: both ESP32 boards checked, none fits without a panel, the time is answered (%s, %s)" % (result, rtc))
+        ok(result == "none" and set(boards) == {"fnk0114b", "fnk0114s"} and clock is None,
+           "analyzer: both ESP32 boards checked, none fits without a panel, so no clock is touched (%s)" % result)
         ok(bool(stack) and re.match(r"\d+ of \d+ bytes never used$", stack or ""), "analyzer: reports its measured stack (%s)" % stack)
     shutil.rmtree(tmp)
     print("test_factory_qemu: %d FAIL" % len(FAILS))

@@ -1,0 +1,21 @@
+# Target-XS - the property catalog: quantities a board has, with their units
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+#
+# Platform-neutral like the capability catalog: an app's design and the ergonomic rules use these names.
+# Each board layer fills them from its board files (tools/resolve.py, board_properties). "derived" means
+# computed from stated values, never stored in a board file.
+catalog: properties
+properties:
+  - {name: display.w_px,      unit: px,   what: "width in the panel's natural orientation"}
+  - {name: display.h_px,      unit: px,   what: "height in the panel's natural orientation"}
+  - {name: display.short_px,  unit: px,   what: the shorter side, derived: true}
+  - {name: display.long_px,   unit: px,   what: the longer side, derived: true}
+  - {name: display.aspect,    unit: "1",  what: shorter side / longer side, derived: true}
+  - {name: display.diag_in,   unit: in,   what: the visible diagonal as the maker states it}
+  - {name: display.ppi,       unit: px/in, what: "pixels per inch: diagonal in pixels / diagonal in inches", derived: true}
+  - {name: display.pitch_mm,  unit: mm,   what: the size of one pixel, derived: true}
+  - {name: touch.kind,        unit: "-",  what: "capacitive or resistive"}
+  - {name: touch.points,      unit: "1",  what: points the panel reports at once}
+  - {name: memory.flash_kb,   unit: KiB,  what: flash}
+  - {name: memory.psram_kb,   unit: KiB,  what: external RAM}

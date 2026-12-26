@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -12,15 +12,42 @@
                                                            chip computes over its flash (reads no flash data: seconds)
     python tools/factory.py restore [--port P] [file.bin]  write a backup back (asks, the same board only); without
                                                            a file the newest backup of the attached board
+    python tools/factory.py settime [--port P] [--zone Z]  set the clock of the board from this PC and say how it was
+                                                           found (difference, RTC battery); writes no firmware, needs
+                                                           no backup, no restart. Z: an IANA name (Europe/Berlin) fixes
+                                                           the zone on the board, auto takes the PC's again
+    python tools/factory.py options [--port P]             let the running firmware look for parts you added (a battery
+                                                           gauge, ...) and keep the result on the board; writes no
+                                                           firmware, needs no backup, no restart
     python tools/factory.py log     [--port P] [--reset]   the board's serial log (Ctrl+C ends); with --reset the
-                                                           board restarts first and the log begins at its boot
-    python tools/factory.py analyze [--port P] [--utc]     flash the board analyzer, report which board this is, set
-                                                           its RTC to the PC's local time (with --utc: to UTC); the
-                                                           RTC keeps which of the two it holds - with a backup only
-    python tools/factory.py flash   [--port P] [--utc] [id]  without id: analyze first, then the Smoketest app for the board
+                                                           board restarts first and the log begins at its boot; an app
+                                                           with a clock gets the time on the way
+    python tools/factory.py analyze [--port P] [--zone Z]  flash the board analyzer, report which board this is, set
+                                                           its clock and time zone - with a backup only
+    python tools/factory.py flash   [--port P] [--zone Z] [id]  without id: analyze first, then the Smoketest app for the board
                                                            found; with id: flash firmware/smoketest_<id>_<version>.bin
                                                            - refused without a backup of exactly this board (MAC);
                                                            afterwards the app's board check is read from the log
+                                                           and the clock is set
+    python tools/factory.py recal   [--port P]             erase the board's NVS (where the Smoketest keeps its touch
+                                                           calibration, and the time zone) and restart: the board calibrates again. Only
+                                                           for a board whose file says its touch is calibrated (the
+                                                           running app names the board, else the last analyze/flash);
+                                                           asks; with a backup only. On the board itself: a finger
+                                                           on the screen at start calibrates again as well
+
+A board's clock holds UTC; its local time comes from the zone's rule (catalog/timezones.json), so daylight
+saving time follows by itself.
+
+Writing keeps the NVS: a data partition (NVS, PHY data) that the board's partition table already has at the
+same place, of the same kind and size, is left as it is; the rest of the image is written. So a calibration
+stays over an update and over the board analyzer. Where the board has no such table (the factory firmware,
+another app, an empty chip), the image is written whole and the NVS starts empty.
+
+How much it says: -q / --quiet only errors (on stderr) and the exit code - questions are still asked;
+nothing: one line per step and the result; -v / --verbose also everything esptool says, with its progress
+bars. TGXS_VERBOSITY=quiet|normal|verbose sets it for a whole chain; -q / -v on the command line win.
+The answer of a command that asks something (ports, list, log) is printed at every level.
 
 Without --port the tool takes the one board it finds (a USB serial adapter as used on ESP32 boards); with
 none or several it lists the ports and stops. A port is opened only while a command runs.
@@ -39,8 +66,21 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R1"
-MAGIC = "TGXS-P1V1R1-20261225"
+VERSION = "P1V1R8"
+MAGIC = "TGXS-P1V1R8-20261226"
+# how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
+VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
+
+
+def say(*a, **k):
+    if VERB >= 1:
+        print(*a, **k)
+
+
+def err(*a, **k):
+    print(*a, file=sys.stderr, **k)
+
+
 # TGXS_BACKUPS: another folder for the backups (the tests use a temporary one)
 BACKUPS = os.environ.get("TGXS_BACKUPS") or os.path.join(ROOT, "backups")
 FAST = 921600
@@ -50,6 +90,8 @@ def _esptool():
     try:
         import esptool
         import esptool.cmds as cmds
+        from esptool.logger import log
+        log.set_verbosity("auto" if VERB >= 2 else "silent")
         return esptool, cmds
     except ImportError:
         sys.exit("factory: esptool is missing - start this through factory.cmd / factory.sh, which install it")
@@ -111,11 +153,11 @@ def list_ports_cmd():
     with_port = {p.vid for p in ps if p.vid}
     lost = sorted({vid for vid, _ in _usb_adapters() if vid in BOARD_VIDS and vid not in with_port})
     for vid in lost:
-        print("factory: a %s adapter is plugged in, but the system made no serial port for it - driver missing?" % BOARD_VIDS[vid])
+        err("factory: a %s adapter is plugged in, but the system made no serial port for it - driver missing?" % BOARD_VIDS[vid])
         if vid in DRIVER_HINT:
-            print("         driver: " + DRIVER_HINT[vid])
+            err("         driver: " + DRIVER_HINT[vid])
     if not ps and not lost:
-        print("factory: no serial ports - is the board plugged in (a data cable, not a charging-only cable)?")
+        err("factory: no serial ports - is the board plugged in (a data cable, not a charging-only cable)?")
         return 1
     return 0
 
@@ -126,14 +168,14 @@ def _pick_port(port, optional=False):
     if optional:
         cands = [p for p in _ports() if p.vid in BOARD_VIDS]
         if len(cands) == 1:
-            print("factory: using %s (%s)" % (cands[0].device, BOARD_VIDS[cands[0].vid]))
+            say("factory: using %s (%s)" % (cands[0].device, BOARD_VIDS[cands[0].vid]))
             return cands[0].device
         return None
     cands = [p for p in _ports() if p.vid in BOARD_VIDS]
     if len(cands) == 1:
-        print("factory: using %s (%s)" % (cands[0].device, BOARD_VIDS[cands[0].vid]))
+        say("factory: using %s (%s)" % (cands[0].device, BOARD_VIDS[cands[0].vid]))
         return cands[0].device
-    print("factory: %s - say which with --port:" % ("no board found" if not cands else "%d boards found" % len(cands)))
+    err("factory: %s - say which with --port:" % ("no board found" if not cands else "%d boards found" % len(cands)))
     list_ports_cmd()
     sys.exit(1)
 
@@ -161,14 +203,14 @@ def _connect(port, baud):
         try:
             esp.change_baud(baud)
         except Exception as e:                      # some USB-serial bridges refuse: stay slow, still correct
-            print("factory: staying at 115200 baud (%s)" % e)
+            say("factory: staying at 115200 baud (%s)" % e)
     # A larger receive buffer on Windows (pyserial's default is 4096 bytes). It did not cure the damaged reads
-    # (measured on the ProArt): those come from the line rate, see READ_BAUDS. It stays, it costs nothing.
+    # (measured on a Windows ARM64 notebook): those come from the line rate, see READ_BAUDS. It stays, it costs nothing.
     if hasattr(esp._port, "set_buffer_size"):
         try:
             esp._port.set_buffer_size(rx_size=1 << 20, tx_size=1 << 16)
         except Exception as e:
-            print("factory: receive buffer left at its default (%s)" % e)
+            say("factory: receive buffer left at its default (%s)" % e)
     cmds.attach_flash(esp)
     return esptool, cmds, esp
 
@@ -275,7 +317,7 @@ def _read_all(esptool, cmds, esp, port, baud, total, path):
                 out.write(b"\xff" * n)
                 done += n
                 skipped += n
-                print("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, not transferred)  "
+                say("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, not transferred)  "
                       % (100.0 * done / total, done >> 10, total >> 10, skipped >> 10), end="", flush=True)
                 continue
             for attempt in range(1, TRIES + 1):
@@ -294,7 +336,7 @@ def _read_all(esptool, cmds, esp, port, baud, total, path):
                                          % (done, TRIES, str(e).splitlines()[0], os.path.basename(path), done))
                     if not native and step + 1 < len(bauds):
                         step += 1
-                    print("\nfactory: piece at 0x%06X damaged (%s) - connecting again%s, try %d of %d"
+                    say("\nfactory: piece at 0x%06X damaged (%s) - connecting again%s, try %d of %d"
                           % (done, str(e).splitlines()[0], "" if native else " at %d baud" % bauds[step], attempt + 1, TRIES))
                     try:
                         esp._port.close()
@@ -304,13 +346,13 @@ def _read_all(esptool, cmds, esp, port, baud, total, path):
             out.write(data)
             done += n
             secs = max((datetime.datetime.now() - t0).total_seconds(), 0.001)
-            print("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, %.0f KB/s transferred%s)  "
+            say("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, %.0f KB/s transferred%s)  "
                   % (100.0 * done / total, done >> 10, total >> 10, skipped >> 10, ((done - skipped) >> 10) / secs,
                      "" if native else ", %d baud" % bauds[step]),
                   end="", flush=True)
-    print()
+    say()
     if skipped:
-        print("factory: %d KB were erased flash (checked piece by piece by the chip's MD5) and were not transferred" % (skipped >> 10))
+        say("factory: %d KB were erased flash (checked piece by piece by the chip's MD5) and were not transferred" % (skipped >> 10))
     return esp
 
 
@@ -323,7 +365,7 @@ def backup(port, baud):
     os.makedirs(BACKUPS, exist_ok=True)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     base = os.path.join(BACKUPS, "%s_%s_%s" % (info["chip"].replace("-", "").lower(), info["mac"].replace(":", ""), stamp))
-    print("factory: %s, MAC %s, flash %s - reading all of it (read only) into %s.bin"
+    say("factory: %s, MAC %s, flash %s - reading all of it (read only) into %s.bin"
           % (info["description"], info["mac"], info["flash_size"], os.path.basename(base)))
     esp = _read_all(esptool, cmds, esp, port, baud, info["flash_bytes"], base + ".bin")
     cmds.reset_chip(esp)                            # the board runs its own firmware again
@@ -344,7 +386,7 @@ def backup(port, baud):
         json.dump(info, f, indent=2)
     with open(base + ".sha256", "w", encoding="utf-8") as f:
         f.write("%s  %s\n" % (info["sha256"], os.path.basename(base) + ".bin"))
-    print("factory: backup complete - %d bytes, SHA-256 %s%s" % (size, info["sha256"], " (the flash was empty)" if blank else ""))
+    say("factory: backup complete - %d bytes, SHA-256 %s%s" % (size, info["sha256"], " (the flash was empty)" if blank else ""))
     return base
 
 
@@ -385,7 +427,7 @@ def restore(port, baud, path):
         if not mine:
             sys.exit("factory: no backup of board %s in %s - nothing to restore" % (mac, BACKUPS))
         path = mine[-1]["_bin"]
-        print("factory: newest backup of %s: %s" % (mac, os.path.basename(path)))
+        say("factory: newest backup of %s: %s" % (mac, os.path.basename(path)))
     path = _find_backup(path)
     meta_path = path[:-4] + ".json" if path.endswith(".bin") else path + ".json"
     try:
@@ -407,7 +449,7 @@ def restore(port, baud, path):
         sys.exit("factory: not restored")
     cmds.write_flash(esp, [(0, path)])
     cmds.reset_chip(esp)
-    print("factory: restored %s to %s" % (os.path.basename(path), mac))
+    say("factory: restored %s to %s" % (os.path.basename(path), mac))
     return 0
 
 
@@ -449,14 +491,15 @@ def _open_quiet(port, wait):
             time.sleep(0.3)
 
 
-def _watch(port, seconds, until=None, show=True, reset=False):
+def _watch(port, seconds, until=None, show=True, reset=False, clock=None):
     """Print the board's log lines for up to <seconds>; stop early at a line containing one of <until>.
     With reset, the board is restarted once the port is open (EN pulled low through RTS, IO0 left high:
-    a normal start), so the log begins at the boot. Returns all lines read. The port is closed at the end."""
+    a normal start), so the log begins at the boot. clock: a _Clock that sets the board's time on the way.
+    Returns all lines read. The port is closed at the end."""
     import time
     ser = _open_quiet(port, 6)
     if ser is None:
-        print("factory: %s did not come back - no log" % port)
+        err("factory: %s did not come back - no log" % port)
         return []
     if reset:
         ser.dtr = False
@@ -464,6 +507,8 @@ def _watch(port, seconds, until=None, show=True, reset=False):
         time.sleep(0.1)
         ser.rts = False
     lines, buf, t_end = [], b"", time.time() + seconds
+    if clock and not reset:
+        clock.ask(ser)
     try:
         while time.time() < t_end:
             buf += ser.read(512)
@@ -474,6 +519,8 @@ def _watch(port, seconds, until=None, show=True, reset=False):
                 lines.append(line)
                 if show:
                     print("  | " + line)
+                if clock:
+                    clock.feed(ser, line)
                 if until and any(u in line for u in until):
                     return lines
     except KeyboardInterrupt:
@@ -484,44 +531,221 @@ def _watch(port, seconds, until=None, show=True, reset=False):
 
 
 def log_cmd(port, seconds, reset=False):
-    print("factory: the log of the board on %s%s (Ctrl+C ends; %s)"
+    say("factory: the log of the board on %s%s (Ctrl+C ends; %s)"
           % (port, (" for %d s" % seconds) if seconds else "",
              "the board restarts now, the log begins at its boot" if reset else "the board is not reset"))
     if reset and _native_usb(port):
-        print("factory: on the chip's own USB the port goes away during a restart; the first lines may be missing")
-    _watch(port, seconds or 10 ** 9, reset=reset)
+        say("factory: on the chip's own USB the port goes away during a restart; the first lines may be missing")
+    import clocklink
+    z = clocklink.pc_zone()             # an app with a clock gets the time on the way; its lines are in the log
+    _watch(port, seconds or 10 ** 9, reset=reset, clock=_Clock((z, "pc")) if z else None)
     return 0
 
 
-def _local_offset_min(t=None):
-    """the PC's offset from UTC now, in minutes (with daylight saving time as it is in force now)"""
+def _zone_choice(zone, must=False):
+    """--zone as (zone name, mode): None: the PC's zone, unless one is fixed on the board; "auto": the PC's zone,
+    not fixed any more; a name: that zone, fixed on the board"""
+    import clocklink
+    if zone and zone.lower() != "auto":
+        z, like = clocklink.find_zone(zone)
+        if not z:
+            sys.exit("factory: no time zone %r in the database (IANA %s)%s" % (
+                zone, clocklink.db()["iana"], " - did you mean: %s" % ", ".join(like) if like else "; names are like Europe/Berlin"))
+        return z, "fix"
+    z = clocklink.pc_zone()
+    if not z and not must:
+        err("factory: this PC's time zone could not be read as an IANA name - the board shows UTC (--zone names it)")
+        return "UTC", "pc"
+    if not z:
+        sys.exit("factory: this PC's time zone could not be read as an IANA name - name it: factory settime --zone Europe/Berlin")
+    return z, "auto" if zone else "pc"
+
+
+class _Clock:
+    """The clock talk on an open port: feed() gets each line of the board, sends the time as soon as the board's
+    clock line has been seen, and collects the answers. ask() makes a running app print that line."""
+
+    def __init__(self, choice):
+        self.zone, self.mode = choice
+        self.found = self.done = self.refused = None
+        self.at = 0
+        self.tries = 0
+        self.opened = False
+
+    def ask(self, ser):
+        ser.write(b"\nclock?\n")           # the empty line ends whatever was left on the line
+
+    def _send(self, ser):
+        import time
+        import clocklink
+        # at the start of a second, so that the board's seconds begin with the PC's
+        t = int(time.time()) + 1
+        text = clocklink.line(t, self.zone, self.mode).encode("ascii")
+        time.sleep(max(0.0, t - time.time()))
+        ser.write(text)
+        ser.flush()
+        self.tries += 1
+
+    def feed(self, ser, line):
+        import time
+        import clocklink
+        if "TGXS clock: " in line and self.done is None:
+            c = clocklink.fields(line.split("TGXS clock: ", 1)[1])
+            if "rtc" not in c or "battery" not in c:
+                return                          # another task's line fell into it
+            if self.found is None:
+                self.found, self.at = c, time.time()
+            if self.tries < 3:
+                self._send(ser)
+        elif "TGXS settime: ok " in line:
+            self.done = clocklink.fields(line.split("TGXS settime: ok ", 1)[1])
+        elif "TGXS settime: refused: " in line:
+            self.refused = line.split("TGXS settime: refused: ", 1)[1]
+            if self.tries < 3 and "damaged" in self.refused:
+                self._send(ser)
+
+    def report(self):
+        """what was found and what was done; True when the board has the time now"""
+        import clocklink
+        if self.found is None:
+            return False
+        say("factory: clock of %s (%s):" % (self.found.get("board", "?"), self.found.get("app", "?")))
+        for x in clocklink.findings(self.found, self.at):
+            say("  - " + x)
+        if self.done is None:
+            err("factory: the clock was not set (%s)" % (self.refused or "no answer to the time"))
+            return False
+        d = self.done
+        say("factory: clock set: %s, zone %s%s" % (d.get("local", "?").replace("T", " "), d.get("zone", "?"),
+                                                    " (fixed on the board; --zone auto releases it)" if d.get("fixed") == "1" else ""))
+        if d.get("rtc") == "no_answer":
+            err("factory: the board has the time, but its RTC could not be written - it is lost at the next start")
+            return False
+        if d.get("kept") == "0":
+            err("factory: the zone could not be kept on the board (its NVS) - it is lost at the next start")
+        return True
+
+
+def _clock_talk(port, choice, max_s=6):
+    """ask a running app for its clock and set it; returns the finished talk"""
     import time
-    lt = time.localtime(t)
-    return int(lt.tm_gmtoff // 60) if lt.tm_gmtoff is not None else -int((time.altzone if lt.tm_isdst > 0 else time.timezone) // 60)
-
-
-def _time_cmd(utc, t):
-    return "time %d utc\n" % int(t) if utc else "time %d %d\n" % (int(t), _local_offset_min(t))
-
-
-def _analyzer_session(port, max_s=40, utc=False):
-    """Read the analyzer's report after its start, send it the time (local with the offset, or UTC), read what it did with the RTC.
-    Returns (result id or None, board lines, panel lines, rtc line, stack line)."""
-    import time
-    ser = _open_quiet(port, 8)
+    talk = _Clock(choice)
+    ser = _open_quiet(port, 6)
     if ser is None:
-        return None, [], [], "port did not come back", None
-    boards, panels, result, rtc, stack = {}, {}, None, None, None
-    buf, t_end, sent = b"", time.time() + max_s, False
+        return talk
+    talk.opened = True
+    buf, t_end, t_ask = b"", time.time() + max_s, 0
     try:
-        while time.time() < t_end and rtc is None:
+        while time.time() < t_end and talk.done is None:
+            if talk.found is None and time.time() - t_ask > 1.5:
+                t_ask = time.time()
+                talk.ask(ser)
             buf += ser.read(512)
             while b"\n" in buf:
                 raw, buf = buf.split(b"\n", 1)
                 line = raw.decode("utf-8", "replace").strip()
-                # TGXS lines, or DEVDB from an analyzer of ESP32-DeviceDB (the predecessor) still on a board
-                if line.startswith("DEVDB "):
-                    line = "TGXS " + line[len("DEVDB "):]
+                if VERB >= 2:
+                    print("  | " + line)
+                talk.feed(ser, line)
+    finally:
+        ser.close()
+    return talk
+
+
+def settime(port, zone=None):
+    """set the clock of the board as it is: nothing is flashed, no backup is needed, the board is not restarted"""
+    choice = _zone_choice(zone, must=True)
+    say("factory: setting the clock of the board on %s from this PC (zone %s)" % (port, choice[0]))
+    talk = _clock_talk(port, choice, 12)
+    if not talk.opened:
+        err("factory: %s could not be opened - is the board plugged in, or does another program (serial monitor, browser" % port)
+        err("         tab) hold the port? 'factory ports' lists what is there.")
+        return 1
+    if talk.found is None and talk.refused is None:
+        err("factory: no clock answered on %s. The firmware on the board has to be Target-XS P1V1R7 or newer:" % port)
+        err("         run 'factory flash' once, after that 'factory settime' is enough.")
+        return 1
+    return 0 if talk.report() else 1
+
+
+OPT_STATES = {"found": "found", "no_answer": "no answer", "other": "something else answers", "no_address": "not possible: its addresses are taken on this board",
+              "no_port": "not possible: no I2C a user can reach on this board", "port_unknown": "not looked for: whether the board has an I2C port is not known yet"}
+
+
+def _options_report(line):
+    """say what 'TGXS options: board=<id> <part>=<state>[@<address>] ...' means; the catalog names the parts"""
+    known = {}
+    try:
+        import yaml
+        for p in glob.glob(os.path.join(ROOT, "catalog", "options", "*.yaml")):
+            with open(p, encoding="utf-8") as f:
+                o = yaml.safe_load(f)
+            known[o["id"]] = o
+    except (ImportError, OSError, ValueError, KeyError):
+        pass
+    for w in line.split()[1:]:
+        k, _, v = w.partition("=")
+        state, _, addr = v.partition("@")
+        o = known.get(k, {})
+        t = OPT_STATES.get(state, state)
+        if addr:
+            via = [a.get("via") for a in o.get("addrs", []) if a["addr"] == int(addr, 16)]
+            t += " at %s%s" % (addr, " behind an address translator" if state == "found" and via and via[0] else "")
+        if state == "no_answer" and o.get("powered_by") == "battery":
+            t += " - not there, or without a battery (it is supplied by it)"
+        if state == "found" and o.get("status") == "untested":
+            t += " (first of its kind here: compare its values with a multimeter)"
+        say("  added part: %s: %s" % (o.get("name", k), t))
+
+
+def options(port, max_s=12):
+    """ask the running firmware to look for added parts again; nothing is flashed"""
+    import time
+    say("factory: asking the board on %s to look for added parts" % port)
+    ser = _open_quiet(port, 6)
+    if ser is None:
+        err("factory: %s could not be opened - is the board plugged in, or does another program hold the port?" % port)
+        return 1
+    buf, t_end, t_ask = b"", time.time() + max_s, 0
+    try:
+        while time.time() < t_end:
+            if time.time() - t_ask > 2.5:
+                t_ask = time.time()
+                ser.write(b"\noptions?\n")
+            buf += ser.read(512)
+            while b"\n" in buf:
+                raw, buf = buf.split(b"\n", 1)
+                line = raw.decode("utf-8", "replace").strip()
+                if VERB >= 2:
+                    print("  | " + line)
+                if line.startswith("TGXS options: ") and "=" in line:
+                    _options_report(line[len("TGXS options: "):])
+                    say("factory: kept on the board; apps use it from now on")
+                    return 0
+    finally:
+        ser.close()
+    err("factory: no answer. The firmware on the board has to be Target-XS P1V1R8 or newer: run 'factory flash' once.")
+    return 1
+
+
+def _analyzer_session(port, choice, max_s=40):
+    """Read the analyzer's report after its start and set the board's clock, if exactly one board was found.
+    Returns (result id or None, board lines, panel lines, the clock talk, stack line, options line)."""
+    import time
+    talk = _Clock(choice)
+    ser = _open_quiet(port, 8)
+    if ser is None:
+        return None, {}, {}, talk, None, None
+    boards, panels, result, stack, opts, closing = {}, {}, None, None, None, False
+    buf, t_end, t_ask = b"", time.time() + max_s, 0
+    try:
+        while time.time() < t_end and (talk.done is None or opts is None):
+            if talk.done is not None and not closing:
+                closing, t_end = True, min(t_end, time.time() + 3)      # the added parts are said every 2 s
+            buf += ser.read(512)
+            while b"\n" in buf:
+                raw, buf = buf.split(b"\n", 1)
+                line = raw.decode("utf-8", "replace").strip()
                 if line.startswith("TGXS board "):
                     k, _, v = line[len("TGXS board "):].partition(": ")
                     boards[k] = v
@@ -529,24 +753,129 @@ def _analyzer_session(port, max_s=40, utc=False):
                     k, _, v = line[len("TGXS panel "):].partition(": ")
                     panels[k] = v
                 elif line.startswith("TGXS result: "):
+                    if result is None:
+                        t_end = min(t_end, time.time() + 12)
                     result = line[len("TGXS result: "):]
-                elif line.startswith("TGXS rtc: "):
-                    rtc = line[len("TGXS rtc: "):]
+                elif line.startswith("TGXS options: "):
+                    opts = line[len("TGXS options: "):]
                 elif line.startswith("TGXS stack: ") and stack is None:
                     stack = line[len("TGXS stack: "):]
-            if result is not None and not sent:
-                ser.write(_time_cmd(utc, time.time()).encode())
-                sent = True
+                talk.feed(ser, line)
+            if result is not None:
+                if result == "none" or result.startswith("ambiguous"):
+                    if stack:
+                        break                   # not known which board: no clock service there
+                elif talk.found is None and time.time() - t_ask > 1.5:
+                    t_ask = time.time()
+                    talk.ask(ser)
     finally:
         ser.close()
-    return result, boards, panels, rtc, stack
+    return result, boards, panels, talk, stack, opts
 
 
-def analyze(port, baud, utc=False):
+PT_OFF, PT_LEN = 0x8000, 0xC00
+
+
+def _ptable(raw):
+    """the entries of an ESP-IDF partition table: (type, subtype, offset, size, label)"""
+    out = []
+    for i in range(0, len(raw) - 31, 32):
+        e = raw[i:i + 32]
+        if e[:2] != b"\xaa\x50":
+            break
+        out.append((e[2], e[3], int.from_bytes(e[4:8], "little"), int.from_bytes(e[8:12], "little"),
+                    e[12:28].split(b"\0")[0].decode("ascii", "replace")))
+    return out
+
+
+def _write_image(cmds, esp, img, addr):
+    """write a merged image at addr; keep each data partition (NVS, PHY data) that the board's partition table
+    has at the same place, of the same kind and size. Returns a line saying what was kept."""
+    data = open(img, "rb").read()
+    table = _ptable(data[PT_OFF - addr:PT_OFF - addr + PT_LEN])
+    try:
+        theirs = set((t, st, o, n) for (t, st, o, n, _) in _ptable(esp.read_flash(PT_OFF, PT_LEN)))
+    except Exception:
+        theirs = set()
+    keep = [(o, n, lb) for (t, st, o, n, lb) in table
+            if t == 1 and (t, st, o, n) in theirs and addr <= o and o + n <= addr + len(data)]
+    if not keep:
+        cmds.write_flash(esp, [(addr, img)])
+        return ("the board has no partition table with these data partitions (factory firmware, another app or "
+                "an empty chip): written whole, the NVS starts empty")
+    parts, at = [], addr
+    for o, n, _ in sorted(keep):
+        if o > at:
+            parts.append((at, data[at - addr:o - addr]))
+        at = max(at, o + n)
+    if at < addr + len(data):
+        parts.append((at, data[at - addr:]))
+    cmds.write_flash(esp, parts)
+    return "kept as they were: %s" % ", ".join("%s (0x%X, %d KB)" % (lb, o, n // 1024) for o, n, lb in sorted(keep))
+
+
+def _board_file(dev_id):
+    """the board's file, resolved (tools/tgxs.py), or None"""
+    try:
+        sys.path.insert(0, HERE)
+        import tgxs
+        return tgxs.resolve(dev_id, tgxs.raw_all())
+    except BaseException:
+        return None
+
+
+def recal(port, baud):
+    """erase the NVS of the attached board so its app calibrates the touch panel again - only for a board
+    whose file says its touch is calibrated, with a backup only, after asking"""
+    import re
+    # which board: the app running on it says so in its first line; else what flash/analyze recorded
+    lines = _watch(port, 6, until=("Target-XS Smoketest",), show=VERB >= 2, reset=True)
+    app = next((m.group(1) for m in (re.search(r"Target-XS Smoketest \S+, magic \S+, board (\S+)", l) for l in lines) if m), None)
+    esptool, cmds, esp = _connect(port, baud)
+    mac = _mac(esp)
+    known = _boards().get(mac)
+    if app and known and app != known:
+        cmds.reset_chip(esp)
+        sys.exit("factory: the app on board %s says it is a %s, recorded is %s - which is right? Nothing erased; "
+                 "'factory analyze' tells." % (mac, app, known))
+    dev = app or known
+    if not dev:
+        cmds.reset_chip(esp)
+        sys.exit("factory: which board %s is, is not known (no Target-XS app answered, no earlier analyze or flash) - "
+                 "run 'factory analyze' first. Nothing erased." % mac)
+    d = _board_file(dev)
+    touch = (d or {}).get("touch") or {}
+    if not touch.get("calibrate"):
+        cmds.reset_chip(esp)
+        how = "%s touch (%s)" % ((touch.get("sense") or {}).get("kind", "its"), touch.get("controller", "?")) if touch else "no touch"
+        sys.exit("factory: %s has %s, it needs no calibration - nothing erased" % (dev, how))
+    mine = [b for b in _backups() if b.get("mac") == mac and os.path.isfile(b["_bin"]) and _sha256(b["_bin"]) == b.get("sha256")]
+    if not mine:
+        cmds.reset_chip(esp)
+        sys.exit("factory: no complete backup of board %s yet - run 'factory backup' first. Nothing erased." % mac)
+    nvs = [(o, n, lb) for (t, st, o, n, lb) in _ptable(esp.read_flash(PT_OFF, PT_LEN)) if t == 1 and st == 2]
+    if len(nvs) != 1:
+        cmds.reset_chip(esp)
+        sys.exit("factory: the board's partition table has %s - nothing erased" % ("no NVS" if not nvs else "%d NVS partitions" % len(nvs)))
+    o, n, lb = nvs[0]
+    print("factory: board %s is a %s (%s touch, %s; %s), NVS partition '%s' at 0x%X, %d KB" % (
+        mac, dev, (touch.get("sense") or {}).get("kind", "?"), touch.get("controller", "?"),
+        "said by its app" if app else "recorded at its last analyze or flash", lb, o, n // 1024))
+    print("         Erasing it removes everything the app keeps there; for the Smoketest that is the touch calibration\n         and the time zone (factory settime brings the zone back).")
+    if not _confirm("Type RECAL to erase it: ", "RECAL"):
+        cmds.reset_chip(esp)
+        sys.exit("factory: not erased")
+    cmds.erase_region(esp, o, n)
+    cmds.reset_chip(esp)
+    say("factory: NVS erased, the board restarts and shows its calibration marks")
+    return 0
+
+
+def analyze(port, baud, zone=None):
     """Flash the board analyzer for the chip found (only with a backup of exactly this board), let it tell
-    which board of the database this is, and set the board's RTC to the PC's local time (utc: to UTC) if it
-    has one; the RTC keeps which of the two it holds.
+    which board of the database this is, and set the board's clock and time zone (zone: see settime).
     Returns the board id, or None."""
+    choice = _zone_choice(zone)
     esptool, cmds, esp = _connect(port, baud)
     mac = _mac(esp)
     chip = esp.CHIP_NAME.replace("-", "").lower()
@@ -566,41 +895,44 @@ def analyze(port, baud, utc=False):
     if not mine:
         cmds.reset_chip(esp)
         sys.exit("factory: no complete backup of board %s yet - run 'factory backup' first. Nothing written." % mac)
-    print("factory: backup of %s found (%s)" % (mac, os.path.basename(mine[-1]["_bin"])))
-    cmds.write_flash(esp, [(int(meta["address"], 0), img)])
+    say("factory: backup of %s found (%s)" % (mac, os.path.basename(mine[-1]["_bin"])))
+    say("factory: writing the board analyzer %s - %s" % (VERSION, _write_image(cmds, esp, img, int(meta["address"], 0))))
     cmds.reset_chip(esp)
     try:
         esp._port.close()
     except Exception:
         pass
-    print("factory: board analyzer %s started - which board is this?" % VERSION)
-    result, boards, panels, rtc, stack = _analyzer_session(port, utc=utc)
+    say("factory: board analyzer %s started - which board is this?" % VERSION)
+    result, boards, panels, talk, stack, opts = _analyzer_session(port, choice)
     for k in sorted(boards):
-        print("  %-10s %s" % (k, boards[k]))
+        say("  %-10s %s" % (k, boards[k]))
         if k in panels and not boards[k].startswith("passed"):
-            print("  %-10s panel answers: %s" % ("", panels[k]))
+            say("  %-10s panel answers: %s" % ("", panels[k]))
     if result is None:
-        print("factory: the analyzer did not report within 40 s - see 'factory log --reset'")
+        err("factory: the analyzer did not report within 40 s - see 'factory log --reset'")
         return None
-    print("factory: RTC: %s" % (rtc or "no answer"))
-    if rtc and rtc.startswith("set") and not utc:
-        print("factory: the RTC holds local time with the offset in force now; it does not follow daylight saving")
-        print("         time (use --utc for UTC)")
+    if talk.found is not None:
+        talk.report()
+    elif result != "none" and not result.startswith("ambiguous"):
+        err("factory: the board's clock did not answer")
     if stack:
-        print("factory: analyzer stack: %s" % stack)
+        say("factory: analyzer stack: %s" % stack)
     if result == "none":
-        print("factory: none of the boards in the database fits. The analyzer drives nothing; bring the factory")
-        print("         firmware back with 'factory restore', or describe the board in devices/.")
+        err("factory: none of the boards in the database fits. The analyzer drives nothing; bring the factory")
+        err("         firmware back with 'factory restore', or describe the board in devices/.")
         return None
     if result.startswith("ambiguous"):
-        print("factory: more than one board fits (%s) - their guards need telling apart in devices/." % result[10:])
+        err("factory: more than one board fits (%s) - their guards need telling apart in devices/." % result[10:])
         return None
+    if opts:
+        _options_report(opts)
     _remember_board(mac, result)
-    print("factory: the board is a %s" % result)
+    say("factory: the board is a %s" % result)
     return result
 
 
-def flash_smoketest(port, baud, dev_id):
+def flash_smoketest(port, baud, dev_id, zone=None):
+    _zone_choice(zone)          # a wrong --zone stops here, before anything is written
     img = os.path.join(ROOT, "firmware", "smoketest_%s_%s.bin" % (dev_id, VERSION))
     try:
         with open(img + ".json", encoding="utf-8") as f:
@@ -631,20 +963,20 @@ def flash_smoketest(port, baud, dev_id):
     if not mine:
         cmds.reset_chip(esp)
         sys.exit("factory: no complete backup of board %s yet - run 'factory backup --port %s' first. Not flashed." % (mac, port))
-    print("factory: backup of %s found (%s)" % (mac, os.path.basename(mine[-1]["_bin"])))
+    say("factory: backup of %s found (%s)" % (mac, os.path.basename(mine[-1]["_bin"])))
     known = _boards().get(mac)
     if known and known != dev_id:
         if not _confirm("Board %s passed the board check as %s before. Flash the image for %s anyway? Type %s to go on: "
                         % (mac, known, dev_id, dev_id), dev_id):
             cmds.reset_chip(esp)
             sys.exit("factory: not flashed")
-    cmds.write_flash(esp, [(int(meta["address"], 0), img)])
+    say("factory: writing the Smoketest - %s" % _write_image(cmds, esp, img, int(meta["address"], 0)))
     cmds.reset_chip(esp)
     try:
         esp._port.close()
     except Exception:
         pass
-    print("factory: Smoketest %s for %s flashed to %s; the board restarts - its board check:" % (meta.get("version", "?"), dev_id, mac))
+    say("factory: Smoketest %s for %s flashed to %s; the board restarts - its board check:" % (meta.get("version", "?"), dev_id, mac))
     # The image itself decides whether the board is the one it is for (its board check, before anything is
     # driven); its verdict comes on the serial log within a few seconds.
     lines = _watch(port, 15, until=("board check passed", "panel answers", "display did not start"), show=False)
@@ -652,23 +984,25 @@ def flash_smoketest(port, baud, dev_id):
         lines += _watch(port, 6, until=("panel answers",), show=False)
     verdict = [l for l in lines if "board check" in l or "display did not start" in l or "panel answers" in l]
     for l in verdict[-3:]:
-        print("  | " + l)
+        say("  | " + l)
     if any("board check passed" in l for l in lines):
         _remember_board(mac, dev_id)
-        print("factory: the board is a %s - the Smoketest app runs" % dev_id)
+        say("factory: the board is a %s - the Smoketest app runs" % dev_id)
+        if not _clock_talk(port, _zone_choice(zone), 12).report():
+            err("factory: the clock was not set - try 'factory settime'")
         return 0
     failed = [l for l in lines if "board check failed" in l]
     if failed:
         reason = failed[-1].split("board check failed:", 1)[-1].replace("- nothing is driven", "").strip()
-        print("factory: this board is NOT a %s (%s). The app drives nothing on it." % (dev_id, reason))
-        print("         Flash the image for this board, or bring the factory firmware back: factory.cmd restore")
+        err("factory: this board is NOT a %s (%s). The app drives nothing on it." % (dev_id, reason))
+        err("         Flash the image for this board, or bring the factory firmware back: factory.cmd restore")
         return 1
     if any("display did not start" in l for l in lines):
-        print("factory: board check passed, but the display did not start - see 'factory.cmd log'")
+        err("factory: board check passed, but the display did not start - see 'factory.cmd log'")
         return 1
     for l in lines[-8:]:
-        print("  | " + l)
-    print("factory: no verdict from the board within 15 s (%d log lines, the last shown). Watch it with: factory.cmd log" % len(lines))
+        err("  | " + l)
+    err("factory: no verdict from the board within 15 s (%d log lines, the last shown). Watch it with: factory.cmd log" % len(lines))
     return 1
 
 
@@ -705,7 +1039,7 @@ def verify(port, baud, path, board=True):
     except (OSError, ValueError):
         sys.exit("factory: %s has no readable .json beside it" % path)
     fails, notes = [], []
-    print("factory: verifying %s (%s, MAC %s, %s)" % (os.path.basename(path), meta.get("description", meta.get("chip")),
+    say("factory: verifying %s (%s, MAC %s, %s)" % (os.path.basename(path), meta.get("description", meta.get("chip")),
                                                     meta.get("mac"), meta.get("flash_size")))
     with open(path, "rb") as f:
         data = f.read()
@@ -715,15 +1049,15 @@ def verify(port, baud, path, board=True):
         fails.append("the file's SHA-256 differs from the one written at backup time - the file was changed")
     if len(data) != meta.get("flash_bytes"):
         fails.append("the file holds %d bytes, the flash has %s" % (len(data), meta.get("flash_bytes")))
-    print("  file          %s  SHA-256 %s" % ("ok  " if not fails else "FAIL", "as at backup time" if sha == meta.get("sha256") else "CHANGED"))
+    say("  file          %s  SHA-256 %s" % ("ok  " if not fails else "FAIL", "as at backup time" if sha == meta.get("sha256") else "CHANGED"))
     # 2. what is inside
     rep = imagecheck.check(data, meta.get("chip", ""))
     if not rep.get("empty"):
         bl = rep["bootloader"]
-        print("  bootloader    %s  at 0x%X%s%s" % ("ok  " if bl["ok"] else "FAIL", bl["offset"],
+        say("  bootloader    %s  at 0x%X%s%s" % ("ok  " if bl["ok"] else "FAIL", bl["offset"],
               (", built for " + bl["chip"]) if bl.get("chip") else "",
               ", checksum and SHA-256 match" if bl.get("sha_ok") else (", checksum matches" if bl.get("checksum_ok") else "")))
-        print("  partitions    %s  %d entries%s" % ("ok  " if rep["partitions"] else "FAIL", len(rep["partitions"]),
+        say("  partitions    %s  %d entries%s" % ("ok  " if rep["partitions"] else "FAIL", len(rep["partitions"]),
               {"ok": ", MD5 of the table matches", "bad": ", MD5 of the table DOES NOT match", "absent": ""}[rep["pt_md5"]]))
         for e in rep["partitions"]:
             if e["type"] == 0:
@@ -744,7 +1078,7 @@ def verify(port, baud, path, board=True):
                     state, what = "FAIL", "; ".join(img["problems"])
             else:
                 state, what = "    ", ("%d bytes in use" % e["used"]) if e["used"] else "empty"
-            print("    %-16s %-9s 0x%06X %8d  %s %s" % (e["label"], e["kind"], e["offset"], e["size"], state, what))
+            say("    %-16s %-9s 0x%06X %8d  %s %s" % (e["label"], e["kind"], e["offset"], e["size"], state, what))
     fails += rep["problems"]
     notes += rep["notes"]
     # 3. against the chip: the chip computes the MD5 of each region of its flash; no flash data travels
@@ -760,57 +1094,69 @@ def verify(port, baud, path, board=True):
                 notes.append("the board on %s is %s, the backup is of %s - not compared with the board" % (port, mac, meta.get("mac")))
             else:
                 regs = imagecheck.regions(rep, len(data)) if rep["partitions"] else [("whole flash", 0, len(data), "code")]
-                print("  board %s, MAC %s: the chip's MD5 of each region against the file" % (port, mac))
+                say("  board %s, MAC %s: the chip's MD5 of each region against the file" % (port, mac))
                 changed_data = []
                 for name, off, size, kind in regs:
                     if size <= 0:
                         continue
                     same = esp.flash_md5sum(off, size) == _md5(data, off, size)
                     if same:
-                        print("    %-28s 0x%06X %8d  same" % (name, off, size))
+                        say("    %-28s 0x%06X %8d  same" % (name, off, size))
                         continue
                     if kind == "data":
                         changed_data.append(name)
-                        print("    %-28s 0x%06X %8d  changed (data the firmware may write)" % (name, off, size))
+                        say("    %-28s 0x%06X %8d  changed (data the firmware may write)" % (name, off, size))
                         continue
                     blocks = []
                     for b in range(off, off + size, 0x10000):
                         n = min(0x10000, off + size - b)
                         if esp.flash_md5sum(b, n) != _md5(data, b, n):
                             blocks.append(b)
-                    print("    %-28s 0x%06X %8d  DIFFERENT in %d blocks of 64 KB, from 0x%06X" % (name, off, size, len(blocks), blocks[0] if blocks else off))
+                    say("    %-28s 0x%06X %8d  DIFFERENT in %d blocks of 64 KB, from 0x%06X" % (name, off, size, len(blocks), blocks[0] if blocks else off))
                     fails.append("%s differs between the board and the backup" % name)
                 cmds.reset_chip(esp)
                 if changed_data:
                     notes.append("changed since the backup: %s - the firmware ran in between (reset after the backup) and may "
                                  "write there; the code regions are what matters for a restore" % ", ".join(changed_data))
     for n in notes:
-        print("  note: " + n)
+        say("  note: " + n)
     if fails:
         for x in fails:
-            print("  FAIL: " + x)
-        print("factory: verify FAILED - do not rely on this backup")
+            err("  FAIL: " + x)
+        err("factory: verify FAILED - do not rely on this backup")
         return 1
-    print("factory: verify passed - the backup is complete and intact%s" % (
+    say("factory: verify passed - the backup is complete and intact%s" % (
         ", and matches the board" if board and not any(n.startswith(("no single", "the board on")) for n in notes) else ""))
     return 0
 
 
 def main(argv=None):
+    global VERB
+    argv = list(sys.argv[1:] if argv is None else argv)
+    for f, v in (("-q", 0), ("--quiet", 0), ("-v", 2), ("--verbose", 2)):
+        while f in argv:
+            argv.remove(f)
+            VERB = v
     ap = argparse.ArgumentParser(description="factory backup, restore and Smoketest flashing (Target-XS %s)" % VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("backup", "restore", "flash", "analyze"):
+    for name in ("backup", "restore", "flash", "analyze", "recal"):
         p = sub.add_parser(name)
         p.add_argument("--port", help="serial port, e.g. COM5 or /dev/ttyUSB0; without it the one board found is used")
         p.add_argument("--baud", type=int, default=FAST)
         if name in ("flash", "analyze"):
-            p.add_argument("--utc", action="store_true", help="set the RTC to UTC (default: the PC's local time)")
+            p.add_argument("--zone", help="time zone of the board: an IANA name fixes it there, auto takes the PC's again")
         if name == "restore":
             p.add_argument("file", nargs="?", help="a backup (name or path); default: the newest of the attached board")
         if name == "flash":
             p.add_argument("device", nargs="?", help="board id; default: the one the board analyzer finds")
     sub.add_parser("list")
     sub.add_parser("ports")
+    pt = sub.add_parser("settime", help="set the board's clock from this PC")
+    pt.add_argument("--port")
+    pt.add_argument("--zone", help="an IANA name (Europe/Berlin) fixes the zone on the board, auto takes the PC's again; "
+                                   "default: the PC's zone, unless one is fixed on the board")
+    po = sub.add_parser("options", help="look for parts added to the board and keep the result there")
+    po.add_argument("--port")
     pl = sub.add_parser("log")
     pl.add_argument("--port")
     pl.add_argument("--seconds", type=int, default=0, help="stop after this many seconds (default: Ctrl+C)")
@@ -823,12 +1169,18 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "ports":
         return list_ports_cmd()
+    if a.cmd == "settime":
+        return settime(_pick_port(a.port), a.zone)
+    if a.cmd == "options":
+        return options(_pick_port(a.port))
     if a.cmd == "log":
         return log_cmd(_pick_port(a.port), a.seconds, a.reset)
     if a.cmd == "verify":
         return verify(a.port, a.baud, a.file, board=not a.no_board)
-    if a.cmd in ("backup", "restore", "flash", "analyze"):
+    if a.cmd in ("backup", "restore", "flash", "analyze", "recal"):
         a.port = _pick_port(a.port)
+    if a.cmd == "recal":
+        return recal(a.port, a.baud)
     if a.cmd == "backup":
         backup(a.port, a.baud)
         return 0
@@ -837,15 +1189,15 @@ def main(argv=None):
     if a.cmd == "restore":
         return restore(a.port, a.baud, a.file)
     if a.cmd == "analyze":
-        return 0 if analyze(a.port, a.baud, a.utc) else 1
+        return 0 if analyze(a.port, a.baud, a.zone) else 1
     if a.cmd == "flash":
         dev = a.device
         if not dev:
-            dev = analyze(a.port, a.baud, a.utc)
+            dev = analyze(a.port, a.baud, a.zone)
             if not dev:
                 return 1
-            print("factory: now the Smoketest app for %s" % dev)
-        return flash_smoketest(a.port, a.baud, dev)
+            say("factory: now the Smoketest app for %s" % dev)
+        return flash_smoketest(a.port, a.baud, dev, a.zone)
     return 2
 
 

@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-2.8B
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Grade of each fact: vendor (vendor documentation), measured (seen on our board), derived (worked out,
 # not yet confirmed). Waveshare is a trademark of its owner; not affiliated.
@@ -9,10 +9,15 @@ vendor: Waveshare
 model: ESP32-S3-Touch-LCD-2.8B
 status: tested                     # MCS4-Twin runs on it since release 1 of P1V3
 sources:
+  - {what: schematic, url: "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8B/ESP32-S3-Touch-LCD-2.8B_schematic_diagram.pdf"}
   - {what: product page and wiki, url: "https://www.waveshare.com/esp32-s3-touch-lcd-2.8b.htm"}
   - {what: MCS4-Twin board support (board_ws28b.cpp), url: "https://github.com/artkeller/MCS4-Twin"}
 chip: {target: esp32s3, flash_mb: 16, psram_mb: 8, psram: octal, usb: native, grade: measured}
 i2c: {sda: 15, scl: 7, hz: 400000, grade: measured}
+i2c_port:                          # where a user can connect an I2C part
+  reach: "yes"
+  taken: [0x14, 0x20, 0x51, 0x5D, 0x6A, 0x6B]    # touch (both), expander, RTC, motion sensor (both)
+  grade: derived
 expander:
   chip: tca9554
   addr: 0x20
@@ -26,6 +31,7 @@ display:
   width: 480
   height: 640
   natural: portrait
+  size: {diag_in: 2.8, grade: vendor, source: "vendor's product name: 2.8 inch"}
   color_order: rgb
   invert: false
   rgb:
@@ -49,6 +55,7 @@ display:
 backlight: {kind: gpio_pwm, pin: 6, active_high: true, grade: measured}
 touch:
   controller: gt911
+  sense: {kind: capacitive, points: 5, grade: vendor, note: "GT911 datasheet: up to five points"}
   bus: i2c
   addrs: [0x5D, 0x14]
   int: 16
@@ -59,7 +66,25 @@ led: {kind: none}
 sensors:
   - {kind: qmi8658, addrs: [0x6B, 0x6A], grade: measured}
   - {kind: pcf85063, addr: 0x51, grade: vendor}
-battery: {kind: none}
+rtc_battery:
+  kind: header
+  grade: vendor
+  note: >-
+    For a rechargeable cell (vendor); not wired to any pin that could measure it. The schematic charges it from
+    3.3 V through a diode only, without a resistor: a small cell needs one in its lead (an MS920SE takes 0.5 mA
+    at most: 2.2 kOhm or more).
+battery:
+  kind: adc
+  pin: 4
+  factor: 3.0
+  grade: vendor
+  note: BAT_ADC, 200 kOhm / 100 kOhm (schematic), before the battery switch
+connectors:
+  - {name: battery, family: mx125, pins: ["BAT +", GND], grade: vendor}
+  - {name: RTC cell, family: sh10, pins: [GND, "cell +"], grade: vendor, note: "for the small cell only, never the lithium battery"}
+  - {name: I2C, family: sh10, pins: [SCL, SDA, 3V3, GND], grade: vendor, note: "order from the schematic; the vendor's page lists SCL and SDA the other way round - check before using a ready-made STEMMA QT cable, or use the header"}
+  - {name: UART, family: sh10, pins: [RXD, TXD, 3V3, GND], grade: vendor}
+  - {name: "2 x 12 header", family: header254, grade: vendor, note: "I2C as well: GND, 3V3, SDA, SCL on the left row"}
 storage: {kind: tf, grade: vendor, note: "TF card slot; GPIO 1/2 are shared with the ST7701 set-up bus (see safety)"}
 guard:
   chip: esp32s3

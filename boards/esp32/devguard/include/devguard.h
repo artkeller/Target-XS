@@ -1,5 +1,5 @@
 // Target-XS - devguard: recognise a board from its device-file guard, before anything is driven
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One board's guard as data (written by tools/tgxs.py from the device file). dg_check() runs it:
@@ -12,7 +12,6 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
-#include <time.h>
 
 typedef struct {
     uint8_t addr;
@@ -51,8 +50,8 @@ typedef struct {
 // keep it static or in a task with a measured stack, not on a small stack). Returns r->ok.
 bool dg_check(const dg_board_t* b, dg_result_t* r);
 
-// Set the board's RTC from a UTC time (seconds since 1970): to local time (UTC + offset_min) by default, or
-// to UTC with as_utc. Which of the two it holds is written into the RTC as well (rtc_zone.h), so a reader
-// can say it. false if the board has no RTC or it did not answer. Read back into out
-// ("YYYY-MM-DD hh:mm:ss local UTC+01:00" or "... UTC").
-bool dg_rtc_set(const dg_board_t* b, time_t utc, bool as_utc, int offset_min, char* out, int n);
+// Does anybody answer at this address?
+bool dg_i2c_probe(const dg_board_t* b, uint8_t addr);
+
+// One transfer to a part on the board's I2C bus (write nw bytes, then read nr), the bus opened and closed for it.
+bool dg_i2c(const dg_board_t* b, uint8_t addr, const uint8_t* w, int nw, uint8_t* r, int nr);

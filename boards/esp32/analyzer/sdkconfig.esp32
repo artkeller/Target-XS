@@ -1,5 +1,5 @@
 # Target-XS - board analyzer for the ESP32: console on UART0 (the board's USB-serial bridge)
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_IDF_TARGET="esp32"
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y

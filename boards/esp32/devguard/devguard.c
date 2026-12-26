@@ -1,8 +1,7 @@
 // Target-XS - devguard: recognise a board from its device-file guard, before anything is driven
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "devguard.h"
-#include "rtc_zone.h"
 #include <stdio.h>
 #include <string.h>
 #include "driver/gpio.h"
@@ -10,7 +9,6 @@
 #include "driver/spi_master.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
-#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "panel_match.h"
@@ -18,7 +16,6 @@
 #include "esp_psram.h"
 #endif
 
-static const char* TAG = "devguard";
 
 // read with the internal pull-down on: an external pull-up still holds the line high
 static int pulled_up(int pin) {
@@ -143,7 +140,7 @@ bool dg_check(const dg_board_t* b, dg_result_t* r) {
         return false;
     }
     // the chip's real size from its JEDEC ID: esp_flash_get_size() gives the size in the image header,
-    // which is 4 MB in the analyzer for every board (P1V2R0 refused both 16 MB Waveshare boards for it)
+    // which is 4 MB in the analyzer for every board (it would refuse the 16 MB Waveshare boards)
     uint32_t flash = 0;
     if (esp_flash_get_physical_size(NULL, &flash) != ESP_OK) esp_flash_get_size(NULL, &flash);
     if (flash < (uint32_t)b->min_flash_mb * 1024 * 1024) {
@@ -211,31 +208,19 @@ bool dg_check(const dg_board_t* b, dg_result_t* r) {
     return true;
 }
 
-static uint8_t bcd(int v) { return (uint8_t)(((v / 10) << 4) | (v % 10)); }
-static int unbcd(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
-
-bool dg_rtc_set(const dg_board_t* b, time_t utc, bool as_utc, int offset_min, char* out, int n) {
-    if (!b->rtc_pcf85063) return false;
+// One transfer to a part on the board's I2C bus, opened and closed for it (the analyzer sets the RTC this way).
+bool dg_i2c(const dg_board_t* b, uint8_t addr, const uint8_t* w, int nw, uint8_t* r, int nr) {
     dg_i2c_t h;
     if (!i2c_open(b, &h)) return false;
-    time_t wall = as_utc ? utc : utc + (time_t)offset_min * 60;
-    struct tm t;
-    gmtime_r(&wall, &t);
-    // PCF85063: register 0x03 the free RAM byte (here: which time the clock holds, see rtc_zone.h),
-    // 0x04-0x0A seconds .. years, BCD; bit 7 of the seconds (OS, "clock was stopped") is cleared by writing
-    // it as 0. Only these registers are written.
-    uint8_t w[9] = {RTC_ZONE_REG, rtc_zone_byte(as_utc, offset_min), bcd(t.tm_sec), bcd(t.tm_min), bcd(t.tm_hour),
-                    bcd(t.tm_mday), (uint8_t)t.tm_wday, bcd(t.tm_mon + 1), bcd(t.tm_year % 100)};
-    bool ok = i2c_rw(b, &h, (uint8_t)b->rtc_pcf85063, w, sizeof w, NULL, 0);
-    uint8_t reg = RTC_ZONE_REG, rd[8] = {0};
-    if (ok) ok = i2c_rw(b, &h, (uint8_t)b->rtc_pcf85063, &reg, 1, rd, 8);
+    bool ok = i2c_rw(b, &h, addr, w, nw, r, nr);
     i2c_close(&h);
-    if (ok) {
-        char z[24];
-        rtc_zone_text(rd[0], z, sizeof z);
-        snprintf(out, n, "20%02d-%02d-%02d %02d:%02d:%02d %s", unbcd(rd[7]), unbcd(rd[6] & 0x1F), unbcd(rd[4] & 0x3F),
-                 unbcd(rd[3] & 0x3F), unbcd(rd[2] & 0x7F), unbcd(rd[1] & 0x7F), z);
-    }
-    ESP_LOGI(TAG, "RTC %s", ok ? out : "did not answer");
+    return ok;
+}
+
+bool dg_i2c_probe(const dg_board_t* b, uint8_t addr) {
+    dg_i2c_t h;
+    if (!i2c_open(b, &h)) return false;
+    bool ok = i2c_master_probe(h.bus, addr, 50) == ESP_OK;
+    i2c_close(&h);
     return ok;
 }

@@ -1,17 +1,28 @@
 # Target-XS
 
-<!-- Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
 erzeugt für jedes passende Board die Konfiguration der App, prüft beim Start, dass es das richtige Board ist,
 und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein eigenes Boardwissen.
 
+## Wegweiser
+
+| du willst | hier |
+|---|---|
+| wissen, was in welchem Board steckt | [docs/BOARDS.md](docs/BOARDS.md) |
+| wissen, welcher Stecker, Akku oder Zusatz wo passt und welche Boards kommen | [docs/HARDWARE.md](docs/HARDWARE.md) (englisch) |
+| Werks-Firmware sichern, Board bestimmen, flashen | [Sicherung](#vor-jedem-flashen-sicherung-der-werks-firmware) |
+| die Uhr stellen | `factory settime`, [Die Uhr](#die-uhr) |
+| Akku oder ein Zusatzteil nutzen | [Zusatzteile und Akku](#zusatzteile-und-akku) |
+| ein Board, Teil oder einen Stecker ergänzen | Ende von [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
+
 Drei Ebenen: `catalog/` und `schema/` (Namen der Fähigkeiten, Formate; plattformneutral), `apps/` oder das
 eigene Repo der App (`requires.yaml`; plattformneutral) und `boards/esp32/` (Board-Dateien, Boardprüfung,
 Analyzer, Treiber; dazu `tools/factory.py`). Eine Ebene für eine andere Plattform (RP2040, Raspberry Pi, ...)
 käme daneben und nutzte denselben Katalog. Erste Apps: Smoketest in diesem Repo (ein Boardtest) und später
-MCS4-Twin. Target-XS ist aus ESP32-DeviceDB (P1V2R4) hervorgegangen, siehe VERSION.md.
+MCS4-Twin.
 
 English (Standard): [README.md](README.md)
 
@@ -19,10 +30,6 @@ English (Standard): [README.md](README.md)
 
 Siehe [docs/BOARDS.md](docs/BOARDS.md) (erzeugt): Waveshare ESP32-S3-Touch-LCD-2.8B (`ws28b`) und -4.3B
 (`ws43b`), Freenove ESP32 Display FNK0114B 2,8″ (`fnk0114b`) und FNK0114S 4,0″ (`fnk0114s`).
-
-Von ESP32-DeviceDB kommend: den Ordner `backups/` (mit `boards.json`) in diesen Ordner kopieren, dann bleiben
-die Werks-Sicherungen erhalten; die Python-Umgebung unter `_local/` wird beim ersten Lauf neu angelegt. Die
-Befehle von `factory.cmd` / `factory.sh` sind dieselben.
 
 ## Gerätedatei
 
@@ -47,7 +54,8 @@ Neues Board: ähnlichste Datei kopieren, Abweichungen eintragen, jeden Wert grad
   `ok`, `no answer` oder `not readable` (angesteuert, aber nichts zurückzulesen). Die Laufzeit fügt nie etwas
   hinzu, sie meldet nur ein eingebautes Teil, das nicht antwortet.
 
-Die Smoketest-App verlangt Display, Backlight und Touch; Ton, LED, Bewegungssensor und RTC sind optional.
+Die Smoketest-App verlangt Display, Backlight und Touch; Ton, LED, Bewegungssensor, RTC und Akkuspannung sind
+optional.
 
 ## Vor jedem Flashen: Sicherung der Werks-Firmware
 
@@ -58,18 +66,44 @@ factory.cmd ports                       die seriellen Ports; das Board ist mit "
 factory.cmd backup                      liest das eine gefundene Board (bei mehreren: --port COM5 dazu)
 factory.cmd list                        die Sicherungen; "ok" = vollständig, SHA-256 stimmt
 factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, Bereich für Bereich mit dem Board verglichen
-factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt seine RTC auf die lokale PC-Zeit (--utc: UTC)
+factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R1.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R8.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
+factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
+                                        keine Sicherung (Firmware ab P1V1R7 auf dem Board); --zone Asia/Tokyo legt eine
+                                        Zone am Board fest, --zone auto nimmt wieder die des PCs
+factory.cmd options                     sucht Teile, die du angesteckt hast, und merkt das Ergebnis am Board; flasht nichts,
+                                        braucht keine Sicherung (Firmware ab P1V1R8 auf dem Board)
+factory.cmd recal                       löscht das NVS des Boards (dort liegen Touch-Kalibrierung und Zeitzone), nach
+                                        Eingabe von RECAL; das Board startet neu und kalibriert erneut. Nur bei einem Board,
+                                        das laut Board-Datei kalibriert (die Freenove-Boards); die laufende App nennt das Board
 factory.cmd restore                     die neueste Sicherung des angesteckten Boards, nach Eingabe der letzten 4 MAC-Ziffern
 factory.cmd log                         der serielle Log des Boards, ohne Reset (Strg+C beendet);
                                         mit --reset startet das Board neu und der Log beginnt beim Start
 ```
 
-Der erste Start legt die Python-Umgebung in `_local/venv` an (etwa eine Minute; Python 3.10 oder neuer,
-Windows x64 oder ARM64; kein C-Compiler nötig). Antwortet ein Board nicht: BOOT halten, RESET drücken, BOOT
-loslassen, nochmal starten. Ist der Port belegt: seriellen Monitor oder Browser-Tab schließen, der ihn hält.
+Der erste Start in einem Ordner legt die Python-Umgebung an und sagt Schritt für Schritt, was er tut: welches
+Python er gefunden hat (3.10 oder neuer, Windows x64 oder ARM64; kein C-Compiler nötig), wohin die Umgebung
+kommt (`_local/venv`) und jedes Paket, während es aus dem Internet geladen wird (ein bis zwei Minuten). Der
+Download-Cache von pip liegt in `_local/pip-cache`, nicht in AppData. Jedes neu entpackte Release lädt neu.
+Wer die Umgebung zwischen Releases behalten will, sagt wo: `set TGXS_ENV=D:\tools\tgxs-env` (Linux: `export
+TGXS_ENV=...`); die Umgebung liegt dann in `<ordner>\tgxs-venv`, und ein späteres Release nutzt sie wieder,
+solange `tools/requirements.txt` gleich ist. Ohne TGXS_ENV bleibt nichts außerhalb des Release-Ordners.
+
+Wie viel die Werkzeuge sagen: `-q` nur Fehler und Exit-Code (Rückfragen bleiben), ohne Schalter eine Zeile je
+Schritt und das Ergebnis, `-v` dazu alles von pip und esptool. `TGXS_VERBOSITY=quiet|normal|verbose` gilt für
+eine ganze Kette, `-q`/`-v` gehen vor. `build.sh` kennt dieselben Schalter (`-v`: die ESP-IDF-Ausgabe auch auf
+dem Bildschirm, nicht nur in den Logdateien).
+
+Antwortet ein Board nicht: BOOT halten, RESET drücken, BOOT loslassen, nochmal starten. Ist der Port belegt:
+seriellen Monitor oder Browser-Tab schließen, der ihn hält.
+
+**Flashen behält das NVS.** `flash` und `analyze` schreiben das Image ohne die Datenpartitionen (NVS,
+PHY-Daten), die das Board schon an gleicher Stelle und in gleicher Größe hat; eine Touch-Kalibrierung übersteht
+so ein Update und den Analyzer. Beim ersten Flashen über die Werks-Firmware (andere Partitionstabelle) wird
+das Image ganz geschrieben, das NVS beginnt leer. Bewusst neu kalibrieren: `factory recal` oder beim Start
+einen Finger auf das Display legen.
 
 `verify` beantwortet „stimmt diese Sicherung?“ in drei Schritten: Die SHA-256 der Datei ist die vom
 Sicherungszeitpunkt; der Inhalt ist, was ESP-IDF schreibt (Bootloader mit Prüfsumme und SHA-256,
@@ -81,8 +115,8 @@ genannt, nicht als Fehler gewertet. Ein Unterschied in Bootloader, Partitionstab
 Partitionen ist ein Fehler.
 
 Das Lesen schreibt nichts aufs Board. Nichts liest, brennt oder ändert eFuses, nichts braucht Secure Boot.
-Alles bleibt in diesem Ordner (`_local/venv`, `backups/`): kein Autostart, keine Dateien anderswo, kein
-sudo; der serielle Port ist nur offen, solange ein Befehl läuft. `factory.cmd` fragt, bevor es Python mit
+Alles bleibt in diesem Ordner (`_local/`, `backups/`; anderswo nur der Ordner, den du in TGXS_ENV nennst):
+kein Autostart, kein sudo; der serielle Port ist nur offen, solange ein Befehl läuft. `factory.cmd` fragt, bevor es Python mit
 winget installiert.
 
 ## Aus einem anderen Projekt nutzen (MCS4-Twin und andere)
@@ -106,71 +140,190 @@ Katalog und Schema: dann gilt eine Anforderungsdatei für alle Plattformen.
 Ein Programm für alle Boards: erst die Boardprüfung (schlägt sie fehl, wird nichts getrieben und der Grund
 auf die serielle Konsole geschrieben), dann Farbbalken mit Namen, Boardname, Version und Teststatus, Marken
 in den Ecken, ein Punkt, der dem Finger folgt (resistive Panels: einmal die vier Ecken antippen, in NVS
-gespeichert), Backlight-Rampe, LED-Wechsel, Piep beim Start und bei Berührung, je eine Zeile für
-Bewegungssensor und RTC (nur lesend) - alles nur, wo es eingebaut ist -, Copyright unten links. Auf der
+gespeichert, auch über ein Update; neu: Finger beim Start oder `factory recal`), Backlight-Rampe, LED-Wechsel, Piep beim Start und bei Berührung, je eine Zeile für
+Bewegungssensor und RTC (Ortszeit; `RTC --:--:-- factory settime` in Orange: die Uhr muss gestellt werden; zwei von
+acht Sekunden steht dort, ob die RTC-Batterie hält, sobald das feststeht) - alles nur, wo es eingebaut ist -, Copyright unten links. Auf der
 seriellen Konsole: die eingebauten Teile mit Zustand und grade und der nie genutzte Teil des Stacks.
 
-### Welche Zeit die RTC hält
+## Die Uhr
 
-`factory analyze` (und `factory flash` ohne Kennung) stellt die RTC auf die lokale Zeit des PCs, mit `--utc`
-auf UTC. Die RTC merkt sich, was sie hält (in ihrem freien RAM-Byte); die Smoketest-App zeigt
-`RTC 2026-12-25 18:31:05 +01:00`, `... UTC` oder `... zone?`, wenn jemand anderes die Uhr gestellt hat. Der
-Versatz ist der beim Stellen gültige: die RTC folgt keiner Sommerzeit.
+**Die RTC hält UTC. Die Ortszeit wird bei jeder Anzeige aus der Zeitzone berechnet**, die Sommerzeit läuft also von
+selbst mit, auf jedem Board und weltweit. Eine Uhr, die ein früheres Release auf Ortszeit gestellt hat, wird beim
+ersten Start auf UTC umgeschrieben.
+
+**Die Zeitzonen** sind die IANA-Datenbank mit 598 Namen (`Europe/Berlin`, `Asia/Kathmandu`, ...). `tools/mktz.py`
+macht daraus `catalog/timezones.json`, die Tabellen der Boards und die Webseite; keine Regel ist von Hand
+eingetragen. Zonen, deren Umstellungen keiner Regel folgen (Kuba, Gaza, Hebron), führen sie einzeln. Ein Workflow
+sucht jede Woche nach einem neuen IANA-Release, vergleicht jede Zone mit der Referenz und öffnet einen Pull Request
+(einmal je Repository: GitHub Actions das Anlegen von Pull Requests erlauben). Ein Board mit älterer Firmware
+übernimmt eine neuere Regel mit `settime` vom PC.
+
+**Stellen.** USB bringt von sich aus keine Uhrzeit mit, am PC muss etwas sie schicken: `factory settime`, nebenbei
+auch `analyze`, `flash` und `log`; ohne Installation `docs/settime.html` in Chrome oder Edge, geöffnet von einem
+Webserver (GitHub Pages). Nichts läuft im Hintergrund, der Port ist danach wieder frei. `settime` sagt zuerst, wie
+die Uhr ging:
+
+| Meldung | Bedeutung |
+|---|---|
+| the RTC had stopped | nie gestellt oder ohne Strom: keine Batterie, leer, kein Kontakt |
+| ganze Stunden vor oder nach | als Ortszeit gestellt oder von einer Uhr in einer anderen Zone |
+| Sekunden oder Minuten vor oder nach | Drift des Quarzes seit dem letzten Stellen |
+
+Es gilt die Zone des PCs, außer am Board ist eine festgelegt (`--zone`). Ein Board ohne RTC (Freenove) behält die
+Zeit bis zum nächsten Neustart. Ein Board, das seine Zeit verloren hat, sagt das, statt eine falsche zu zeigen.
+
+**Die RTC-Batterie.** Kein Board hier hat einen Anschluss, der sie misst. Die Firmware beurteilt sie an ihrer Wirkung:
+*missing or empty*, wenn eine gestellte Uhr ihre Zeit verloren hat, *ok*, wenn sie ohne Strom am Board weiterlief.
+Im Betrieb schreibt der Uhrdienst alle 10 s die Zeit in die unbenutzten Alarmregister der RTC; die Lücke beim nächsten
+Start ist die Zeit ohne Strom. Sie zählt ab 5 Minuten (Restladung in Kondensatoren kann die Uhr eine Weile tragen),
+wo das Board erkennt, dass der Strom weg war (2.8B: der Expander hat wieder seine Einschaltwerte), sonst ab einer
+Stunde (4.3B). Dort kann ein Board, auf dem länger andere Firmware lief, für ausgeschaltet gehalten werden. Die 2.8B
+hat einen Stecker für eine wiederaufladbare Zelle, die 4.3B einen Halter; welche Zelle passt und was zu beachten ist,
+steht in [docs/HARDWARE.md](docs/HARDWARE.md).
+
+Eine App nutzt das alles über `boards/esp32/timekeep` (`tk_start()`, `tk_local_text()`, `tk_battery()`).
+
+## Zusatzteile und Akku
+
+**Zusatzteile.** Ein Akku-Messchip am I2C-Anschluss gehört zu keinem Board, aber jedes Board mit freiem I2C kann einen
+bekommen. `catalog/options/` beschreibt solche Teile, jede Board-Datei sagt, ob ihr I2C erreichbar ist und welche
+Adressen belegt sind. `tgxs.py options` zeigt daraus, was wo passt - bevor etwas angesteckt wird.
+
+Der Analyzer sucht sie nach drei Regeln: nie auf einer Adresse, die das Board selbst nutzt (auf der 4.3B belegt der
+Expander 0x20-0x27 und 0x30-0x3F, ein Zugriff dort könnte seine Ausgänge schalten); er liest nur die Kennung; einmal.
+Das Ergebnis bleibt als Profil am Board, eine App liest das Profil und sucht nie selbst. Später etwas angesteckt:
+`factory options`. „no answer“ heißt: nicht da - oder kein Akku angeschlossen, denn der Messchip lebt vom Akku.
+
+Erster Eintrag: MAX17048 (Adafruit 5580). **Ungetestet**: Der Treiber kennt bisher nur einen Ersatz im Emulator.
+
+**Akku.** Der Smoketest zeigt ihn zwei von acht Sekunden in der RTC-Zeile und alle 5 s im Log: `BAT 3.87 V discharging`,
+mit Messchip `BAT 3.87 V 65% -8.3%/h`. Die 2.8B braucht dafür nichts Zusätzliches (GPIO4 hinter 200 / 100 kOhm); ein
+Messchip hat Vorrang. Die Tendenz ist eine Gerade durch die letzten zehn Minuten und kommt frühestens nach dreien, nur
+wenn sie klar über dem Rauschen liegt. Unter 3,7 V folgt bei fallender Spannung eine grobe Restzeit. Zu wissen: Eine
+geänderte Last (Bildschirm an oder aus) verschiebt die Spannung ebenfalls und kann einige Minuten wie eine Tendenz
+aussehen; und ohne Akku kann der Lader seinen Ausgang bei 4,2 V halten, was wie ein voller Akku aussieht.
 
 ## Bauen
 
 Fertige Images liegen in `firmware/` (Schreibadresse in der `.json`: 0x0 beim ESP32-S3, 0x1000 beim ESP32).
-Selbst bauen mit ESP-IDF 5.5: `./build.sh <id>` oder `--all` (schreibt auch die Freigabeliste;
-übersprungene Boards mit Grund). Ein selbst gebautes Image ist eine
+Gebaut mit ESP-IDF 5.5.6 unter Linux. Selbst bauen (Linux oder WSL unter Windows; ein build.cmd gibt es noch
+nicht): `./build.sh <id>` oder `--all` (schreibt auch die Freigabeliste; übersprungene Boards mit Grund).
+`build.sh` nimmt ESP-IDF von `idf.py` im PATH, sonst aus `IDF_PATH`, sonst aus seiner Kopie in `_local/`. Gibt
+es nichts davon, installiert es ESP-IDF 5.5.6 einmalig selbst nach `_local/esp-idf` (Werkzeuge in
+`_local/esp-tools`) und sagt, was es tut (braucht git, python3 mit venv und Internet; kein sudo, nichts
+außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit Warnung: deren Images sind nicht
+byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
 
-## Was getestet ist (P1V1R1)
+## Was getestet ist (P1V1R8)
 
-- P1V1R1 benennt die Boardtest-App Zappel in Smoketest um (`apps/smoketest/`, Images
-  `smoketest_<id>_<version>.bin`); sonst ändert sich nichts. P1V1R0 hat ESP32-DeviceDB P1V2R4 umbenannt und neu
-  geordnet; die Tests lieferten dieselben Entscheidungen, die Images unterschieden sich nur in Name und Version. Die Messungen unten stammen von ESP32-DeviceDB (Version
-  jeweils genannt).
+- Zusatzteile und Akku, in den Tests: Auf keinem Board wird je eine belegte Adresse angesprochen; der Messchip direkt und
+  hinter einem Adressumsetzer gefunden, ein fremdes Teil erkannt; die Tendenz an 6000 simulierten Kurven. In QEMU der
+  echte Code und das echte `factory options` mit einem Ersatz für den Chip über vier Starts. **An den Boards: offen** -
+  die Spannung der 2.8B gegen ein Multimeter, die Tendenz mit echtem Akku und echter Last, ein echter MAX17048.
+- In den Tests: Das aufgelöste Smoketest-Layout ist auf allen vier Boards dasselbe, das die App vorher selbst
+  berechnet hat; Zeilen weichen nach Rang, wenn der Farbblock unter seinen Anteil fällt; ein Board mit
+  unpassendem Seitenverhältnis oder unter dem Raster wird abgelehnt; die Vorschau zeichnet mit dem
+  Zeichencode der App ein Bild je Board.
+- Erstes Ergebnis (Nenndiagonalen, vorläufig 400 mm): Großbuchstaben 15,1-15,3′ auf der 2.8B und beiden
+  Freenove-Boards, 20,1′ auf der 4.3B. 400 mm und 16′ waren synthetische Werte; der Leseabstand ist jetzt mit
+  300 mm entschieden (Hausstandard): dort 20,2-20,4′ und 26,8′ (4.3B). Als genehmigte Abweichungen
+  entschieden: die Schrift unter der Empfehlung 22′ auf der 2.8B und den Freenove-Boards (Skalierung 3 und 2
+  abgelehnt), die Eckmarken der Kalibrierung mit 3,5 mm statt 12 mm (68 und 69 px abgelehnt). Offen:
+  Touch-Zeile und Boardname auf 240 und 480 Pixel breiten Panels abgeschnitten.
+- In den Tests: abgelehnte Vorschläge werden mit Kennung gemeldet; ein Element, das schlechter als der
+  eingefrorene Wert wird, lässt die Freigabe erlöschen; ein anderer Governance-Ordner urteilt nach seinen
+  Werten; ein Ordner ohne Policy wird abgelehnt.
 
-- gemessen auf allen vier Boards mit P1V2R3 (25.12.2026, `factory log`): jedes Board läuft mit seinem Image;
-  die Startmeldung entspricht der statischen Entscheidung, jedes Teil `ok` oder `not readable`, keines
-  `no answer`. Beide Waveshare-RTCs lesen „local UTC+01:00“ zurück: das Zonen-Byte funktioniert auf den
-  Boards. Stack im Betrieb: 2240 von 8192 Bytes genutzt auf den Freenove-Boards, 2432 auf der 4.3B, 2456 auf
-  der 2.8B. ESP32-DeviceDB P1V2R4 gab der Smoketest-App danach 4096 Bytes; der Analyzer behält 8192, bis seine eigene Zahl auf
-  den S3-Boards vorliegt.
-- gemessen (ESP32-DeviceDB P1V2R4): eine Anforderungsdatei außerhalb dieses Repos (`--manifest`) wird gegen dasselbe Schema
-  und denselben Katalog geprüft, entscheidet gleich und erzeugt `devapp.h` unter ihrem eigenen App-Namen.
+- Im Emulator (QEMU): Das erste Flashen über fremden Flash schreibt das Image ganz; ein Update behält NVS und
+  PHY-Daten byteidentisch und schreibt die App; `recal` ohne RECAL löscht nichts, mit RECAL genau die
+  NVS-Partition; Analyzer und Smoketest haben dieselben Datenpartitionen. An den Boards: offen.
+- `recal` im Emulator: abgelehnt bei einem unbenannten Board und bei einem ws43b (kapazitiv), ausgeführt bei
+  einem fnk0114b. `-q`, normal und `-v` gegen den Emulator: 1, 4 und 35 Zeilen für denselben Flash.
+  `factory.cmd` selbst ist hier nicht getestet (kein Windows); `factory.sh` und `build.sh` auf allen drei
+  Stufen unter Linux.
+- `build.sh` ohne ESP-IDF auf dem Rechner: hat ESP-IDF 5.5.6 nach `_local/` installiert und das ws28b-Image
+  byteidentisch zum freigegebenen gebaut (Linux, 2026-12-26). Der Schritt für fehlendes cmake/ninja: deren
+  Download getestet, kein Build auf einem Rechner ohne sie.
 
-- gemessen (P1V2R3): Smoketest passt auf alle vier Boards; ws43b mit RTC, ohne Ton, LED, Bewegungssensor; die
-  Freenove-Boards ohne RTC. Ein Testboard ohne Touch (nur in den Tests) wird mit „requires touch, board has
-  none“ übersprungen, ohne `devapp.h` und ohne Image. In QEMU (ESP32) melden die Apps ihren Stack: Smoketest nach
-  der Boardprüfung 1952 von 8192 Bytes genutzt, der Analyzer 2080. Noch nicht gemessen: die S3-Boards und die
-  Smoketest-App nach der Boardprüfung (braucht ein echtes Board).
+Gemessen heißt: an unseren Boards oder im Emulator gesehen, am genannten Tag; alles andere ist als offen markiert.
 
-- gemessen: alle vier Boards bestehen `tgxs.py check`; die Smoketest-App baut für alle vier ohne Warnungen;
-  der Build ist reproduzierbar (frisch entpackt in einem anderen Ordner: dieselben Images Byte für Byte).
-- gemessen, in QEMU (emulierter ESP32): Sicherung Byte für Byte, Liste, Flashen ohne Sicherung und für den
-  falschen Chip verweigert, Flashen mit den Teilen an ihren Adressen, Wiederherstellen bei falscher Bestätigung
-  verweigert und bei richtiger Byte für Byte; die Boardprüfung stoppt die App, wenn kein Panel antwortet.
-- gemessen an unseren Boards (25.12.2026):
-  - 4.3B: Bild, Touch (GT911), Hintergrundbeleuchtung, RTC gelesen; der Panel-Reset ist EXIO3 am CH422G.
+- In den Tests (jedes Release): alle vier Boards bestehen `tgxs.py check`; Katalog, App-Schema und
+  Board-Dateien stimmen überein; Smoketest passt auf alle vier Boards, die RTC ist nur auf den Waveshare-Boards
+  eingebaut, der Bewegungssensor nur auf der 2.8B; ein Testboard ohne Touch (nur in den Tests) wird mit
+  „requires touch, board has none“ übersprungen und bekommt kein Image; eine Anforderungsdatei außerhalb dieses
+  Repos (`--manifest`) wird gleich entschieden. Die Images bauen ohne Warnungen und reproduzierbar (frisch
+  entpackt in einem anderen Ordner: dieselben Images Byte für Byte).
+- In QEMU (emulierter ESP32): Sicherung Byte für Byte, Liste, Flashen ohne Sicherung und für den falschen Chip
+  verweigert, Flashen mit den Teilen an ihren Adressen, Wiederherstellen bei falscher Bestätigung verweigert und
+  bei richtiger Byte für Byte; der ESP32-Analyzer meldet ohne Panel „none“; die
+  Boardprüfung stoppt die App, wenn kein Panel antwortet. Stack in QEMU: Smoketest nach der Boardprüfung 1952
+  Bytes genutzt, der Analyzer 2080.
+- An unseren Boards (25.12.2026), jeweils über `factory flash` (der Analyzer hat das Board erkannt, dann wurde
+  sein Smoketest-Image geschrieben), gelesen mit `factory log`:
+  - (P1V1R1, vor dem Uhrdienst) die Startmeldung entspricht der statischen Entscheidung, jedes eingebaute Teil `ok` oder `not readable`,
+    keines `no answer`; beide Waveshare-RTCs wurden gestellt und zurückgelesen;
+  - Stack im Betrieb: 2240 Bytes genutzt auf den Freenove-Boards, 2432 auf der 4.3B, 2456 auf der 2.8B; die
+    Smoketest-App hat danach 4096 Bytes, der Analyzer behält 8192, bis seine eigene Zahl auf den S3-Boards vorliegt;
+  - 4.3B: Bild, Touch (GT911), Hintergrundbeleuchtung, RTC; der Panel-Reset ist EXIO3 am CH422G;
+  - 2.8B: Touch, Ton, Bewegungssensor und RTC antworten; MCS4-Twin läuft ebenfalls auf diesem Board;
   - Freenove 2,8″ FNK0114B: Boardprüfung (Panel-Kennung 81 81 B3), Bild, Ecken, Farben mit RGB, Kalibrierung,
-    Touch, LED.
+    Touch, LED;
   - Freenove 4,0″ FNK0114S: Boardprüfung, Bild und Farben (BGR, gespiegelte Spalten), Touch nach Kalibrierung
     an den vier Ecken bis an alle Ränder; die Ecken brauchen beim Kalibrieren kräftigen Druck mit dem Stift.
-  - 2.8B: `tested`, weil MCS4-Twin darauf läuft.
-  - Mit P1V2R2 sind alle vier Boards durch `factory flash` gegangen (der Analyzer hat jedes Board erkannt,
-    dann wurde seine Smoketest-App geschrieben) und laufen. Die Einzelheiten der 2.8B sind noch nicht gemeldet.
-- gemessen in QEMU: der Board-Analyzer für den ESP32 meldet ohne Panel „none“ und antwortet auf die Zeit.
-- offen: der Stack des Analyzers auf den S3-Boards (`factory analyze` gibt `analyzer stack: ...` aus); der
-  Smoketest-Stack bei einer neuen Touch-Kalibrierung auf den Freenove-Boards (Finger beim Start auf dem
-  Bildschirm), gemessen mit den 4096 Bytes von ESP32-DeviceDB P1V2R4; das langsame Lesen am Windows-ARM64-Notebook.
+- Flash lesen: am Windows-ARM64-Notebook scheitert das Lesen bei 460800 und 921600 Baud („Corrupt data“), über
+  den CH340 wie über den eigenen USB des S3, an zwei Anschlüssen und auch unter WSL; Schreiben mit 921600
+  funktioniert. Die Sicherung schaltet auf 230400 herunter, das liest dort sauber. Die Ursache ist offen.
+- Die Uhr (P1V1R8), in den Tests: alle 598 Zonen, 27478 Umstellungen bis 2099, mit dem Code der Boards gegen Pythons
+  zoneinfo, jeweils auf die Sekunde; beschädigte und unmögliche Zeilen abgelehnt; RTC-Register hin und zurück bis
+  2099; das Batterie-Urteil in 12 Fällen. In QEMU der echte Uhrdienst und das echte `factory settime` mit
+  nachgebildetem RTC-Chip über vier Starts: nie gestellt, zwei Stunden weitergelaufen, Zeit verloren, Ortszeit.
+  Die Webseite gegen ein nachgebildetes Board in Chromium. An den Boards: offen, vor allem das Batterie-Urteil
+  (echte Zellen, die 300 s, der Expander der 2.8B) und der Stack der Uhr-Task dort.
+- Offen: der Stack des Analyzers auf den S3-Boards (`factory analyze` gibt `analyzer stack: ...` aus); der
+  Smoketest-Stack bei einer neuen Touch-Kalibrierung auf den Freenove-Boards (Finger beim Start auf dem Bildschirm).
+
+## Der Resolver: Design, Board und Ergonomie
+
+Eine App gibt ihr **Grunddesign auf einem abstrakten Bildschirm** vor (`design:` in `requires.yaml`):
+Proportionen (ein Raster), erlaubtes Seitenverhältnis, Skalierung, Schrift, die Zeilen oben und unten, den
+**flexiblen Bereich**, der verhandelt wird (Mindestanteil der Höhe; gierig oder nicht), und welche Zeilen bei
+Knappheit zuerst weichen. Die reale Größe des Panels kennt die App nicht.
+
+`tools/resolve.py` bildet das Design auf jedes Board ab und beurteilt das Ergebnis: Höhe der Großbuchstaben
+als Sehwinkel beim Leseabstand, Berührflächen in mm je nach Lage, und ob jede Zeile in die Breite passt.
+Urteil je Element: ok, warn (unter der Empfehlung), fail (unter dem Minimum), jeweils mit einem Vorschlag mit
+fester Kennung (`<board>/<element>/<vorschlag>`). Im Modus `report` wird wie entworfen gebaut und das Urteil
+gemeldet; `enforce` würde den Vorschlag bauen. Das Ergebnis steht in `devapp.h`, die App zeichnet danach.
+
+### Governance
+
+Die Werte, nach denen der Resolver urteilt, und die Entscheidungen dazu stehen in `governance/`:
+`policies/ergonomics-governance.md` (Zweck, Ebenen, Ablauf einer Sonderfreigabe),
+`standards/ergonomics/internal-ergonomics-standard.md` (übernommene und selbst gesetzte Werte, handheld 300 mm),
+`standards/ergonomics/deviations/` (je Norm, wo das Haus bewusst abweicht, mit Grund) und
+`exceptions/approved-deviations/` (genehmigte Abweichungen: eine App, ein Element, eingefrorener Wert, Grund,
+Name, Datum). Jede Datei ist Markdown mit YAML-Kopf. Normen werden zitiert, nicht kopiert.
+
+Ein abgedecktes Element meldet der Resolver als `approved`; wird es schlechter als der eingefrorene Wert,
+erlischt die Freigabe und der Befund ist wieder offen. Befunde ohne Entscheidung bleiben sichtbar: im
+Bericht, in der Freigabeliste und in der Startzeile des Geräts.
+
+**Die Governance in diesem Repository ist ein Musterbeispiel**: die Werte und Entscheidungen des Autors für
+seine Boards. Jeder kann sie ändern oder einen eigenen Ordner gleicher Struktur angeben
+(`python tools/resolve.py smoketest --governance <ordner>`, `TGXS_GOVERNANCE=<ordner> ./build.sh --all`).
+Wer mit Target-XS ein Produkt baut, verantwortet die gewählten Werte selbst.
+
+```
+python tools/resolve.py smoketest              Bericht für alle Boards
+python tools/preview.py smoketest              Bilder je Board, Bogen in echter Größe, Bericht (docs/preview/)
+```
 
 ## Board-Analyzer
 
 Welches Image auf ein Board passt, entscheidet das Board selbst: Der Analyzer (ein Image je Chip) prüft alle
 ESP32-Boards von Target-XS für seinen Chip, mit demselben Code wie die Smoketest-App, und steuert dabei nichts an. Er
-meldet das passende Board, keines oder mehrere. Hat das Board eine RTC (die Waveshare-Boards), stellt er sie
-auf die lokale Zeit des PCs (oder UTC) und liest sie zurück. `factory flash` ohne Kennung analysiert zuerst und flasht dann
+meldet das passende Board, keines oder mehrere. Dem gefundenen Board stellt er die Uhr. `factory flash` ohne Kennung analysiert zuerst und flasht dann
 die passende Smoketest-App. Passt keines, bleibt der Analyzer drauf, und `restore` holt die Werks-Firmware zurück.
 
 ## Lizenz und Marken

@@ -1,5 +1,5 @@
 # Target-XS - board analyzer, settings for both targets (the target's own follow in sdkconfig.<target>)
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
@@ -12,6 +12,6 @@ CONFIG_SECURE_BOOT=n
 CONFIG_SECURE_FLASH_ENC_ENABLED=n
 CONFIG_APP_REPRODUCIBLE_BUILD=y
 # main task stack: 8 KB until it is measured on the S3 boards (the analyzer prints "TGXS stack: <n> of
-# <size> bytes never used"). Measured in QEMU (ESP32, P1V2R3): 2080 bytes used. P1V2R1 overflowed the
+# <size> bytes never used"). Measured in QEMU (ESP32, 2026-12-25): 2080 bytes used. A build without that change overflowed the
 # default 3.5 KB on the S3 boards with two copies of the check's result on it.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

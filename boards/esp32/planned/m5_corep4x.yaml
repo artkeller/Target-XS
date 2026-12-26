@@ -1,0 +1,24 @@
+# Target-XS - planned: M5Stack CoreP4X
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Planned boards are notes with sources, not board files (see cyd_2432s028r.yaml).
+id: m5corep4x
+name: M5Stack CoreP4X
+vendor: M5Stack
+state: idea
+chip: ESP32-P4NRW32X, 16 MB flash, 32 MB PSRAM; Wi-Fi only with an add-on module
+display: 480 x 480, 2.64 inch, ST7102 on MIPI DSI (2 lanes)
+touch: CST3530, capacitive, up to five points
+connectors:
+  - {name: PORT.A, family: hy20, pins: [SCL, SDA, 5V, GND], note: "G16 and G18, a bus apart from the internal one; its supply is 5 V - check that an added part takes it. Order of the pins by the usual Grove pattern, not checked"}
+  - {name: battery, family: mx125, note: "3.7 V, charge current 180 or 650 mA"}
+battery: the vendor's page names no voltage measurement
+options: the MAX17048 at 0x36 on PORT.A, as far as the bus is free there (vendor's pin map)
+recognition:
+  - "The chip alone decides at first: no board of the database has an ESP32-P4. A second P4 board would need the parts on the internal I2C bus (LSM6DS3TR-C, RX8130CE, CST3530)."
+needs:
+  - "a third chip target (esp32p4) for the analyzer and the apps"
+  - "a MIPI DSI display driver, and drivers for ST7102, CST3530 and the RX8130CE clock"
+  - "the port extender (M5IOE1) that switches the display's power, reset and backlight"
+sources:
+  - {what: vendor documentation, url: "https://docs.m5stack.com/en/core/CoreP4X"}

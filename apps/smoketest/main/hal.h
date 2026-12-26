@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: the small hardware layer, driven by the generated devcfg.h
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include <stdbool.h>
@@ -76,8 +76,12 @@ bool hal_i2c_init(void);
 bool hal_i2c_probe(uint8_t addr);
 bool hal_i2c_read(uint8_t addr, uint8_t reg, uint8_t* buf, int n);
 bool hal_i2c_write(uint8_t addr, const uint8_t* buf, int n);
+bool hal_i2c_word(uint8_t addr, uint8_t reg, uint16_t* v);     // 16-bit value, high byte first; false when nobody answers
 bool hal_i2c_read16(uint8_t addr, uint16_t reg, uint8_t* buf, int n);   // 16-bit register address
 bool hal_exp_init(void);
+#if DEV_EXP_TCA9554
+bool hal_exp_cold(void);      // before hal_exp_init(): the expander has its power-on values, so the board was without power
+#endif
 bool hal_spi_bus(int max_transfer);   // the display's SPI bus, started once
 void hal_exp_set(int bit, bool high);
 
@@ -109,12 +113,13 @@ bool touch_raw(int* rx, int* ry);    // resistive panels: raw values for the cal
 void touch_set_cal(const int32_t cal[6]);
 void touch_stats(char* out, int n);   // counters for the log
 
-// ---- sensors (hal.c), read only; only where they are built in ----
+// ---- sensors (hal.c); only where they are built in ----
 #if APP_FEAT_IMU
 bool imu_init(void);
 bool imu_read(float* x, float* y, float* z);
 #endif
 #if APP_FEAT_RTC
-// "YYYY-MM-DD hh:mm:ss local UTC+01:00" | "... UTC" | "... zone not known"; shortform: "+01:00", "UTC", "zone?"
-bool rtc_read(char* out, int n, bool shortform, bool* not_set);
+// the PCF85063's registers, for the clock service (boards/esp32/timekeep)
+bool rtc_regs_read(uint8_t reg, uint8_t* buf, int n);
+bool rtc_regs_write(const uint8_t* buf, int n);
 #endif

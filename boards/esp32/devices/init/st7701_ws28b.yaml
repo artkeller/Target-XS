@@ -1,5 +1,5 @@
 # Target-XS - ST7701 register set-up of the Waveshare ESP32-S3-Touch-LCD-2.8B panel
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # From MCS4-Twin (board_ws28b.cpp), where it runs on the board. One line: [register, [data...], wait ms].
 # Command 2 banks are selected with FF. Grade: measured.

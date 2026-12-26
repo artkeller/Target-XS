@@ -1,0 +1,32 @@
+# Target-XS - planned: "Cheap Yellow Display" ESP32-2432S028R
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Planned boards are notes with sources, not board files: nothing is built from them and the analyzer does not
+# know them. A board moves to boards/esp32/devices/ once one of ours has been measured.
+id: cyd28
+name: "Cheap Yellow Display 2.8\" (ESP32-2432S028R)"
+vendor: Sunton and others
+state: ordered
+chip: ESP32-WROOM-32, 4 MB flash, no PSRAM
+display: 240 x 320, SPI; ILI9341 on the version with one USB socket, ST7789 reported on the one with two
+touch: XPT2046, resistive, on pins of its own
+connectors:
+  - {name: P1, family: mx125, pins: [VIN, TX, RX, GND]}
+  - {name: P3, family: mx125, pins: [GND, GPIO35, GPIO22, GPIO21], note: "GPIO21 is the backlight, GPIO35 an input only"}
+  - {name: CN1, family: mx125, pins: [GND, GPIO22, GPIO27, 3V3], note: "free for I2C: SDA 27, SCL 22"}
+battery: no battery connector and no charger
+options: the MAX17048 would fit on CN1 at 0x36, with a battery of its own
+same_as: >-
+  Display, touch and backlight sit on the same pins as on the Freenove 2.8 inch (fnk0114b). Different: GPIO4 is the
+  red LED (Freenove: amplifier enable), GPIO22 is a free pin (Freenove: red LED), a light sensor on GPIO34, a card
+  slot on 5, 18, 19, 23.
+recognition:
+  - "One USB socket: the display controller answers as ILI9341 (command 0xD3: 00 93 41), the Freenove as ST7789. That tells them apart without driving a pin."
+  - "Two USB sockets: RISK. With an ST7789 that answers the data sheet's default 85 85 52, today's check of fnk0114b would accept the board. Until this is settled, do not trust 'factory analyze' on such a board."
+  - "Then a second, passive feature decides: the light sensor on GPIO34, or which of GPIO4 and GPIO22 is held high by an LED's resistor. Which of them is reliable is measured on the real board, not assumed."
+first_steps:
+  - "factory backup, then factory verify"
+  - "factory analyze: note the line 'panel answers' - with one USB socket it is expected to say 'none' today"
+  - "send the backup's .json and the analyzer's lines; the board file and the second feature are written from those"
+sources:
+  - {what: pins, url: "https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md"}

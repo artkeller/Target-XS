@@ -1,10 +1,36 @@
-# Target-XS - what the smoke test app needs from a board
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Target-XS - what the smoke test app needs from a board, and its basic design
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
 requires: [display, backlight, touch]
-optional: [sound, led, imu, rtc]
+optional: [sound, led, imu, rtc, battery]
 note: >
   A board without touch is not a board for this app: it is skipped at build time, with the reason, and has
-  no image in the release. Sound, LED, motion sensor and RTC are built in only where the board has them.
+  no image in the release. A battery gauge a user added (catalog/options) is used when the board's profile names it. Sound, LED, motion sensor and RTC are built in only where the board has them.
+
+# The basic design, on an abstract screen of 240 x 320: the app knows its proportions and the least
+# resolution it needs, not the size of the real panel. tools/resolve.py maps it to each board and judges the
+# result by the internal standard of governance/ (standards/ergonomics/), with its approved deviations.
+design:
+  orientation: natural                  # drawn in the panel's own orientation
+  grid: {short: 240, long: 320}         # the abstract screen; the scale is how often it fits, in whole steps
+  aspect: {min: 0.50, max: 0.80}        # shorter side / longer side the design accepts
+  scale: {kind: integer, min: 1}        # the 8x16 font is scaled in whole steps only
+  font: {name: font8x16, cell_px: [8, 16], cap_px: 10, file: apps/smoketest/main/font8x16.c}
+  line_gap_px: 2                        # a text line is 16 x scale + 2 pixels high
+  margin_px: 6                          # between the text blocks and the colour bars
+  top:
+    - {name: header, rows: 3, from_board: name}   # board name (indented by one character), version and status, board check
+  flex: {name: bars, min_share: 0.40, greedy: true, note: "provisional: at least 40 % of the height; takes all that is left"}
+  bottom:                               # from the bottom edge up
+    - {name: copyright, rows: auto, text: "(C) 2026 Thomas Walloschke, secon trust consult", wrap: ["(C) 2026 Thomas Walloschke,", "secon trust consult"]}
+    - {name: out, rows: 1, chars: 29}   # backlight, LED, sound: "BL ramp  LED cycle  sound off"
+    - {name: touch, rows: 1, chars: 31} # "touch: put a finger on the bars"
+    - {name: imu, rows: 1, when: imu, rank: 2, chars: 23}   # "IMU +0.03 -0.45 -0.94 g"
+    - {name: rtc, rows: 1, when: rtc, rank: 1, chars: 30}   # "RTC 2026-12-26 03:40:00 +01:00"
+  on_short: drop_rank                   # bars below their share: the row with the lowest rank yields first
+  touch_targets:
+    - {name: bars, region: bars, place: center}                              # "put a finger on the bars"
+    - {name: calibration_corner, size_px: 20, place: corner, when_board: touch.calibrate}   # the L mark of the corner calibration
+  ergonomics: {profile: handheld, mode: report, note: "report: the layout is built as designed and judged; enforce is not chosen yet"}

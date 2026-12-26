@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- Target-XS - set a board's clock from the browser (Web Serial) -->
+<!-- Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- (C) 2026 Thomas Walloschke, secon trust consult -->
+<!--MADE-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Target-XS: set the clock</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d2126; --dim:#5b636c; --line:#c9cbc8; --acc:#0b5f73; --accfg:#fff; --bad:#a63a12; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15181b; --fg:#e6e8e8; --dim:#9aa3aa; --line:#3a4147; --acc:#5fb7cb; --accfg:#0c1a1e; --bad:#f0916a; --card:#1d2125; } }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
+  main { width:min(620px,100%); margin:0 auto; padding:32px 20px; flex:1; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; }
+  h1 { font-size:24px; margin:0; }
+  p { margin:12px 0; }
+  .dim { color:var(--dim); }
+  #now { font:600 30px/1.2 ui-monospace,Consolas,monospace; margin:24px 0 4px; font-variant-numeric:tabular-nums; }
+  label { display:block; margin:24px 0 6px; font-weight:600; }
+  .field { position:relative; }
+  input[type=text] { width:100%; padding:11px 44px 11px 12px; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; }
+  .clear { position:absolute; right:4px; top:4px; bottom:4px; width:38px; border:0; background:none; color:var(--dim); font-size:20px; cursor:pointer; }
+  .fix { display:flex; gap:8px; align-items:center; font-weight:400; margin:10px 0 24px; }
+  button.go { padding:12px 22px; font:600 16px system-ui,sans-serif; border:0; border-radius:6px; background:var(--acc); color:var(--accfg); cursor:pointer; }
+  button.go:disabled { opacity:.5; cursor:default; }
+  .lang { border:0; background:none; color:var(--acc); font:inherit; cursor:pointer; text-decoration:underline; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+  #out { margin-top:24px; padding:0; list-style:none; }
+  #out li { padding:8px 0; border-top:1px solid var(--line); }
+  #out .bad { color:var(--bad); } #out .done { font-weight:600; }
+  footer { padding:14px 20px; font-size:13px; color:var(--dim); text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 data-t="h"></h1><button class="lang" id="lang" type="button"></button></header>
+  <p class="dim" data-t="intro"></p>
+  <div id="now">--:--:--</div>
+  <div class="dim" id="utc"></div>
+  <label for="zone" data-t="zone"></label>
+  <div class="field"><input type="text" id="zone" list="zones" autocomplete="off" spellcheck="false"><button class="clear" id="clear" type="button">×</button></div>
+  <datalist id="zones"></datalist>
+  <label class="fix"><input type="checkbox" id="fix"> <span data-t="fix"></span></label>
+  <button class="go" id="go" type="button" data-t="go"></button>
+  <ul id="out" aria-live="polite"></ul>
+</main>
+<footer><div>(C) 2026 Thomas Walloschke, secon trust consult</div><div>Target-XS P1V1R8 · <span id="iana"></span></div></footer>
+<script>
+"use strict";
+const DB = /*TZDB*/null;
+const T = {
+  en: { h:"Set the clock", intro:"Sends this computer's time and time zone to a board with Target-XS firmware, P1V1R7 or newer. Nothing is flashed and nothing leaves this page except to the board.",
+    zone:"Time zone of the board", fix:"Fix this zone on the board (otherwise a zone fixed there stays)", go:"Choose the board and set its clock", other:"Deutsch", clear:"Clear",
+    noser:"This browser has no Web Serial. Use Chrome or Edge on a computer, or the command: factory settime", nozone:"This time zone is not in the database.", wait:"Asking the board …",
+    nopick:"No board chosen.", busy:"The port could not be opened. Another program may be using it.", noans:"No clock answered. The firmware on the board has to be P1V1R7 or newer.",
+    board:(b,a)=>`Board: ${b} (${a})`, none:"This board has no RTC: it keeps the time until its next restart.", no_answer:"The RTC does not answer.", stopped:"The RTC had stopped: it was never set, or it was without power.",
+    foreign:"The RTC was set by other software.", right:"The RTC was right.", off:(s,a)=>`The RTC was ${s} ${a?"ahead":"behind"}.`, was:"At its last start it still held local time; it holds UTC now.",
+    b_ok:"RTC battery: ok.", b_missing:"RTC battery: missing or empty.", b_unknown:"RTC battery: not judged yet; that takes a time without power after the clock was set.",
+    done:(l,z,f)=>`Clock set: ${l}, zone ${z}${f?" (fixed on the board)":""}.`, rtcbad:"The RTC could not be written; the time is lost at the next start.", refused:w=>`The board refused the time: ${w}`, lost:"The connection to the board broke off." },
+  de: { h:"Uhr stellen", intro:"Schickt Uhrzeit und Zeitzone dieses Rechners an ein Board mit Target-XS-Firmware ab P1V1R7. Es wird nichts geflasht, und nichts verlässt diese Seite außer zum Board.",
+    zone:"Zeitzone des Boards", fix:"Diese Zone am Board festlegen (sonst bleibt eine dort festgelegte Zone)", go:"Board wählen und Uhr stellen", other:"English", clear:"Löschen",
+    noser:"Dieser Browser kann kein Web Serial. Chrome oder Edge am Rechner verwenden, oder den Befehl: factory settime", nozone:"Diese Zeitzone steht nicht in der Datenbank.", wait:"Das Board wird gefragt …",
+    nopick:"Kein Board gewählt.", busy:"Der Anschluss ließ sich nicht öffnen. Vielleicht benutzt ihn ein anderes Programm.", noans:"Keine Uhr hat geantwortet. Auf dem Board muss Firmware ab P1V1R7 laufen.",
+    board:(b,a)=>`Board: ${b} (${a})`, none:"Dieses Board hat keine RTC: Es behält die Zeit bis zum nächsten Neustart.", no_answer:"Die RTC antwortet nicht.", stopped:"Die RTC stand: Sie wurde nie gestellt oder war ohne Strom.",
+    foreign:"Die RTC wurde von anderer Software gestellt.", right:"Die RTC ging richtig.", off:(s,a)=>`Die RTC ging ${s} ${a?"vor":"nach"}.`, was:"Beim letzten Start hielt sie noch Ortszeit, jetzt hält sie UTC.",
+    b_ok:"RTC-Batterie: in Ordnung.", b_missing:"RTC-Batterie: fehlt oder ist leer.", b_unknown:"RTC-Batterie: noch nicht beurteilt, dafür muss das Board nach dem Stellen einmal ohne Strom gewesen sein.",
+    done:(l,z,f)=>`Uhr gestellt: ${l}, Zone ${z}${f?" (am Board festgelegt)":""}.`, rtcbad:"Die RTC ließ sich nicht beschreiben, die Zeit geht beim nächsten Start verloren.", refused:w=>`Das Board hat die Zeit abgelehnt: ${w}`, lost:"Die Verbindung zum Board ist abgebrochen." }
+};
+const $ = id => document.getElementById(id);
+let lang = "en";
+const t = k => T[lang][k];
+function texts() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
+  $("lang").textContent = t("other"); $("lang").lang = lang === "en" ? "de" : "en"; $("clear").setAttribute("aria-label", t("clear"));
+}
+$("lang").onclick = () => { lang = lang === "en" ? "de" : "en"; texts(); };
+$("clear").onclick = () => { $("zone").value = ""; $("zone").focus(); tick(); };
+$("iana").textContent = "IANA " + DB.iana;
+for (const z of Object.keys(DB.zones)) { const o = document.createElement("option"); o.value = z; $("zones").append(o); }
+const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+$("zone").value = here in DB.zones ? here : "UTC";
+function tick() {
+  const d = new Date(), z = $("zone").value.trim();
+  let s = "--:--:--";
+  if (z in DB.zones) try { s = new Intl.DateTimeFormat("sv-SE", { timeZone:z, dateStyle:"short", timeStyle:"medium" }).format(d); } catch (e) { /* the browser does not know this zone */ }
+  $("now").textContent = s;
+  $("utc").textContent = d.toISOString().slice(0, 19).replace("T", " ") + " UTC";
+}
+setInterval(tick, 250);
+function say(text, cls) { const li = document.createElement("li"); li.textContent = text; if (cls) li.className = cls; $("out").append(li); }
+function crc(s) {
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, "0");
+}
+function timeLine(utc, zone, mode) { const s = `settime ${utc} ${zone} ${DB.rules[DB.zones[zone]]} ${DB.iana} ${mode}`; return `${s} *${crc(s)}\n`; }
+const fields = s => Object.fromEntries([...s.matchAll(/(\S+?)=(\S*)/g)].map(m => [m[1], m[2]]));
+function span(s) { s = Math.abs(Math.round(s)); return s < 120 ? s + " s" : s < 7200 ? Math.round(s / 60) + " min" : s < 172800 ? Math.floor(s / 3600) + " h " + Math.floor(s % 3600 / 60) + " min" : Math.floor(s / 86400) + " d"; }
+function found(c) {
+  say(t("board")(c.board, c.app));
+  if (["none", "no_answer", "stopped", "foreign"].includes(c.rtc)) say(t(c.rtc));
+  else { const d = Number(c.raw) - Date.now() / 1000; say(Math.abs(d) <= 2 ? t("right") : t("off")(span(d), d > 0)); }
+  if (c.was !== "-") say(t("was"));
+  if (["ok", "missing", "unknown"].includes(c.battery)) say(t("b_" + c.battery), c.battery === "missing" ? "bad" : "");
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function talk(port, zone, mode) {
+  const enc = new TextEncoder(), dec = new TextDecoder(), w = port.writable.getWriter(), r = port.readable.getReader();
+  let buf = "", seen = null, done = null, sent = 0, over = false;
+  const send = async () => { sent++; const at = Math.floor(Date.now() / 1000) + 1; const line = enc.encode(timeLine(at, zone, mode)); await sleep(at * 1000 - Date.now()); await w.write(line); };
+  const ask = (async () => { while (!over && !seen) { await w.write(enc.encode("\nclock?\n")); await sleep(1500); } })();
+  const timer = setTimeout(() => { over = true; r.cancel().catch(() => {}); }, 12000);
+  try {
+    while (!done) {
+      const { value, done: end } = await r.read();
+      if (end) break;
+      buf += dec.decode(value, { stream:true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        let p;
+        if ((p = line.indexOf("TGXS clock: ")) >= 0 && sent < 3) {
+          const c = fields(line.slice(p + 12));
+          if (!("rtc" in c) || !("battery" in c)) continue;
+          if (!seen) { seen = c; found(c); }
+          await send();
+        } else if ((p = line.indexOf("TGXS settime: ok ")) >= 0) done = fields(line.slice(p + 17));
+        else if ((p = line.indexOf("TGXS settime: refused: ")) >= 0) { if (sent < 3 && line.includes("damaged")) await send(); else { say(t("refused")(line.slice(p + 23)), "bad"); return; } }
+      }
+    }
+  } finally {
+    over = true; clearTimeout(timer);
+    await ask.catch(() => {});
+    await r.cancel().catch(() => {}); r.releaseLock(); w.releaseLock();
+  }
+  if (!done) { say(t("noans"), "bad"); return; }
+  say(t("done")(done.local.replace("T", " "), done.zone, done.fixed === "1"), "done");
+  if (done.rtc === "no_answer") say(t("rtcbad"), "bad");
+}
+$("go").onclick = async () => {
+  $("out").replaceChildren();
+  const zone = $("zone").value.trim();
+  if (!("serial" in navigator)) return say(t("noser"), "bad");
+  if (!(zone in DB.zones)) return say(t("nozone"), "bad");
+  let port;
+  try { port = await navigator.serial.requestPort(); } catch (e) { return say(t("nopick")); }
+  $("go").disabled = true;
+  try {
+    try { await port.open({ baudRate:115200 }); } catch (e) { return say(t("busy"), "bad"); }
+    try { await port.setSignals({ dataTerminalReady:false, requestToSend:false }); } catch (e) { /* not every adapter has them */ }
+    say(t("wait"));
+    try { await talk(port, zone, $("fix").checked ? "fix" : "pc"); } catch (e) { say(t("lost"), "bad"); }
+  } finally { try { await port.close(); } catch (e) { /* gone already */ } $("go").disabled = false; }
+};
+texts(); tick();
+</script>
+</body>
+</html>

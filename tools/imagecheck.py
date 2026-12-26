@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - checks what is inside a flash backup, without a board
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
 Reads a full flash image (a backup) and checks it against the structures ESP-IDF writes:

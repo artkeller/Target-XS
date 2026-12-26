@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+# Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+"""The resolver sits between the layers and is platform-neutral:
+
+    the app        its basic design on an abstract screen (apps/<app>/requires.yaml, design:): proportions,
+                   the least resolution, which rows exist, which area is the one to negotiate (flex)
+    the board      its properties (catalog/properties.yaml), filled from the board file: pixels, size, touch
+    governance     the minimums a person needs and the decisions about them (governance/, an example that
+                   anyone may replace: --governance <folder> or TGXS_GOVERNANCE): the internal standard
+                   (text by visual angle, touch targets by millimetres) and the approved deviations
+
+In this order: features (the static decision of tgxs.match) -> orientation and aspect -> scale -> fixed and
+conditional rows -> what is left for the flexible area -> below its share: the row with the lowest rank
+yields (or the board is skipped) -> ergonomic verdict per element: ok, warn (below the recommendation),
+fail (below the minimum), each with a proposal where one can be made -> an approved deviation that covers
+the element: approved (it lapses when the element is worse than its frozen value). With ergonomics mode
+"report" the layout is built as designed and the verdict is reported; "enforce" would build the proposal.
+
+    python tools/resolve.py <app|manifest.yaml> [--governance <folder>] [board ...]          the report as text
+    python tools/resolve.py <app|manifest.yaml> --md [--governance <folder>] [board ...]     as Markdown
+    python tools/resolve.py <app|manifest.yaml> --json [--governance <folder>] [board ...]
+    python tools/resolve.py <app|manifest.yaml> --summary <board>       one line of JSON for the release list
+"""
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import tgxs  # noqa: E402
+
+ARCMIN_PER_RAD = 180.0 / math.pi * 60.0
+
+
+def _yaml(path):
+    import yaml
+    with open(path, encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
+
+
+def _front(path):
+    """the YAML header of a Markdown file (between the first two lines of ---)"""
+    import yaml
+    with open(path, encoding="utf-8") as fh:
+        t = fh.read()
+    if not t.startswith("---\n"):
+        raise SystemExit("resolve: %s has no YAML header" % path)
+    end = t.index("\n---\n", 4)
+    return yaml.safe_load(t[4:end])
+
+
+EXC_KEYS = ("id", "app", "boards", "element", "decision", "accepted", "reason", "by", "date")
+
+
+def governance_dir(root=tgxs.ROOT, folder=None):
+    return os.path.abspath(folder or os.environ.get("TGXS_GOVERNANCE") or os.path.join(root, "governance"))
+
+
+def governance(root=tgxs.ROOT, folder=None, domain="ergonomics"):
+    """the governance folder: policy, internal standard, deviations from standards, approved deviations"""
+    g = governance_dir(root, folder)
+    std = os.path.join(g, "standards", domain, "internal-%s-standard.md" % domain)
+    pol = os.path.join(g, "policies", "%s-governance.md" % domain)
+    for f in (std, pol):
+        if not os.path.isfile(f):
+            raise SystemExit("resolve: the governance folder %s has no %s" % (g, os.path.relpath(f, g)))
+    out = {"dir": g, "policy": _front(pol), "standard": _front(std), "deviations": [], "exceptions": []}
+    dv = os.path.join(g, "standards", domain, "deviations")
+    for f in sorted(os.listdir(dv)) if os.path.isdir(dv) else []:
+        if f.endswith(".md"):
+            out["deviations"].append(_front(os.path.join(dv, f)))
+    ex = os.path.join(g, "exceptions", "approved-deviations")
+    for f in sorted(os.listdir(ex)) if os.path.isdir(ex) else []:
+        if not f.endswith(".md"):
+            continue
+        e = _front(os.path.join(ex, f))
+        miss = [k for k in EXC_KEYS if k not in e]
+        if miss:
+            raise SystemExit("resolve: %s lacks %s" % (os.path.join(ex, f), ", ".join(miss)))
+        e["_file"] = os.path.relpath(os.path.join(ex, f), g)
+        out["exceptions"].append(e)
+    return out
+
+
+def ergonomics(root=tgxs.ROOT, folder=None):
+    """the internal standard's values (kept as the name the resolver used before)"""
+    return governance(root, folder)["standard"]
+
+
+def board_properties(d):
+    """the property catalog filled from one board file (catalog/properties.yaml names)"""
+    disp, t, chip = d["display"], d["touch"], d["chip"]
+    w, h = disp["width"], disp["height"]
+    diag = disp["size"]["diag_in"]
+    ppi = math.hypot(w, h) / diag
+    sense = t.get("sense", {})
+    return {
+        "display.w_px": w, "display.h_px": h,
+        "display.short_px": min(w, h), "display.long_px": max(w, h),
+        "display.aspect": min(w, h) / max(w, h),
+        "display.diag_in": diag, "display.diag_grade": disp["size"]["grade"],
+        "display.ppi": ppi, "display.pitch_mm": 25.4 / ppi,
+        "touch.kind": sense.get("kind", "none"), "touch.points": sense.get("points", 0),
+        "touch.calibrate": bool(t.get("calibrate", False)),
+        "memory.flash_kb": chip["flash_mb"] * 1024, "memory.psram_kb": chip["psram_mb"] * 1024,
+    }
+
+
+def _board_flag(d, path):
+    v = d
+    for k in path.split("."):
+        if not isinstance(v, dict) or k not in v:
+            return False
+        v = v[k]
+    return bool(v)
+
+
+def arcmin(mm, view_mm):
+    return 2.0 * math.atan(mm / 2.0 / view_mm) * ARCMIN_PER_RAD
+
+
+def _layout(g, W, H, S, built, dropped):
+    """rows and areas at scale S, with the rows in `dropped` left out"""
+    cw, ch = g["font"]["cell_px"]
+    LH = ch * S + g["line_gap_px"]
+    top_rows = sum(r["rows"] for r in g["top"])
+    bottom, row = [], 0
+    for r in g["bottom"]:
+        if r.get("when") and r["when"] not in built:
+            continue
+        if r["name"] in dropped:
+            continue
+        n = r["rows"]
+        if n == "auto":
+            n = 1 if len(r["text"]) * cw * S <= W else 2
+        bottom.append({"name": r["name"], "row": row, "rows": n})
+        row += n
+    y0 = top_rows * LH + g["margin_px"]
+    y1 = H - row * LH - g["margin_px"]
+    return {"scale": S, "line_h": LH, "top_rows": top_rows, "bottom": bottom, "bottom_rows": row,
+            "flex_y0": y0, "flex_y1": y1, "flex_h": y1 - y0, "flex_share": (y1 - y0) / H}
+
+
+def _judge(value, minimum, recommended):
+    if value < minimum:
+        return "fail"
+    if recommended is not None and value < recommended:
+        return "warn"
+    return "ok"
+
+
+def resolve(m, d, built, root=tgxs.ROOT, gov=None):
+    """the design of manifest m on board d, with the capabilities `built` (from tgxs.match)"""
+    g = m.get("design")
+    if not g:
+        return None
+    gov = gov or governance(root)
+    ergo = gov["standard"]
+    p = board_properties(d)
+    W, H = p["display.w_px"], p["display.h_px"]       # orientation natural: the panel's own
+    out = {"board": d["id"], "app": m["app"], "properties": p, "w": W, "h": H, "fits": True, "reasons": [],
+           "dropped": [], "elements": [], "proposal": []}
+    a = p["display.aspect"]
+    if not (g["aspect"]["min"] <= a <= g["aspect"]["max"]):
+        out["fits"] = False
+        out["reasons"].append("aspect %.2f outside %.2f..%.2f" % (a, g["aspect"]["min"], g["aspect"]["max"]))
+        return out
+    S = min(p["display.short_px"] // g["grid"]["short"], p["display.long_px"] // g["grid"]["long"])
+    if S < g["scale"]["min"]:
+        out["fits"] = False
+        out["reasons"].append("%d x %d px is below the grid of %d x %d" % (
+            p["display.short_px"], p["display.long_px"], g["grid"]["short"], g["grid"]["long"]))
+        return out
+    dropped = []
+    lay = _layout(g, W, H, S, built, dropped)
+    ranked = sorted((r for r in g["bottom"] if "rank" in r and (not r.get("when") or r["when"] in built)),
+                    key=lambda r: r["rank"])
+    while lay["flex_share"] < g["flex"]["min_share"]:
+        if g["on_short"] == "skip" or not ranked:
+            out["fits"] = False
+            out["reasons"].append("%s gets %.0f %% of the height, needs %.0f %%" % (
+                g["flex"]["name"], 100 * lay["flex_share"], 100 * g["flex"]["min_share"]))
+            break
+        r = ranked.pop(0)
+        dropped.append(r["name"])
+        out["dropped"].append({"row": r["name"], "reason": "%s below %.0f %%" % (g["flex"]["name"], 100 * g["flex"]["min_share"])})
+        lay = _layout(g, W, H, S, built, dropped)
+    if not g["flex"]["greedy"] and "max_share" in g["flex"] and lay["flex_share"] > g["flex"]["max_share"]:
+        lay["flex_y1"] = lay["flex_y0"] + int(g["flex"]["max_share"] * H)
+        lay["flex_h"] = lay["flex_y1"] - lay["flex_y0"]
+        lay["flex_share"] = lay["flex_h"] / H
+    out["layout"] = lay
+    out["layout"]["copyright_lines"] = next((b["rows"] for b in lay["bottom"] if b["name"] == "copyright"), 0)
+
+    # ergonomic verdict
+    prof = ergo["profiles"][g["ergonomics"]["profile"]]
+    view = prof["view_mm"]["value"]
+    pitch = p["display.pitch_mm"]
+    cap_px = g["font"]["cap_px"] * S
+    cap_mm = cap_px * pitch
+    am = arcmin(cap_mm, view)
+    v = _judge(am, prof["text_min_arcmin"]["value"], prof["text_rec_arcmin"]["value"])
+    out["elements"].append({"id": "text", "element": "text (%s, capitals)" % g["font"]["name"], "px": cap_px, "mm": cap_mm,
+                            "arcmin": am, "min": prof["text_min_arcmin"]["value"],
+                            "rec": prof["text_rec_arcmin"]["value"], "verdict": v})
+    if v != "ok":
+        goal = prof["text_min_arcmin"]["value"] if v == "fail" else prof["text_rec_arcmin"]["value"]
+        need_mm = 2.0 * view * math.tan(goal / ARCMIN_PER_RAD / 2.0)
+        s2 = math.ceil(need_mm / (g["font"]["cap_px"] * pitch))
+        lay2 = _layout(g, W, H, s2, built, [])
+        _propose(out, "text", "scale-%d" % s2, "text: scale %d instead of %d reaches %.1f' (the %s; above the %d the grid allows; %s would get %.0f %%)" % (
+            s2, S, arcmin(g["font"]["cap_px"] * s2 * pitch, view), "minimum" if v == "fail" else "recommendation",
+            S, g["flex"]["name"], 100 * lay2["flex_share"]))
+    # does each line fit the width? (a cut-off line is not an ergonomic failure, but it is a fault of the layout)
+    cols = W // (g["font"]["cell_px"][0] * S)
+    shown = {b["name"] for b in lay["bottom"]}
+    for r in g["top"] + g["bottom"]:
+        if r["name"] not in shown and r in g["bottom"]:
+            continue
+        need, what = None, r["name"]
+        if r.get("from_board"):
+            need, what = len(str(d.get(r["from_board"], ""))) + 2, "%s (board %s)" % (r["name"], r["from_board"])
+        elif "chars" in r:
+            need = r["chars"]
+        elif "wrap" in r:
+            n = next(b["rows"] for b in lay["bottom"] if b["name"] == r["name"])
+            need = len(r["text"]) if n == 1 else max(len(x) for x in r["wrap"])
+        if need is None:
+            continue
+        out["elements"].append({"id": "line-%s" % r["name"], "element": "line %s" % what, "chars": need, "cols": cols,
+                                "verdict": "ok" if need <= cols else "warn"})
+        if need > cols:
+            _propose(out, "line-%s" % r["name"], "shorten-%d" % cols,
+                     "line %s: %d characters, %d fit - %d cut off" % (r["name"], need, cols, need - cols))
+    factor = prof["resistive_factor"]["value"] if p["touch.kind"] == "resistive" else 1.0
+    for t in g.get("touch_targets", []):
+        if t.get("when_board") and not _board_flag(d, t["when_board"]):
+            continue
+        if t.get("region") == g["flex"]["name"]:
+            px = min(W, lay["flex_h"])
+        elif "size_px" in t:
+            px = t["size_px"]
+        else:
+            continue
+        need = prof["touch_mm"][t["place"]]["value"] * factor
+        mm = px * pitch
+        v = "ok" if mm >= need else "fail"
+        out["elements"].append({"id": "touch-%s" % t["name"], "element": "touch target %s (%s)" % (t["name"], t["place"]),
+                                "px": px, "mm": mm, "min_mm": need, "verdict": v})
+        if v == "fail":
+            _propose(out, "touch-%s" % t["name"], "%dpx" % math.ceil(need / pitch), "touch target %s: %d px instead of %d reach %.0f mm" % (
+                t["name"], math.ceil(need / pitch), px, need))
+    _apply_exceptions(out, m["app"], d["id"], gov)
+    order = {"ok": 0, "approved": 0, "warn": 1, "fail": 2}
+    open_ = [e for e in out["elements"] if e["verdict"] in ("warn", "fail")]
+    out["verdict"] = max((e["verdict"] for e in open_), key=lambda x: order[x], default="ok")
+    out["approved"] = sorted({e["approved_by"] for e in out["elements"] if e["verdict"] == "approved"})
+    out["open"] = [e["id"] for e in open_]
+    out["governance"] = {"dir": gov["dir"], "policy": gov["policy"].get("id"), "standard": gov["standard"].get("id"),
+                         "status": gov["standard"].get("status"), "owner": gov["standard"].get("owner")}
+    out["mode"] = g["ergonomics"]["mode"]
+    out["provisional"] = sorted(k for k, x in prof.items() if isinstance(x, dict) and x.get("status") == "provisional")
+    if "provisional" in g["flex"].get("note", ""):
+        out["provisional"].append("design.flex.min_share")
+    return out
+
+
+def _propose(out, element, what, text):
+    pid = "%s/%s/%s" % (out["board"], element, what)
+    out["proposal"].append({"id": pid, "element": element, "text": text, "state": "open"})
+
+
+def _apply_exceptions(out, app, board, gov):
+    """approved deviations: an element they cover is approved while it is not worse than the frozen value"""
+    out["lapsed"] = []
+    for x in gov["exceptions"]:
+        if x["app"] != app or board not in x["boards"]:
+            continue
+        for e in out["elements"]:
+            if e["id"] != x["element"]:
+                continue
+            floor = x["accepted"].get("mm")
+            if floor is not None and e.get("mm", 0.0) + 1e-9 < floor:
+                out["lapsed"].append({"deviation": x["id"], "element": e["id"],
+                                      "why": "%.2f mm, below the frozen %.2f mm" % (e["mm"], floor)})
+                continue
+            if e["verdict"] in ("warn", "fail"):
+                e["judged"] = e["verdict"]
+                e["verdict"] = "approved"
+                e["approved_by"] = x["id"]
+                e["decided"] = "%s, %s" % (x["by"], x["date"])
+            for p in out["proposal"]:
+                if p["element"] == e["id"]:
+                    p["state"] = "rejected" if p["id"] in x.get("rejected", []) else "covered"
+                    p["by"] = x["id"]
+
+
+def c_macros(r):
+    """the resolved layout for devapp.h"""
+    if not r:
+        return ["#define %-28s 0" % "APP_LAYOUT"]
+    lay = r["layout"]
+    L = ["// resolved layout (tools/resolve.py): design %s on %s, verdict %s (%s)" % (r["app"], r["board"], r["verdict"], r["mode"]),
+         "#define %-28s 1" % "APP_LAYOUT",
+         "#define %-28s %d" % ("APP_SCALE", lay["scale"]),
+         "#define %-28s %d" % ("APP_LINE_H", lay["line_h"]),
+         "#define %-28s %d" % ("APP_FLEX_Y0", lay["flex_y0"]),
+         "#define %-28s %d" % ("APP_FLEX_Y1", lay["flex_y1"]),
+         "#define %-28s %d" % ("APP_COPYRIGHT_LINES", lay["copyright_lines"])]
+    rows = {b["name"]: b["row"] for b in lay["bottom"]}
+    names = set()
+    for b in r.get("_design_rows", []):
+        names.add(b)
+    for n in sorted(names | set(rows)):
+        L.append("#define %-28s %d" % ("APP_ROW_" + n.upper(), rows.get(n, -1)))
+    L.append("#define %-28s %s" % ("APP_ERGO_VERDICT", tgxs._c_str(r["verdict"])))
+    L.append("#define %-28s %d" % ("APP_ERGO_APPROVED", len(r["approved"])))
+    L.append("#define %-28s %d" % ("APP_ERGO_OPEN", len(r["open"])))
+    L.append("#define %-28s %s" % ("APP_ERGO_GOVERNANCE", tgxs._c_str("%s (%s)" % (r["governance"]["standard"], r["governance"]["status"]))))
+    cr = r.get("_copyright")
+    if cr:
+        L.append("#define %-28s %s" % ("APP_COPYRIGHT", tgxs._c_str(cr["text"])))
+        L.append("#define %-28s %s" % ("APP_COPYRIGHT_1", tgxs._c_str(cr["wrap"][0])))
+        L.append("#define %-28s %s" % ("APP_COPYRIGHT_2", tgxs._c_str(cr["wrap"][1])))
+    return L
+
+
+def resolve_board(app, dev_id, root=tgxs.ROOT, gov=None):
+    m = tgxs.load_app(app, root)
+    d = tgxs.resolve(dev_id, root=root)
+    mt = tgxs.match(m, d)
+    if not mt["fits"]:
+        return {"board": dev_id, "app": m["app"], "fits": False, "reasons": [tgxs.skip_reason(mt)], "skipped_by": "capabilities"}
+    r = resolve(m, d, set(mt["features"]), root, gov)
+    if r is not None:
+        r["_design_rows"] = [b["name"] for b in m["design"]["bottom"]]
+    return r
+
+
+def text_report(rs):
+    L = []
+    gv = next((r["governance"] for r in rs if r and r.get("governance")), None)
+    if gv:
+        where = os.path.relpath(gv["dir"], tgxs.ROOT)
+        where = gv["dir"] if where.startswith("..") else where
+        L.append("judged by %s (%s, %s) in %s" % (gv["standard"], gv["status"], gv["owner"], where))
+    for r in rs:
+        if r is None:
+            continue
+        L.append("%s on %s:" % (r["app"], r["board"]))
+        if not r["fits"]:
+            L.append("  skipped: %s" % "; ".join(r["reasons"]))
+            continue
+        p, lay = r["properties"], r["layout"]
+        L.append("  panel %d x %d px, %.1f in (%s), %.0f ppi, pixel %.3f mm, touch %s/%d" % (
+            r["w"], r["h"], p["display.diag_in"], p["display.diag_grade"], p["display.ppi"], p["display.pitch_mm"],
+            p["touch.kind"], p["touch.points"]))
+        L.append("  scale %d, line %d px, bars %d..%d (%d px, %.0f %% of the height), rows below: %s" % (
+            lay["scale"], lay["line_h"], lay["flex_y0"], lay["flex_y1"], lay["flex_h"], 100 * lay["flex_share"],
+            ", ".join("%s%s" % (b["name"], "" if b["rows"] == 1 else " x%d" % b["rows"]) for b in lay["bottom"])))
+        for dr in r["dropped"]:
+            L.append("  dropped: %s (%s)" % (dr["row"], dr["reason"]))
+        for e in r["elements"]:
+            v = e["verdict"].upper() + (" (%s, %s)" % (e["judged"], e["approved_by"]) if e["verdict"] == "approved" else "")
+            if "chars" in e:
+                L.append("  %-40s %4d of %d characters fit                %s" % (
+                    e["element"][:40], min(e["chars"], e["cols"]), e["chars"], v))
+                continue
+            if "arcmin" in e:
+                L.append("  %-40s %4d px %5.2f mm %5.1f' (min %d', rec %d')  %s" % (
+                    e["element"], e["px"], e["mm"], e["arcmin"], e["min"], e["rec"], v))
+            else:
+                L.append("  %-40s %4d px %5.2f mm         (min %.0f mm)        %s" % (
+                    e["element"], e["px"], e["mm"], e["min_mm"], v))
+        L.append("  verdict: %s (%s); approved deviations: %s; open: %s%s" % (
+            r["verdict"].upper(), r["mode"], ", ".join(r["approved"]) or "-", ", ".join(r["open"]) or "-",
+            "; provisional: " + ", ".join(r["provisional"]) if r["provisional"] else ""))
+        for lp in r.get("lapsed", []):
+            L.append("  LAPSED: %s for %s (%s)" % (lp["deviation"], lp["element"], lp["why"]))
+        for pr in r["proposal"]:
+            L.append("  proposal %s [%s%s]: %s" % (pr["id"], pr["state"], " by " + pr["by"] if pr.get("by") else "", pr["text"]))
+    return "\n".join(L)
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    app, rest = argv[1], argv[2:]
+    fmt, folder = "text", None
+    while rest and rest[0].startswith("--"):
+        if rest[0] == "--governance" and len(rest) > 1:
+            folder, rest = rest[1], rest[2:]
+        elif rest[0] in ("--json", "--md", "--summary"):
+            fmt, rest = rest[0][2:], rest[1:]
+        else:
+            print(__doc__)
+            return 2
+    gov = governance(folder=folder)
+    boards = rest or sorted(tgxs.raw_all())
+    rs = [resolve_board(app, b, gov=gov) for b in boards]
+    if fmt == "summary":
+        for r in rs:
+            if r and r.get("fits") and "verdict" in r:
+                print(json.dumps({"verdict": r["verdict"], "approved": r["approved"], "open": r["open"],
+                                  "governance": "%s (%s)" % (r["governance"]["standard"], r["governance"]["status"])}))
+            else:
+                print("null")
+        return 0
+    if fmt == "json":
+        print(json.dumps(rs, indent=2, default=str))
+    elif fmt == "md":
+        print("```\n" + text_report(rs) + "\n```")
+    else:
+        print(text_report(rs))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

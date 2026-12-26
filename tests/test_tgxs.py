@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the database, the schema checks and the generator (no hardware)
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import os
@@ -62,7 +62,7 @@ def main():
             tgxs.gen(i, out)
             h = open(os.path.join(out, "devcfg.h"), encoding="utf-8").read()
             ok('#define DEV_ID                       "%s"' % i in h, "%s: devcfg.h names the board" % i)
-            ok("TGXS-P1V1R1-20261225" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
+            ok("TGXS-P1V1R8-20261226" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
             ok(os.path.isfile(os.path.join(out, "sdkconfig.tgxs")), "%s: sdkconfig.tgxs written" % i)
             gb = open(os.path.join(out, "devguard_board.h"), encoding="utf-8").read()
             ok('static const dg_board_t DEV_BOARD = {/*id*/ "%s"' % i in gb, "%s: devguard_board.h holds its guard" % i)
@@ -108,8 +108,8 @@ def main():
     ok(m["requires"] == ["display", "backlight", "touch"], "smoketest requires display, backlight, touch")
     rel = {r["board"]: r for r in tgxs.release("smoketest")}
     ok(all(rel[i]["fits"] for i in ids), "smoketest fits all four boards")
-    ok(set(rel["ws43b"]["features"]) == {"display", "backlight", "touch", "rtc"} and rel["ws43b"]["left_out"] == ["sound", "led", "imu"],
-       "ws43b: RTC built in; sound, LED, motion sensor left out")
+    ok(set(rel["ws43b"]["features"]) == {"display", "backlight", "touch", "rtc"} and rel["ws43b"]["left_out"] == ["sound", "led", "imu", "battery"],
+       "ws43b: RTC built in; sound, LED, motion sensor, battery voltage left out")
     ok("rtc" not in rel["fnk0114b"]["features"] and "led" in rel["fnk0114b"]["features"], "fnk0114b: no RTC built in, the LED is")
 
     tmp = tempfile.mkdtemp()
@@ -170,7 +170,7 @@ def main():
         h = open(os.path.join(tmp, "w43", "devapp.h"), encoding="utf-8").read()
         ok(re.search(r"APP_FEAT_RTC\s+1", h) and re.search(r"APP_FEAT_SOUND\s+0", h) and re.search(r"APP_FEAT_IMU\s+0", h),
            "ws43b devapp.h: RTC 1, sound 0, motion sensor 0")
-        ok('{"rtc", "vendor"}' in h and 'APP_LEFT_OUT                 "sound, led, imu"' in h, "ws43b devapp.h: report with grades and what is left out")
+        ok('{"rtc", "vendor"}' in h and 'APP_LEFT_OUT                 "sound, led, imu, battery"' in h, "ws43b devapp.h: report with grades and what is left out")
     finally:
         shutil.rmtree(tmp)
 

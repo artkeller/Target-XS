@@ -1,11 +1,23 @@
 # Target-XS
 
-<!-- Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
 for each board that fits, checks at start that the board is the one the build is for, and flashes it (with a
 backup of the factory firmware first). Programs carry no board knowledge of their own.
+
+## Find your way
+
+| you want to | go to |
+|---|---|
+| know what is in which board | [docs/BOARDS.md](docs/BOARDS.md) |
+| know which plug, battery or add-on part fits where, and which boards come next | [docs/HARDWARE.md](docs/HARDWARE.md) |
+| keep the factory firmware, find out which board you have, flash it | [the factory backup](#before-flashing-anything-the-factory-backup) |
+| set the clock | `factory settime`, [the clock](#the-clock) |
+| use a battery or a part you added | [added parts and the battery](#added-parts-and-the-battery) |
+| add a board, a part or a plug | the end of [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
+| let your own app use all this | [from another project](#using-target-xs-from-another-project-mcs4-twin-and-others) |
 
 Three layers:
 
@@ -17,13 +29,13 @@ Three layers:
 
 The ESP32 layer comes first. A layer for another platform (RP2040, Raspberry Pi, ...) would sit beside it
 and use the same catalog, so an app's manifest stays the same. The first apps: Smoketest in this repository (a
-board test) and, later, MCS4-Twin. Target-XS grew out of ESP32-DeviceDB (P1V2R4), see VERSION.md.
+board test) and, later, MCS4-Twin.
 
 Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R1:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R8:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -36,22 +48,33 @@ See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R1:
 
 ```
 catalog/capabilities.yaml     the capability names apps and boards share
+catalog/options/              parts a user can add to a board, one file each (battery gauge, ...)
+catalog/connectors.yaml       the plugs: what they are called, what fits what
+catalog/properties.yaml       the quantities a board has (pixels, size, touch), with units
+governance/                   an example governance: policy, internal standard, deviations, approved deviations
+catalog/timezones.json        the time zones of the world, made from the IANA database by tools/mktz.py
 schema/app.schema.json        what an app manifest may contain (strict)
+schema/option.schema.json     what the file of an added part may contain (strict)
 schema/board.schema.json      what a board file may contain (strict)
 apps/smoketest/                  the Smoketest app: requires.yaml and its ESP-IDF sources
 boards/esp32/devices/*.yaml   one file per ESP32 board (init/: register tables)
+boards/esp32/planned/         boards that come next: notes with sources, nothing is built from them
+boards/esp32/options/         finds added parts, keeps them as a profile on the board
+boards/esp32/battery/         the lithium battery: voltage and tendency
 boards/esp32/devguard/        the board check, shared by the analyzer and the apps
+boards/esp32/timekeep/        the clock service: UTC in the RTC, local time by zone, battery judgement, settime
 boards/esp32/analyzer/        the board analyzer (ESP-IDF), one image per chip target
-tools/tgxs.py                 check, list, show, caps, match, release, gen, boards, target, docs
-tools/factory.py              backup, list, verify, restore, analyze, flash, log (factory.cmd / factory.sh)
+tools/tgxs.py                 check, list, show, caps, match, options, release, gen, boards, target, docs
+tools/resolve.py              the resolver: an app's design mapped to each board, with an ergonomic verdict
+tools/preview.py              the app's screen on every board as pictures, before anything is flashed
+tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log (factory.cmd / factory.sh)
+tools/mktz.py                 makes the time zone files from the IANA database
+docs/settime.html             sets a board's clock from the browser (Web Serial)
 build.sh                      builds the analyzers and the Smoketest images
+docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
 firmware/                     the released images with SHA-256 and write address, and the release list
 tests/                        run_tests.sh: catalog, boards, apps, host and emulator tests
 ```
-
-Coming from ESP32-DeviceDB: copy its `backups/` folder (with `boards.json`) into this folder to keep the
-factory backups; the Python environment under `_local/` is made anew on the first run. The commands of
-`factory.cmd` / `factory.sh` are the same.
 
 ## A device file
 
@@ -59,7 +82,8 @@ Every value says where it comes from: `grade: vendor` (vendor documentation or e
 on our board) or `derived` (worked out, not yet confirmed). A board is `tested` once one of ours ran it.
 
 Sections: `chip`, `i2c`, `expander`, `display` (`spi`, `rgb`, `setup`), `backlight`, `touch`, `sound`,
-`led`, `sensors`, `storage` (TF card; `unknown` where not checked yet), `battery`, `io` (digital inputs and
+`led`, `sensors`, `storage` (TF card; `unknown` where not checked yet), `battery`, `rtc_battery`, `connectors` (the plugs),
+`i2c_port` (can a user connect an I2C part, and which addresses are taken), `io` (digital inputs and
 outputs, CAN, RS485), `guard`, `defaults`, `apps` (app settings such as the layout), `safety`. A board can build on another:
 `extends: fnk0114b` takes everything from that file, `replace: [touch, guard]` swaps those sections whole
 instead of merging them.
@@ -86,7 +110,7 @@ Two sides, kept apart:
   each built-in part once and reports it: `ok`, `no answer`, or `not readable` (driven, but nothing to read
   back). The run time never adds a part; it only reports a built-in one that does not answer.
 
-The Smoketest app requires display, backlight and touch; sound, LED, motion sensor and RTC are optional.
+The Smoketest app requires display, backlight and touch; sound, LED, motion sensor, RTC and battery voltage are optional.
 
 ## Before flashing anything: the factory backup
 
@@ -98,18 +122,44 @@ factory.cmd ports                       the serial ports; the board is marked "b
 factory.cmd backup                      reads the one board found (several: add --port COM5)
 factory.cmd list                        the backups; "ok" = complete and its SHA-256 matches
 factory.cmd verify                      the newest backup: what is inside, and region by region against the board
-factory.cmd analyze                     flashes the board analyzer: which board is this? sets its RTC to the PC's local time (--utc: UTC)
+factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R1.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R8.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
+factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
+                                        no backup (firmware P1V1R7 or newer on the board); --zone Asia/Tokyo fixes a
+                                        zone on the board, --zone auto takes the PC's again
+factory.cmd options                     looks for parts you added to the board and keeps the result there; flashes nothing,
+                                        needs no backup (firmware P1V1R8 or newer on the board)
+factory.cmd recal                       erases the board's NVS (touch calibration and time zone are kept there), after
+                                        typing RECAL; the board restarts and calibrates again. Only on a board whose
+                                        file says it calibrates (the Freenove boards); the running app names the board
 factory.cmd restore                     the newest backup of the attached board, after typing the last 4 MAC digits
 factory.cmd log                         the board's serial log, without a reset (Ctrl+C ends);
                                         with --reset the board restarts and the log begins at its boot
 ```
 
-The first start makes the Python environment in `_local/venv` (a minute; Python 3.10 or newer, Windows x64 or
-ARM64; no C compiler needed). If a board does not answer: hold BOOT, press RESET, release BOOT, run again.
-If the port is in use, close the serial monitor or browser tab that holds it.
+The first start in a folder makes the Python environment and says what it does, step by step: the Python it
+found (3.10 or newer, Windows x64 or ARM64; no C compiler needed), where the environment goes (`_local/venv`),
+and each package as it is loaded from the internet (a minute or two). pip's download cache goes to
+`_local/pip-cache`, not to AppData. Each release unzipped into a new folder loads them again. If you want to
+keep the environment between releases, say where: `set TGXS_ENV=D:\tools\tgxs-env` (Linux: `export
+TGXS_ENV=...`); the environment then goes to `<folder>\tgxs-venv` and a later release uses it again as long as
+`tools/requirements.txt` is the same. Without TGXS_ENV nothing is kept outside the release folder.
+
+How much the tools say: `-q` only errors and the exit code (questions are still asked), nothing: one line per
+step and the result, `-v` also everything pip and esptool say. `TGXS_VERBOSITY=quiet|normal|verbose` sets it for
+a chain, `-q`/`-v` win. `build.sh` takes the same switches (`-v`: the ESP-IDF output on the screen as well as in
+its log files).
+
+If a board does not answer: hold BOOT, press RESET, release BOOT, run again. If the port is in use, close the
+serial monitor or browser tab that holds it.
+
+**Flashing keeps the NVS.** `flash` and `analyze` write the image without the data partitions (NVS, PHY data)
+that the board already has at the same place and size, so a touch calibration stays over an update and over
+the analyzer. On the first flash over the factory firmware (another partition table) the image is written
+whole and the NVS starts empty. To calibrate again on purpose: `factory recal`, or a finger on the screen while
+the board starts.
 
 `verify` answers "is this backup right?" in three steps: the file's SHA-256 is the one written at backup time;
 the content is what ESP-IDF writes (bootloader with its checksum and SHA-256, partition table with its MD5,
@@ -119,6 +169,60 @@ this, so it takes seconds even where reading is slow. Regions the firmware write
 file systems) may differ after the board has been reset; they are named, not failed. A difference in the
 bootloader, the partition table, an app or outside the partitions fails.
 
+## The resolver: design, board and ergonomics
+
+An app gives its **basic design on an abstract screen** (`design:` in `requires.yaml`): its proportions (a
+grid), the aspect it accepts, how it scales, its font, the rows above and below, the **flexible area** that is
+negotiated (at least a share of the height; greedy or not) and which rows yield first when it is short. The
+app does not know the size of the real panel.
+
+`tools/resolve.py` maps the design to each board - aspect, scale, rows, flexible area, rows yielding by rank -
+and judges the result: the height of a capital as visual angle at the viewing distance, touch targets in
+millimetres by where they sit, and whether each line fits the width. Verdict per element: ok, warn (below the
+recommendation), fail (below the minimum), each with a proposal that has a stable id
+(`<board>/<element>/<proposal>`). In mode `report` the layout is built as designed and the verdict is
+reported; `enforce` would build the proposal. The result goes into `devapp.h`, and the app draws from it.
+
+### Governance
+
+The values the resolver judges by, and the decisions about them, are in `governance/`:
+
+```
+governance/
+├── policies/ergonomics-governance.md                     purpose, levels, the process of an approved deviation
+├── standards/ergonomics/
+│   ├── internal-ergonomics-standard.md                    the values the house adopts or sets (handheld: 300 mm)
+│   └── deviations/
+│       ├── iso-9241-303-deviations.md                     where the house departs from a standard, and why
+│       └── wcag-2.2-deviations.md
+└── exceptions/approved-deviations/
+    └── smoketest-<board>-<element>.md                     one element of one app below the standard, on purpose
+```
+
+Each file is Markdown with a YAML header: the values for the resolver on top, the reasons for people below.
+The standards themselves are cited, not copied. An approved deviation names the proposal it rejects, the
+value it accepts (frozen), the reason, the name and the date. The resolver reports a covered element as
+`approved`; the deviation lapses when the element gets worse than its frozen value, and the finding is open
+again. Findings without a decision stay open: in the report, in the release list and in the start line of the
+device (`layout: ... approved deviations, ... open`).
+
+**The governance in this repository is an example**: the values and decisions of the author for his boards.
+Anyone may change it or bring their own folder of the same structure:
+
+```
+python tools/resolve.py smoketest --governance <folder>
+TGXS_GOVERNANCE=<folder> ./build.sh --all
+```
+
+Whoever builds a product with Target-XS is responsible for the values they choose.
+
+```
+python tools/resolve.py smoketest              the report for every board
+python tools/preview.py smoketest              pictures per board, a true-size sheet, the report (docs/preview/)
+```
+
+See [docs/preview/smoketest_report.md](docs/preview/smoketest_report.md) for the current result.
+
 ## The board analyzer
 
 Which image fits a board is decided on the board, not by its name: the analyzer (`firmware/analyzer_esp32_*.bin`,
@@ -126,24 +230,81 @@ Which image fits a board is decided on the board, not by its name: the analyzer 
 chip and runs them with the same code as the Smoketest app (`boards/esp32/devguard`): chip and memory, pull-ups read with
 the internal pull-down on, I2C devices that must answer with their identity, the display controller's identity.
 Nothing else is driven. It reports each board as passed or failed with the reason, and the result: one board,
-none, or several (then their guards need telling apart in `boards/esp32/devices/`). If the board found has an RTC (the
-Waveshare boards: PCF85063), the analyzer sets it to the PC's local time (or UTC, see below) and reads it back, so the app that
-follows starts with the right time. `factory flash` without an id runs the analyzer and then flashes the Smoketest
+none, or several (then their guards need telling apart in `boards/esp32/devices/`). Then the analyzer sets the
+clock of the board found (see below), so the app that follows starts with the right time. `factory flash` without an id runs the analyzer and then flashes the Smoketest
 app of the board found. A board that fits none stays with the analyzer, which drives nothing; `restore` brings
 the factory firmware back.
 
 A backup is `backups/<chip>_<mac>_<UTC>.bin` with `.json` (chip, MAC, flash size, features, SHA-256, time,
 tool versions) and `.sha256`. Reading writes nothing to the board. Nothing here reads, burns or changes
-eFuses, and nothing needs Secure Boot. The tools stay in this folder (`_local/venv`, `backups/`): no autostart,
-no files elsewhere, no sudo; the serial port is open only while a command runs. `factory.cmd` asks before it
+eFuses, and nothing needs Secure Boot. The tools stay in this folder (`_local/`, `backups/`; elsewhere only
+the folder you name in TGXS_ENV): no autostart, no sudo; the serial port is open only while a command runs. `factory.cmd` asks before it
 installs Python with winget.
 
-### Which time the RTC holds
+## The clock
 
-`factory analyze` (and `factory flash` without an id) sets a board's RTC to the PC's local time, or to UTC
-with `--utc`. The RTC keeps which one it holds (in its free RAM byte), so the Smoketest app shows
-`RTC 2026-12-25 18:31:05 +01:00`, `... UTC`, or `... zone?` when someone else set the clock. The offset is the
-one in force when the clock is set: the RTC does not follow daylight saving time.
+**The RTC holds UTC. Local time is worked out from the time zone each time it is shown**, so daylight saving time
+follows by itself, on every board and anywhere in the world. A clock that an earlier release set to local time is
+rewritten to UTC at the first start.
+
+**The time zones** are the IANA database, 598 names (`Europe/Berlin`, `Asia/Kathmandu`, ...), made by
+`tools/mktz.py` into `catalog/timezones.json`, the boards' tables and the web page; no rule is typed in by hand.
+Zones whose changes follow no rule (Cuba, Gaza, Hebron) carry them one by one. A workflow looks for a new IANA
+release every week, compares every zone with the reference and opens a pull request (once per repository: allow
+GitHub Actions to create pull requests). A board with older firmware takes a newer rule from the PC with `settime`.
+
+**Setting it.** USB brings no time by itself: something on the PC has to send it. `factory settime` does, and
+`analyze`, `flash` and `log` do it on the way; without anything installed, `docs/settime.html` does it from Chrome or
+Edge, opened from a web server (GitHub Pages). Nothing runs in the background and the port is free again
+afterwards. `settime` first says how the clock was found:
+
+| it says | it means |
+|---|---|
+| the RTC had stopped | never set, or without power: no battery, an empty one, no contact |
+| ahead or behind by whole hours | set as local time, or from a clock in another zone |
+| ahead or behind by seconds or minutes | the drift of the crystal since it was last set |
+
+The PC's zone is taken, unless one is fixed on the board (`--zone`). A board without an RTC (Freenove) keeps the
+time until its next restart. A board whose time is lost says so instead of showing a wrong one.
+
+**The RTC battery.** No board here has a pin that measures it. The firmware judges it by its effect: *missing or
+empty* when a clock that had been set lost its time, *ok* when it went on while the board was without power. While
+the board runs, the service writes the time into the RTC's unused alarm registers every 10 s; the gap at the next
+start is the time off. It counts from 5 minutes on (charge left in capacitors can carry the clock for a while) where the
+board can tell that the power was gone (2.8B: its expander is back at its power-on values), else from one hour on
+(4.3B). There, a board that ran other firmware for longer than that can be taken for one that was off.
+The 2.8B has a plug for a rechargeable cell, the 4.3B a holder; which cell, and what to mind, is in
+[docs/HARDWARE.md](docs/HARDWARE.md).
+
+An app uses all this through `boards/esp32/timekeep` (`tk_start()`, `tk_local_text()`, `tk_battery()`).
+
+## Added parts and the battery
+
+**Added parts.** A battery gauge on the I2C port is not part of a board, but any board with a free I2C port can get
+one. `catalog/options/` describes such parts, each board file says whether its I2C can be reached and which addresses
+are taken. From both, `tgxs.py options` tells where a part fits - before anything is plugged in.
+
+The analyzer looks for them, by three rules: never at an address the board uses itself (on the 4.3B the port extender
+fills 0x20-0x27 and 0x30-0x3F, and a transfer there could switch its outputs); it only reads the part's identity;
+once. The result is kept on the board as a profile, and an app reads that instead of searching the bus. Plugged
+something in later: `factory options`.
+
+| it says | it means |
+|---|---|
+| found at 0x36 | the identity is right; apps use it from now on |
+| no answer | not there, or - a gauge is supplied by the battery - no battery connected |
+| something else answers | another part sits at that address |
+| not possible | its addresses are taken on this board, or the board has no I2C a user can reach |
+
+First entry: the MAX17048 (Adafruit 5580). **Untested**: its driver has only met a stand-in so far.
+
+**The battery.** The Smoketest shows it in the RTC line, two of every eight seconds, and writes it to the log every
+5 s: `BAT 3.87 V discharging`, with a gauge `BAT 3.87 V 65% -8.3%/h`. On the 2.8B it needs nothing added (GPIO4 behind
+200 / 100 kOhm); a gauge goes first where there is one. The tendency (charging, steady, discharging) is a line through
+the last ten minutes and is said after three at the earliest, only when it is clearly more than the noise. Below
+3.7 V, with a falling line, a rough time left follows; above that a lithium cell's voltage says too little about it. To know: a changed load (screen on
+or off) moves the voltage too and can look like a tendency for some minutes; and with nothing plugged in, the charger
+may hold its output near 4.2 V, which looks like a full battery.
 
 ## Using Target-XS from another project (MCS4-Twin and others)
 
@@ -176,10 +337,14 @@ that each part moves:
 - colour bars with their names, board name, Target-XS version and test status, a marker in each corner
   (red top left, green top right, blue bottom left, white bottom right);
 - a dot that follows the finger, with its coordinates; resistive panels (Freenove) ask for the four corners
-  once, the calibration is kept in NVS (finger on the screen at start: calibrate again);
+  once, the calibration is kept in NVS, also over an update (finger on the screen at start, or `factory recal`:
+  calibrate again);
 - backlight ramp at start (on/off backlights blink three times), the RGB LED cycling, a beep at start and on
   each touch - each only where it is built in, and the beep where the device file has sound on;
-- one line for the motion sensor and one for the RTC, read only, each only where it is built in;
+- one line for the motion sensor and one for the RTC, each only where it is built in. The RTC line is local time;
+  `RTC --:--:-- factory settime` in orange says that the clock must be set, and every eight seconds the line says
+  for two seconds whether the RTC battery holds, as soon as that is known, and for two the battery voltage, where
+  something measures it;
 - the copyright line bottom left.
 
 On the serial console it reports the built-in parts with their state and grade (`features: ...; left out:
@@ -187,71 +352,97 @@ On the serial console it reports the built-in parts with their state and grade (
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R1.bin`, `.sha256`, `.json` with the write address:
-0x0 for the ESP32-S3, 0x1000 for the ESP32). To build yourself you need ESP-IDF 5.5:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R8.bin`, `.sha256`, `.json` with the write address:
+0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
+(Linux, or WSL on Windows; there is no build.cmd yet):
 
 ```
-. $IDF_PATH/export.sh
 ./build.sh ws43b       or   ./build.sh --all
 ```
+
+`build.sh` takes ESP-IDF from `idf.py` on the PATH, else from `IDF_PATH`, else from its own copy in `_local/`.
+Without any of these it installs ESP-IDF 5.5.6 itself, once, into `_local/esp-idf` with its tools in
+`_local/esp-tools`, and says what it does (git, python3 with venv and the internet needed; no sudo, nothing
+outside this folder; a few GB). Its Python environment for the tools comes from `factory.sh`, made if missing.
+Another ESP-IDF version builds too, with a warning: its images are not byte for byte the released ones.
 
 The build writes `apps/smoketest/out/<id>/` (generated files, the three flash parts) and the image to `firmware/`,
 which `factory flash` writes. A board the app does not fit is skipped with the reason; `--all` also writes the
 release list `firmware/release_smoketest_<version>.json` (built boards with SHA-256, skipped ones with the reason). A self-built image is your own version: see NOTICE.md for name
 and version of modified builds. Images are used at your own risk.
 
-## What is tested (P1V1R1)
+## What is tested (P1V1R8)
 
-- P1V1R1 renames the board test app Zappel to Smoketest (`apps/smoketest/`, images `smoketest_<id>_<version>.bin`);
-  nothing else changes. P1V1R0 renamed and rearranged ESP32-DeviceDB P1V2R4; the tests gave the same decisions,
-  and the images differed only in name and version. The measurements below were made with ESP32-DeviceDB (its version named).
+- In the tests: the resolved Smoketest layout equals, on all four boards, the layout the app computed before
+  (scale, line height, bars, the row of each line); a row yields by rank when the bars get less than their
+  share, a board is refused for an aspect outside the design's range or below its grid; the verdicts of the
+  first result (below); the preview draws one picture per board with the app's own screen code.
+- First result, from the stated diagonals at a provisional 400 mm: the Smoketest's capitals were 15.1-15.3'
+  on the 2.8B and both Freenove boards (below the minimum of 16') and 20.1' on the 4.3B. 400 mm and 16' were
+  synthetic values; the viewing distance is now decided at 300 mm (internal standard), where the capitals are
+  20.2-20.4' and 26.8' (4.3B). Decided as approved deviations: the text below the recommendation of 22' on the
+  2.8B and the Freenove boards (scale 3 and scale 2 rejected), the calibration corner marks of 3.5 mm where
+  12 mm are asked for (68 and 69 px rejected). Open: the touch line and the board name are cut off on the 240-
+  and 480-pixel-wide panels.
+- In the tests: rejected proposals are reported by id; an element worse than its frozen value makes the
+  deviation lapse; another governance folder judges by its own values; a folder without its policy is refused.
 
-- measured on all four boards with P1V2R3 (2026-12-25, `factory log`): every board runs its Smoketest image;
-  the start report matches the static decision (fnk0114b/s: display, backlight, touch, sound, LED - no motion
-  sensor, no RTC; ws43b: display, backlight, touch, RTC; ws28b: display, backlight, touch, sound, motion
-  sensor, RTC), each part `ok` or `not readable`, none `no answer`. Both Waveshare RTCs read back
-  "local UTC+01:00": the zone byte works on the boards. Stack while running: 2240 of 8192 bytes used on the
-  Freenove boards, 2432 on the 4.3B, 2456 on the 2.8B. ESP32-DeviceDB P1V2R4 gave the Smoketest app 4096 bytes from these
-  numbers; the analyzer keeps 8192 until its own number on the S3 boards is in.
-- measured (ESP32-DeviceDB P1V2R4): a manifest kept outside this repository (`--manifest`) is checked against the same
-  schema and catalog, decides the same way and generates `devapp.h` under its own app name.
+- In the emulator (QEMU): the first flash over a foreign flash writes the image whole; an update keeps the NVS
+  and the PHY data byte for byte and writes the app; `recal` without RECAL erases nothing, with RECAL exactly the
+  NVS partition; the analyzer and the Smoketest share their data partitions. On the boards: open.
+- `recal` in the emulator: refused on a board nobody has named and on a ws43b (capacitive), done on an fnk0114b.
+  `-q`, normal and `-v` against the emulator: 1, 4 and 35 lines for the same flash. `factory.cmd` itself is not
+  tested here (no Windows); `factory.sh` and `build.sh` at all three levels on Linux.
+- `build.sh` with no ESP-IDF on the machine: it installed ESP-IDF 5.5.6 into `_local/` and built the ws28b image
+  byte for byte as released (Linux, 2026-12-26). The step for a missing cmake/ninja: their download tested, not a
+  build on a machine without them.
 
-- measured (P1V2R3): capability catalog and app manifest: Smoketest fits all four boards; ws43b builds with
-  the RTC and without sound, LED and motion sensor, the Freenove boards without RTC. A test board without
-  touch (tests only) is skipped with "requires touch, board has none", gets no `devapp.h` and no image. The
-  Smoketest sources hold no stand-in functions for missing parts. In QEMU (ESP32) the apps report their stack:
-  Smoketest after the board check 1952 of 8192 bytes used, the analyzer 2080. Not yet measured: the S3 boards and
-  the Smoketest app past the board check (needs a real board).
+Measured means: seen on our boards or in the emulator, on the date named; everything else is marked open.
 
-- measured: all four boards pass `tgxs.py check`; the Smoketest app builds for all four without warnings; the
-  build is reproducible (a clean unpack in another folder gives the same images byte for byte).
-- measured, in QEMU: the ESP32 board analyzer reports "none" without a panel and answers the time; an S3
-  test build reaches the I2C step without the stack overflow of P1V2R1.
-- measured, in QEMU (emulated ESP32, flash as a file): backup byte for byte, list, flash refused without a
-  backup and for the wrong chip, flash with the parts at their addresses, restore refused on a wrong
-  confirmation and byte for byte on the right one; the Smoketest board check stops the app when no panel answers.
-- measured on our boards (2026-12-25):
-  - 4.3B: picture, touch (GT911 "911" at 0x5D), on/off backlight, RTC read. The panel reset is EXIO3 of the
-    CH422G; until P1V1R6 it was held low (black picture).
+- In the tests (every release): all four boards pass `tgxs.py check`; the catalog, the app schema and the
+  board files agree; the Smoketest app fits all four boards, with the RTC built in only on the Waveshare boards
+  and the motion sensor only on the 2.8B; a test board without touch (tests only) is skipped with "requires
+  touch, board has none" and gets no image; a manifest kept outside this repository (`--manifest`) is decided
+  the same way. The Smoketest sources hold no stand-in functions for missing parts. The images build without
+  warnings and reproducibly (a clean unpack in another folder gives the same images byte for byte).
+- In QEMU (emulated ESP32, flash as a file): backup byte for byte, list, flash refused without a backup and for
+  the wrong chip, flash with the parts at their addresses, restore refused on a wrong confirmation and byte for
+  byte on the right one; the ESP32 analyzer reports "none" without a panel; the Smoketest
+  board check stops the app when no panel answers. Stack in QEMU: Smoketest after the board check 1952 bytes
+  used, the analyzer 2080.
+- On our boards (2026-12-25), each through `factory flash` (the analyzer found the board, then its Smoketest
+  image was written), read with `factory log`:
+  - (P1V1R1, before the clock service) the start report matches the static decision, every built-in part `ok` or `not readable`, none `no
+    answer`; both Waveshare RTCs were set and read back;
+  - stack while running: 2240 bytes used on the Freenove boards, 2432 on the 4.3B, 2456 on the 2.8B; the
+    Smoketest app has 4096 bytes from these numbers, the analyzer keeps 8192 until its own number on the S3
+    boards is in;
+  - 4.3B: picture, touch (GT911 "911" at 0x5D), on/off backlight, RTC. The panel reset is EXIO3 of the CH422G;
+    held low, the picture stays black;
+  - 2.8B: touch, sound, motion sensor and RTC answer; MCS4-Twin runs on this board as well;
   - Freenove 2.8″ FNK0114B: board check (panel identity 81 81 B3, programmed by the module maker instead of the
-    ST7789 default 85 85 52), picture, corners, colours with RGB order (the vendor's set-up says BGR), 3-point
-    calibration, touch, RGB LED.
+    ST7789 default 85 85 52), picture, corners, colours with RGB order (the vendor's set-up says BGR),
+    calibration, touch, RGB LED;
   - Freenove 4.0″ FNK0114S: board check (ST7796 ID4 00 77 96), picture the right way round and colours right
-    with BGR and mirrored columns. Touch works across the screen with P1V1R16 (read like the vendor's sketches);
-    the edges ended 4-17 pixels short and values jumped now and then at the very edge. P1V1R17 calibrates on
-    the four corners and reports a point only after two steady readings: the dot reaches every edge, the screen
-    is fairly well controlled with stylus and fingernail; the corner taps need a firm press.
-  - 2.8B: `tested` because MCS4-Twin runs on it.
-  - With P1V2R2 all four boards went through `factory flash` (the analyzer found each board, then its Smoketest
-    app was written) and run. The detail of the 2.8B (picture, touch, sound, motion sensor) is not reported yet.
-- reading the flash: on our Windows ARM64 notebook reads fail at 460800 and 921600 baud ("Corrupt data"), with
+    with BGR and mirrored columns; after the corner calibration the dot reaches every edge and the screen is
+    fairly well controlled with stylus and fingernail; the corner taps need a firm press.
+- Reading the flash: on our Windows ARM64 notebook reads fail at 460800 and 921600 baud ("Corrupt data"), with
   the board's CH340 and with the S3's own USB, on two USB ports, and also with the Linux driver under WSL.
-  Writing at 921600 works. The backup steps down to 230400, which reads cleanly there. On the ATOM (Linux) an
-  earlier backup of the 2.8B ran without trouble; the cause on the notebook is open.
-
-- open: the analyzer's stack on the S3 boards (`factory analyze` prints `analyzer stack: ...`); the Smoketest
-  stack during a new touch calibration on the Freenove boards (finger on the screen at start), measured with
-  the 4096 bytes of ESP32-DeviceDB P1V2R4.
+  Writing at 921600 works. The backup steps down to 230400, which reads cleanly there. On a Linux PC a backup of
+  the 2.8B ran without trouble; the cause on the notebook is open.
+- The clock (P1V1R7), in the tests: all 598 zones, 27478 changes until 2099, by the boards' own code against Python's
+  zoneinfo, each to the second; damaged and impossible lines refused; the RTC registers there and back to 2099;
+  the battery judgement in 12 cases. In QEMU, the real service and the real `factory settime` with a stand-in for
+  the RTC chip over four starts: never set, went on for two hours, lost its time, held local time. The web page
+  against a stand-in board in Chromium. On the boards: open, above all the battery judgement (real cells, the
+  300 s, the expander of the 2.8B) and the clock task's stack there.
+- Added parts and the battery (P1V1R8), in the tests: on every board, no address the board uses is ever asked; the gauge
+  found directly and behind a translator, a stranger at its address told apart; the tendency on 6000 simulated curves;
+  the registers as values. In QEMU, the real code and the real `factory options` with a stand-in gauge over four
+  starts: no search without a profile, found, kept over a restart, battery taken off. **On the boards: open** - the
+  voltage of the 2.8B against a multimeter, the tendency with a real battery and a real load, a real MAX17048.
+- Open: the analyzer's stack on the S3 boards (`factory analyze` prints `analyzer stack: ...`); the Smoketest
+  stack during a new touch calibration on the Freenove boards (finger on the screen at start).
 
 Open questions, to settle on the boards:
 

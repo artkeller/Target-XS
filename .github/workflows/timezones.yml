@@ -1,0 +1,46 @@
+# Target-XS - keeps the time zone database current: a new IANA release becomes a pull request
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+#
+# Every Monday: the newest tzdata from PyPI; if it is another IANA release than the one in catalog/, the files
+# are made anew, every zone is compared with the reference, and a pull request is opened. Nothing is merged and
+# no firmware is built by itself. One setting, once per repository: Settings > Actions > General > "Allow
+# GitHub Actions to create and approve pull requests".
+name: time zones
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: newest tzdata, new files if it is another IANA release
+        run: |
+          python -m pip install --quiet --upgrade tzdata
+          python tools/mktz.py --update
+          v="$(python -c 'import importlib.metadata as m; print(m.version("tzdata"))')"
+          if ! git diff --quiet; then sed -i "s/^tzdata==.*/tzdata==$v/" tools/requirements.txt; fi
+      - name: every zone against the reference
+        run: python tests/test_timezones.py
+      - name: pull request
+        run: |
+          git diff --quiet && { echo "nothing new"; exit 0; }
+          iana="$(python -c 'import tzdata; print(tzdata.IANA_VERSION)')"
+          b="timezones-$iana"
+          git ls-remote --exit-code origin "refs/heads/$b" >/dev/null && { echo "$b is waiting already"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$b"
+          git commit -am "Time zone database IANA $iana"
+          git push origin "$b"
+          gh pr create --head "$b" --title "Time zone database IANA $iana" \
+            --body "Made by tools/mktz.py from tzdata; every zone compared with the reference. Boards take newer rules from the PC with 'factory settime'; the database in the firmware follows with the next release."

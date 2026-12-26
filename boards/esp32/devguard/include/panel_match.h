@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: find an expected identity in a panel's reply, at any bit offset 0..9
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 // Kept apart from guard.c so that tests/test_smoketest_host.py can check it on the build host.
 #pragma once

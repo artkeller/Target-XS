@@ -2,19 +2,385 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
-  "required": ["app", "name", "requires"],
+  "required": [
+    "app",
+    "name",
+    "requires"
+  ],
   "additionalProperties": false,
   "$defs": {
-    "cap": {"enum": ["display", "backlight", "backlight_dim", "touch", "sound", "led", "imu", "rtc", "psram",
-                     "storage", "battery", "di", "do", "can", "rs485"]}
+    "cap": {
+      "enum": [
+        "display",
+        "backlight",
+        "backlight_dim",
+        "touch",
+        "sound",
+        "led",
+        "imu",
+        "rtc",
+        "rtc_battery",
+        "psram",
+        "storage",
+        "battery",
+        "di",
+        "do",
+        "can",
+        "rs485"
+      ]
+    }
   },
   "properties": {
-    "app": {"type": "string", "pattern": "^[a-z0-9_]{2,24}$"},
-    "name": {"type": "string"},
-    "requires": {"description": "without these the app is not built for a board", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/cap"}},
-    "optional": {"description": "built in where the board has them, left out entirely where not", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/cap"}},
-    "note": {"type": "string"}
+    "app": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{2,24}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "requires": {
+      "description": "without these the app is not built for a board",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/cap"
+      }
+    },
+    "optional": {
+      "description": "built in where the board has them, left out entirely where not",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/cap"
+      }
+    },
+    "note": {
+      "type": "string"
+    },
+    "design": {
+      "description": "the app's basic design on an abstract screen: proportions and minimum resolution; the resolver maps it to each board",
+      "type": "object",
+      "required": [
+        "orientation",
+        "grid",
+        "aspect",
+        "scale",
+        "font",
+        "line_gap_px",
+        "margin_px",
+        "top",
+        "flex",
+        "bottom",
+        "on_short",
+        "ergonomics"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "orientation": {
+          "enum": [
+            "natural"
+          ]
+        },
+        "grid": {
+          "type": "object",
+          "required": [
+            "short",
+            "long"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "short": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "long": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "aspect": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        "scale": {
+          "type": "object",
+          "required": [
+            "kind",
+            "min"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "integer"
+              ]
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "font": {
+          "type": "object",
+          "required": [
+            "name",
+            "cell_px",
+            "cap_px"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "cell_px": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "cap_px": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "file": {
+              "type": "string"
+            }
+          }
+        },
+        "line_gap_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "margin_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "top": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,24}$"
+              },
+              "rows": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "const": "auto"
+                  }
+                ]
+              },
+              "when": {
+                "$ref": "#/$defs/cap",
+                "description": "shown only where this capability is built in"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "the lower, the sooner the row yields when the flexible area is short"
+              },
+              "text": {
+                "type": "string"
+              },
+              "wrap": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "chars": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "the longest text the row shows, in characters"
+              },
+              "from_board": {
+                "type": "string",
+                "description": "the row shows this board-file value (e.g. name), with its length"
+              }
+            }
+          }
+        },
+        "bottom": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,24}$"
+              },
+              "rows": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "const": "auto"
+                  }
+                ]
+              },
+              "when": {
+                "$ref": "#/$defs/cap",
+                "description": "shown only where this capability is built in"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "the lower, the sooner the row yields when the flexible area is short"
+              },
+              "text": {
+                "type": "string"
+              },
+              "wrap": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "chars": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "the longest text the row shows, in characters"
+              },
+              "from_board": {
+                "type": "string",
+                "description": "the row shows this board-file value (e.g. name), with its length"
+              }
+            }
+          },
+          "description": "from the bottom edge up"
+        },
+        "flex": {
+          "type": "object",
+          "required": [
+            "name",
+            "min_share",
+            "greedy"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "min_share": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max_share": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "greedy": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "on_short": {
+          "enum": [
+            "drop_rank",
+            "skip"
+          ]
+        },
+        "touch_targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "place"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "region": {
+                "type": "string"
+              },
+              "size_px": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "place": {
+                "enum": [
+                  "center",
+                  "edge",
+                  "corner"
+                ]
+              },
+              "when_board": {
+                "type": "string",
+                "description": "a board-file path that must be true, e.g. touch.calibrate"
+              }
+            }
+          }
+        },
+        "ergonomics": {
+          "type": "object",
+          "required": [
+            "profile",
+            "mode"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "profile": {
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "report",
+                "enforce"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
   }
 }

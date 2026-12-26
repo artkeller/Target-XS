@@ -1,5 +1,5 @@
 # Target-XS - the capability catalog: the words apps and boards share
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Platform-neutral: a capability names what a board offers, never a chip, a pin or a bus. An app's manifest
@@ -16,6 +16,7 @@ capabilities:
   - {name: led,           what: an RGB LED}
   - {name: imu,           what: a motion sensor}
   - {name: rtc,           what: a real-time clock}
+  - {name: rtc_battery,   what: a battery of its own for the real-time clock}
   - {name: psram,         what: external RAM beside the chip's own (PSRAM)}
   - {name: storage,       what: a memory card slot}
   - {name: battery,       what: a battery voltage measurement}

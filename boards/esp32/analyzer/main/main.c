@@ -1,5 +1,5 @@
 // Target-XS - board analyzer: which board of the database is this? Sets its RTC if it has one.
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One image per chip target, holding the guards of every board of that target (devboards.h, written by
@@ -7,15 +7,15 @@
 // and reports on the console, in lines a program can read:
 //   TGXS board <id>: passed | failed: <reason>
 //   TGXS result: <id> | none | ambiguous <id>,<id>
-// Then it waits for "time <seconds since 1970, UTC> [<offset in minutes> | utc]" on the console; if the board
-// found has an RTC, the RTC is set and read back - to local time (UTC + offset) when an offset is given, to
-// UTC with "utc" or without a second word (older PCs). Which one it holds is written into the RTC too
-// (rtc_zone.h), so the app that follows can show it:
-//   TGXS rtc: set <YYYY-MM-DD hh:mm:ss> local UTC+01:00 | set <...> UTC | none on this board | did not answer
-//              | no board | no time received
-//   TGXS stack: <n> of <size> bytes never used   (after the checks and after the RTC; for the stack size)
+// Then the board's clock service runs (boards/esp32/timekeep, the same as in the apps): "clock?" and
+// "settime ..." on the console set the clock and keep the time zone in NVS, where the app that follows finds
+// it. It runs only when exactly one board was found - otherwise it is not known where an RTC would be.
+//   TGXS stack: <n> of <size> bytes never used   (after the checks; for the stack size)
+// It also looks for the parts a user can add (catalog/options), only at addresses the board leaves free, and
+// keeps the result as the board's profile for the apps:
+//   TGXS options: board=<id> <part>=<state>[@<address>] ...   (options.h)
 // The result lines are repeated every 2 s, so a PC that connects late still reads them. Apart from the
-// guard reads and the RTC, nothing is driven: no display, no backlight, no sound.
+// guard reads and the clock, nothing is driven: no display, no backlight, no sound.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,41 +24,36 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-#include "driver/usb_serial_jtag.h"
-#include "driver/usb_serial_jtag_vfs.h"
-#else
-#include "driver/uart.h"
-#include "driver/uart_vfs.h"
-#endif
+#include "nvs_flash.h"
+#include "options.h"
+#include "timekeep.h"
 
 static const char* TAG = "analyzer";
+static const dg_board_t* s_board;       // the one found
 
-static void console_init(void) {
-#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-    usb_serial_jtag_driver_config_t c = {.rx_buffer_size = 256, .tx_buffer_size = 1024};
-    usb_serial_jtag_driver_install(&c);
-    usb_serial_jtag_vfs_use_driver();
-#else
-    uart_driver_install(UART_NUM_0, 512, 0, 0, NULL, 0);
-    uart_vfs_dev_use_driver(UART_NUM_0);
-#endif
+static bool rtc_read(uint8_t reg, uint8_t* buf, int n) { return dg_i2c(s_board, (uint8_t)s_board->rtc_pcf85063, &reg, 1, buf, n); }
+static bool rtc_write(const uint8_t* buf, int n) { return dg_i2c(s_board, (uint8_t)s_board->rtc_pcf85063, buf, n, NULL, 0); }
+
+static bool opt_read(uint8_t addr, uint8_t reg, uint16_t* v) {
+    uint8_t b[2];
+    if (!dg_i2c_probe(s_board, addr) || !dg_i2c(s_board, addr, &reg, 1, b, 2)) return false;
+    *v = (uint16_t)(b[0] << 8 | b[1]);
+    return true;
 }
 
-static int console_getc(int ms) {
-    uint8_t c;
-#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-    int n = usb_serial_jtag_read_bytes(&c, 1, pdMS_TO_TICKS(ms));
-#else
-    int n = uart_read_bytes(UART_NUM_0, &c, 1, pdMS_TO_TICKS(ms));
-#endif
-    return n == 1 ? c : -1;
+static char s_options[200];
+
+static void options(void) {
+    static opt_profile_t p;
+    opt_check(OPT_PARTS, OPT_PARTS_N, &DG_OPTIONS[s_board - DG_BOARDS], opt_read, &p);
+    if (!opt_save(&p)) ESP_LOGW(TAG, "the profile of added parts could not be kept (NVS)");
+    opt_line(&p, s_board->id, s_options, sizeof s_options);
+    printf("%s\n", s_options);
 }
 
 void app_main(void) {
-    console_init();
-    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R1",
-           "TGXS-P1V1R1-20261225", DG_BOARDS_N);
+    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R8",
+           "TGXS-P1V1R8-20261226", DG_BOARDS_N);
     printf("(C) 2026 Thomas Walloschke, secon trust consult\n");
     const dg_board_t* found[DG_BOARDS_N];
     int n_found = 0;
@@ -86,50 +81,24 @@ void app_main(void) {
     }
     printf("%s\n", result);
     // the main task's stack: what was never used (the size in sdkconfig.base is set from this, not estimated)
-    printf("TGXS stack: %u of %d bytes never used\n", (unsigned)uxTaskGetStackHighWaterMark(NULL),
-           CONFIG_ESP_MAIN_TASK_STACK_SIZE);
+    char stack[80];
+    snprintf(stack, sizeof stack, "TGXS stack: %u of %d bytes never used", (unsigned)uxTaskGetStackHighWaterMark(NULL),
+             CONFIG_ESP_MAIN_TASK_STACK_SIZE);
+    printf("%s\n", stack);
 
-    char rtc[96] = "";
-    char cmd[64];
-    int len = 0;
-    TickType_t t0 = xTaskGetTickCount(), t_say = t0;
+    if (n_found == 1) {
+        s_board = found[0];
+        esp_err_t e = nvs_flash_init();
+        if (e != ESP_OK) ESP_LOGW(TAG, "NVS not readable (%s): the time zone is not kept", esp_err_to_name(e));
+        options();
+        tk_command("options?", options);
+        static const tk_rtc_t rtc = {rtc_read, rtc_write};
+        tk_start(s_board->id, "analyzer-P1V1R8", s_board->rtc_pcf85063 ? &rtc : NULL, TK_POWER_UNKNOWN);
+    }
     for (;;) {
-        int c = console_getc(100);
-        if (c >= 0 && !rtc[0]) {
-            if (c == '\n' || c == '\r') {
-                cmd[len] = 0;
-                if (strncmp(cmd, "time ", 5) == 0) {
-                    char* rest = NULL;
-                    time_t utc = (time_t)strtoll(cmd + 5, &rest, 10);
-                    while (rest && *rest == ' ') rest++;
-                    bool as_utc = !rest || !*rest || strncmp(rest, "utc", 3) == 0;
-                    int offset_min = as_utc ? 0 : (int)strtol(rest, NULL, 10);
-                    char now[64] = "";
-                    if (n_found != 1)
-                        snprintf(rtc, sizeof rtc, "TGXS rtc: no board");
-                    else if (!found[0]->rtc_pcf85063)
-                        snprintf(rtc, sizeof rtc, "TGXS rtc: none on this board");
-                    else if (dg_rtc_set(found[0], utc, as_utc, offset_min, now, sizeof now))
-                        snprintf(rtc, sizeof rtc, "TGXS rtc: set %s", now);
-                    else
-                        snprintf(rtc, sizeof rtc, "TGXS rtc: did not answer");
-                    printf("%s\n", rtc);
-                    printf("TGXS stack: %u of %d bytes never used\n", (unsigned)uxTaskGetStackHighWaterMark(NULL),
-                           CONFIG_ESP_MAIN_TASK_STACK_SIZE);
-                }
-                len = 0;
-            } else if (len < (int)sizeof cmd - 1) {
-                cmd[len++] = (char)c;
-            }
-        }
-        TickType_t now = xTaskGetTickCount();
-        if (!rtc[0] && now - t0 > pdMS_TO_TICKS(120000)) snprintf(rtc, sizeof rtc, "TGXS rtc: no time received");
-        if (now - t_say >= pdMS_TO_TICKS(2000)) {
-            t_say = now;
-            for (int i = 0; i < DG_BOARDS_N; i++) printf("%s\n", lines[i]);
-            printf("%s\n", result);
-            if (rtc[0]) printf("%s\n", rtc);
-            ESP_LOGD(TAG, "waiting");
-        }
+        vTaskDelay(pdMS_TO_TICKS(2000));
+        for (int i = 0; i < DG_BOARDS_N; i++) printf("%s\n", lines[i]);
+        printf("%s\n%s\n", result, stack);
+        if (s_options[0]) printf("%s\n", s_options);
     }
 }

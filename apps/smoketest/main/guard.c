@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: is this the board the build is for? Decided before anything is driven.
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The check itself is the devguard component (boards/esp32/devguard), the same the board analyzer runs; the

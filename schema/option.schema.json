@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/artkeller/Target-XS/schema/option.schema.json",
+  "title": "Target-XS option: a part a user adds to a board",
+  "description": "Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "status",
+    "provides",
+    "products",
+    "bus",
+    "identity",
+    "addrs",
+    "powered_by",
+    "connectors",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{2,15}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "untested",
+        "tested"
+      ]
+    },
+    "provides": {
+      "type": "string"
+    },
+    "products": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bus": {
+      "enum": [
+        "i2c"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "description": "a 16-bit register that is only read",
+      "required": [
+        "reg",
+        "mask",
+        "value",
+        "what"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reg": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "mask": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "what": {
+          "type": "string"
+        }
+      }
+    },
+    "addrs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "addr"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "addr": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 119
+          },
+          "via": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "powered_by": {
+      "enum": [
+        "board",
+        "battery"
+      ]
+    },
+    "connectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "family",
+          "what"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "pins": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "what": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "what",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

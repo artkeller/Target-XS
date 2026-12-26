@@ -1,0 +1,44 @@
+# Target-XS - connector families: what the small plugs are called, what fits what
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+#
+# The names on boards and in shops mix makers, series and pitches ("JST 1.25", "PH1.25", "PH2P"). What decides is
+# the pitch: the distance from the middle of one pin to the middle of the next. Board files (connectors:) and
+# options (catalog/options/) use the ids below.
+families:
+  - id: ph20
+    name: JST PH, 2.0 mm
+    pitch_mm: 2.0
+    also_called: [PH2.0, "PH 2P", "JST 2.0", "JST-PH 2-pin"]
+    used_for: single-cell lithium batteries of most shops, Adafruit battery boards, older Waveshare boards
+  - id: mx125
+    name: 1.25 mm (Molex PicoBlade pattern)
+    pitch_mm: 1.25
+    also_called: [MX1.25, "PH1.25", "JST 1.25", PicoBlade, "Molex 51021"]
+    used_for: batteries, speakers and GPIO on small display boards
+    note: JST GH has the same pitch and does not fit
+  - id: sh10
+    name: JST SH, 1.0 mm
+    pitch_mm: 1.0
+    also_called: [SH1.0, "STEMMA QT (4 pins)", "Qwiic (4 pins)"]
+    used_for: I2C (4 pins), RTC cells (2 pins); never a lithium battery
+  - id: hy20
+    name: Grove (HY2.0, 4 pins, 2.0 mm)
+    pitch_mm: 2.0
+    also_called: [HY2.0-4P, Grove, "M5Stack PORT.A"]
+    used_for: I2C with M5Stack and Seeed parts, often with 5 V supply
+    note: the same pitch as JST PH, another shape
+  - id: header254
+    name: pin header, 2.54 mm
+    pitch_mm: 2.54
+    also_called: [Dupont, "0.1 inch"]
+    used_for: jumper wires
+  - id: terminal
+    name: screw or spring terminal
+    used_for: bare wires
+  - id: coin_holder
+    name: coin cell holder
+    used_for: a cell for the clock
+rules:
+  - Polarity is not standardized on any of them. Measure with a multimeter before the first connection; red and black wires prove nothing.
+  - A plug that fits is not a plug that belongs there. Speaker and battery sockets are often the same 1.25 mm type on one board.

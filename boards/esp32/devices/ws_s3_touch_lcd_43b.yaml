@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-4.3B
-# Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Waveshare is a trademark of its owner; not affiliated.
 id: ws43b
@@ -9,8 +9,16 @@ model: ESP32-S3-Touch-LCD-4.3B
 status: tested
 sources:
   - {what: vendor documentation, url: "https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B"}
+  - {what: schematic, url: "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3B/ESP32-S3-Touch-LCD-4.3B-Sch.pdf"}
 chip: {target: esp32s3, flash_mb: 16, psram_mb: 8, psram: octal, usb: native, grade: vendor}
 i2c: {sda: 8, scl: 9, hz: 400000, grade: vendor}
+i2c_port:                          # where a user can connect an I2C part
+  reach: "yes"
+  # The CH422G answers on whole ranges: its commands are I2C addresses. A part inside them would not only be
+  # unreadable - talking to it could switch the expander's outputs. Nothing of ours touches them for an option.
+  taken: [0x14, [0x20, 0x27], [0x30, 0x3F], 0x51, 0x5D]
+  grade: vendor
+  note: "ranges from the vendor's I2C scan of the ESP32-S3-Touch-LCD-4.3, which has the same expander"
 expander:
   chip: ch422g
   outputs: {di0: 0, tp_rst: 1, disp: 2, lcd_rst: 3, sd_cs: 4, di1: 5}
@@ -22,14 +30,14 @@ expander:
     The CH422G sets all EXIO lines to output or all to input. The backlight and the touch reset need
     outputs, so DI0 (EXIO0) and DI1 (EXIO5) are driven high and cannot be read while this firmware runs.
     Keep the DI terminals unconnected for the smoke test (open question). EXIO3 is the panel reset
-    (LCD_RST, vendor wiki); P1V1R5 missed it and held the panel in reset (measured: black screen with
-    backlight on). EXIO6 and EXIO7 are not named by the vendor and are driven low.
+    (LCD_RST, vendor wiki); held low, the panel stays in reset (measured: black screen with backlight on). EXIO6 and EXIO7 are not named by the vendor and are driven low.
 display:
   driver: rgb_only                 # no set-up registers documented; the panel runs on RGB timing alone
   bus: rgb
   width: 800
   height: 480
   natural: landscape
+  size: {diag_in: 4.3, grade: vendor, source: "vendor's product name: 4.3 inch"}
   color_order: rgb
   invert: false
   rst: {expander: lcd_rst}
@@ -46,11 +54,12 @@ display:
   grade: measured
   note: >-
     Pins from the vendor documentation; the timing values are those of the vendor demos for the 4.3.
-    Measured on our 4.3B (2026-12-25, Zappel P1V1R6): picture with this timing once the panel reset
+    Measured on our 4.3B (2026-12-25): picture with this timing once the panel reset
     (EXIO3) is released.
 backlight: {kind: expander_bit, bit: disp, active_high: true, dimmable: false, grade: vendor}
 touch:
   controller: gt911
+  sense: {kind: capacitive, points: 5, grade: vendor, note: "GT911 datasheet: up to five points"}
   bus: i2c
   addrs: [0x5D, 0x14]
   int: 4
@@ -63,7 +72,24 @@ sound: {kind: none}
 led: {kind: none}
 sensors:
   - {kind: pcf85063, addr: 0x51, grade: vendor}
-battery: {kind: none, note: "battery connector and charger, no voltage measurement documented"}
+rtc_battery:
+  kind: holder
+  cell: CR927 (vendor)
+  grade: vendor
+  note: >-
+    Not wired to any pin that could measure it. The schematic charges the holder from 3.3 V through a diode and
+    1 kOhm, although a CR927 is not rechargeable: ask the vendor before fitting one; a rechargeable 3 V cell of
+    9.5 mm (MS920SE, ML920) fits the circuit better but is 0.6 mm thinner. Without a cell the 4.7 uF beside it
+    carry the clock for about half a minute (calculated).
+battery: {kind: none, grade: vendor, note: "charged and boosted by a CS8501; neither its voltage nor the charger's signals reach the ESP32 (schematic)"}
+battery_switch: >-
+  Connects and disconnects the lithium battery only, not USB or the 7-36 V terminal. OFF without a battery, and OFF
+  while the board is on a computer's USB port (vendor: the screen alone draws about 550 mA). LEDs without a battery:
+  the vendor says CHG blinks and DONE is lit; on our board PWR and DONE are lit and CHG is off (2026-12-26).
+connectors:
+  - {name: battery, family: mx125, pins: ["-", "+"], grade: vendor, note: "- and + are printed on the board, left to right as the print is read; the 4.3 without B has 2.0 mm"}
+  - {name: "terminal block", family: terminal, pins: [VIN, GND, VOUT, GND, SDA, SCL, "CAN L", "CAN H", "RS485 B", "RS485 A", DO0, DO1, "DI COM", GND, DI0, DI1], grade: vendor, note: "I2C on it: VOUT (3.3 V as delivered), GND, SDA, SCL"}
+  - {name: RTC cell, family: coin_holder, grade: vendor}
 storage: {kind: tf, cs: {expander: sd_cs}, grade: vendor}
 io:
   - {kind: di, name: DI0, pin: {expander: di0}, isolated: true, grade: vendor, note: "driven high while the CH422G is in output mode (see expander): not readable by this firmware"}

@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: shows that a board is what its device file says, and that each part moves
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board in the database; what it drives comes from the generated devcfg.h, and what
@@ -7,11 +7,15 @@
 // (static). Display, backlight and touch are required; sound, LED, motion sensor and RTC are built in only
 // where the board has them - there is no code and no screen line for a part the board lacks.
 // At start each built-in part is tried once (dynamic) and reported: ok, no answer, or not readable.
+// The layout is not decided here: tools/resolve.py maps the app's basic design (requires.yaml, design:)
+// to the board and writes it into devapp.h; screen.c draws from it.
 //   - board check first (guard.c); if it fails, nothing is driven and the reason goes to the serial log;
 //   - colour bars with names, board name, version and test status, a marker in each corner;
 //   - a dot that follows the finger, with its coordinates (resistive panels: the four corners once, kept in NVS);
 //   - backlight ramp at start, the RGB LED cycling, a beep at start and on each touch (where sound is on);
-//   - one line each for the motion sensor and the RTC, read only, where they are built in.
+//   - one line each for the motion sensor and the RTC, where they are built in; the RTC line is local time.
+//     The app says itself when its clock must be set, and whether the RTC battery holds (rtc_battery.h).
+// The clock service (boards/esp32/timekeep) runs beside all this: a PC sets the time and the zone over USB.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,92 +23,19 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "hal.h"
+#include "screen.h"
+#include "timekeep.h"
+#include "options.h"
+#include "battery.h"
+#include "devoptions.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 
 static const char* TAG = "smoketest";
-static const char* COPYRIGHT = "(C) 2026 Thomas Walloschke, secon trust consult";
-
-#define W DEV_DISP_W
-#define H DEV_DISP_H
-static int S;                // text scale
-static int LH;               // line height
-static int BAR_Y0, BAR_Y1;   // the colour bar area, where the dot moves
-
-static const uint16_t BAR_C[8] = {RGB565(255, 255, 255), RGB565(255, 255, 0), RGB565(0, 255, 255), RGB565(0, 255, 0),
-                                  RGB565(255, 0, 255), RGB565(255, 0, 0), RGB565(0, 0, 255), RGB565(0, 0, 0)};
-static const char* BAR_N[8] = {"W", "Y", "C", "G", "M", "R", "B", "K"};
-#define C_BG RGB565(24, 28, 36)
-#define C_FG RGB565(230, 230, 230)
-#define C_DIM RGB565(140, 150, 160)
-#define C_OK RGB565(80, 220, 120)
-#define C_DOT RGB565(255, 128, 0)
-
-static int bar_x(int i) { return i * W / 8; }
-
-// Repaint the bar area inside a rectangle (to take the dot away again), labels included.
-static void bars_repaint(int x, int y, int w, int h) {
-    if (y < BAR_Y0) { h -= BAR_Y0 - y; y = BAR_Y0; }
-    if (y + h > BAR_Y1) h = BAR_Y1 - y;
-    if (h <= 0) return;
-    bool label = false;
-    for (int i = 0; i < 8; i++) {
-        int a = bar_x(i), b = bar_x(i + 1);
-        int l = x > a ? x : a, r = x + w < b ? x + w : b;
-        if (r > l) disp_fill(l, y, r - l, h, BAR_C[i]);
-    }
-    if (y < BAR_Y0 + 4 + LH) label = true;
-    if (label)
-        for (int i = 0; i < 8; i++) {
-            uint16_t fg = i < 4 ? RGB565(0, 0, 0) : RGB565(255, 255, 255);
-            disp_text(bar_x(i) + (bar_x(i + 1) - bar_x(i) - 8 * S) / 2, BAR_Y0 + 4, BAR_N[i], fg, BAR_C[i], S);
-        }
-}
-
-static void line(int row_from_bottom, const char* s, uint16_t fg) {
-    int y = H - (row_from_bottom + 1) * LH - 2;
-    char buf[128];
-    int cols = W / (8 * S);
-    snprintf(buf, sizeof buf, "%-*.*s", cols, cols, s);
-    disp_text(0, y, buf, fg, C_BG, S);
-}
-
-static int copyright_lines(void) { return (int)strlen(COPYRIGHT) * 8 * S <= W ? 1 : 2; }
-
-static void corners(void) {
-    int L = 14 * S, t = 2 * S;
-    disp_fill(0, 0, L, t, RGB565(255, 0, 0));           disp_fill(0, 0, t, L, RGB565(255, 0, 0));
-    disp_fill(W - L, 0, L, t, RGB565(0, 255, 0));       disp_fill(W - t, 0, t, L, RGB565(0, 255, 0));
-    disp_fill(0, H - t, L, t, RGB565(0, 128, 255));     disp_fill(0, H - L, t, L, RGB565(0, 128, 255));
-    disp_fill(W - L, H - t, L, t, RGB565(255, 255, 255)); disp_fill(W - t, H - L, t, L, RGB565(255, 255, 255));
-}
-
-static void draw_static(const guard_result_t* g) {
-    disp_fill(0, 0, W, H, C_BG);
-    char b[96];
-    int cols = W / (8 * S);
-    snprintf(b, sizeof b, "%.*s", cols - 2, DEV_NAME);
-    disp_text(8 * S, 2, b, C_FG, C_BG, S);
-    snprintf(b, sizeof b, "Target-XS %s  %s", TGXS_VERSION, DEV_STATUS);
-    disp_text(8 * S, 2 + LH, b, C_DIM, C_BG, S);
-    snprintf(b, sizeof b, "%.*s", cols - 2, g->reason);
-    disp_text(8 * S, 2 + 2 * LH, b, C_OK, C_BG, S);
-    bars_repaint(0, BAR_Y0, W, BAR_Y1 - BAR_Y0);
-    int cl = copyright_lines();
-    if (cl == 1) line(0, COPYRIGHT, C_DIM);
-    else { line(1, "(C) 2026 Thomas Walloschke,", C_DIM); line(0, "secon trust consult", C_DIM); }
-    corners();
-}
+static const char* COPYRIGHT = APP_COPYRIGHT;
 
 // ---- resistive touch: three crosses, values kept in NVS --------------------------------------------
 #if DEV_TOUCH_CALIBRATE
-// a mark in a corner: an L of two bars, 20 pixels long and 4 wide, pointing into the corner
-static void corner_mark(int x, int y, uint16_t c) {
-    int L = 20, t = 4;
-    int x0 = x == 0 ? 0 : W - L, y0 = y == 0 ? 0 : H - L;
-    disp_fill(x0, y == 0 ? 0 : H - t, L, t, c);
-    disp_fill(x == 0 ? 0 : W - t, y0, t, L, c);
-}
 
 // A tap: wait for a press, gather readings while it is held (up to 0.8 s), wait for the release. Only
 // filtered readings count (see touch_raw); fewer than 5 and the tap is asked for again.
@@ -130,11 +61,11 @@ static void calibrate(void) {
     nvs_handle_t h;
     // the calibration is stored with the display mapping it was made under; a changed mapping (another
     // mirroring or size in a new release) makes it invalid, and the crosses come again
-    // tag: display size and mirroring, plus the calibration's own format (5 since P1V1R17: four corners)
+    // tag: display size and mirroring, plus the calibration's own format (format 5: four corners)
     const int32_t tag = (5 << 28) | (DEV_DISP_W << 16) | (DEV_DISP_H << 4) | (DEV_DISP_MIRROR_X << 1) | DEV_DISP_MIRROR_Y;
     int32_t cal[7] = {0};
     size_t len = sizeof cal;
-    // NVS namespace "devdb" kept from ESP32-DeviceDB, the predecessor: boards keep their calibration
+    // NVS namespace "devdb": an early name, kept so that calibrated boards keep their calibration
     bool have = nvs_open("devdb", NVS_READONLY, &h) == ESP_OK && nvs_get_blob(h, "tcal", cal, &len) == ESP_OK &&
                 len == sizeof cal && cal[5] == 1 && cal[6] == tag;
     if (have) nvs_close(h);
@@ -155,7 +86,7 @@ static void calibrate(void) {
     }
     // The four corners, tapped as close to the corner as the stylus goes, as the vendor's calibration sketch
     // does it. The raw values there become the first and last pixel, so the whole screen can be reached.
-    // (P1V1R15/16 used three crosses a tenth inward: edges then ended 5-15 pixels short.)
+    // (Three crosses a tenth inward were tried first: edges then ended 5-15 pixels short.)
     const int cx[4] = {0, W - 1, W - 1, 0}, cy[4] = {0, 0, H - 1, H - 1};
     const char* name[4] = {"top left", "top right", "bottom right", "bottom left"};
     int r[4][2];
@@ -164,19 +95,19 @@ static void calibrate(void) {
     disp_text(8, H / 2 - 8 * S, "tap the corner", C_FG, C_BG, S);
     disp_text(8, H / 2 + 12 * S, "(stylus, right into it)", C_DIM, C_BG, S);
     for (int i = 0; i < 4; i++) {
-        corner_mark(cx[i], cy[i], C_DOT);
+        screen_corner_mark(cx[i], cy[i], C_DOT);
         disp_text(8, H / 2 + 60 * S, "                    ", C_FG, C_BG, S);
         disp_text(8, H / 2 + 60 * S, name[i], C_FG, C_BG, S);
         while (!wait_tap(&r[i][0], &r[i][1])) {
             disp_text(8, H / 2 + 36 * S, "again, a bit firmer ", C_FG, C_BG, S);
         }
         disp_text(8, H / 2 + 36 * S, "                    ", C_FG, C_BG, S);
-        corner_mark(cx[i], cy[i], C_OK);         // green: taken
+        screen_corner_mark(cx[i], cy[i], C_OK);         // green: taken
 #if APP_FEAT_SOUND
         if (DEV_SOUND_DEFAULT_ON) snd_beep(20);
 #endif
         vTaskDelay(pdMS_TO_TICKS(250));
-        corner_mark(cx[i], cy[i], C_BG);
+        screen_corner_mark(cx[i], cy[i], C_BG);
         ESP_LOGI(TAG, "touch calibration: %s raw %d %d", name[i], r[i][0], r[i][1]);
     }
     // the raw axis that changes most from top left to top right is the screen's x axis
@@ -200,6 +131,33 @@ static void calibrate(void) {
              (long)cal[3], (long)cal[4]);
 }
 #endif
+
+// ---- parts a user added: the profile the analyzer made, or "options?" on the console makes anew --------
+static void options_use(const opt_profile_t* p) {
+#if DEV_I2C
+    const opt_entry_t* g = opt_find(p, "max17048");
+    bat_gauge(g ? g->addr : 0, hal_i2c_word);
+#else
+    (void)p;
+#endif
+}
+
+static bool opt_read(uint8_t addr, uint8_t reg, uint16_t* v) {
+#if DEV_I2C
+    return hal_i2c_word(addr, reg, v);
+#else
+    return false;               // never asked: no address to try on such a board
+#endif
+}
+static void options_check(void) {
+    static opt_profile_t p;
+    char l[200];
+    opt_check(OPT_PARTS, OPT_PARTS_N, &DEV_OPTIONS, opt_read, &p);
+    if (!opt_save(&p)) ESP_LOGW(TAG, "the profile of added parts could not be kept (NVS)");
+    options_use(&p);
+    opt_line(&p, DEV_ID, l, sizeof l);
+    printf("%s\n", l);
+}
 
 // ---- the dynamic side: what each built-in part does now --------------------------------------------
 typedef struct {
@@ -233,6 +191,8 @@ static void stack_log(const char* when) {
 void app_main(void) {
     ESP_LOGI(TAG, "Target-XS Smoketest %s, magic %s, board %s (%s)", TGXS_VERSION, TGXS_MAGIC, DEV_ID, DEV_STATUS);
     ESP_LOGI(TAG, "%s", COPYRIGHT);
+    ESP_LOGI(TAG, "layout: scale %d, verdict %s, %d approved deviations, %d open, judged by %s", APP_SCALE,
+             APP_ERGO_VERDICT, APP_ERGO_APPROVED, APP_ERGO_OPEN, APP_ERGO_GOVERNANCE);
     static const struct { const char* name; const char* grade; } feats[] = APP_FEATS;
     for (int i = 0; i < APP_FEATS_N; i++) s_feat[i] = (feat_t){feats[i].name, feats[i].grade, "not tried"};
     guard_result_t g = guard_run();
@@ -248,16 +208,41 @@ void app_main(void) {
     esp_err_t e = nvs_flash_init();
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         // the NVS partition holds data this layout cannot read (from the app that was there before)
-        ESP_LOGW(TAG, "NVS not readable (%s): touch calibration is not kept", esp_err_to_name(e));
+        ESP_LOGW(TAG, "NVS not readable (%s): touch calibration is not kept - 'factory recal' empties it", esp_err_to_name(e));
     }
 #if DEV_I2C
     hal_i2c_init();
+#endif
+#if DEV_EXP_TCA9554
+    tk_power_t power = hal_exp_cold() ? TK_POWER_LOST : TK_POWER_KEPT;
+#else
+    tk_power_t power = TK_POWER_UNKNOWN;        // no part on this board that tells
 #endif
     bool exp = hal_exp_init();
 #if DEV_EXP_TCA9554 || DEV_EXP_CH422G
     ESP_LOGI(TAG, "expander %s", exp ? "set up" : "DID NOT ANSWER - backlight and resets on it will not work");
 #else
     (void)exp;
+#endif
+    {
+        static opt_profile_t p;
+        char l[200];
+        if (opt_load(&p)) {
+            options_use(&p);
+            opt_line(&p, DEV_ID, l, sizeof l);
+            ESP_LOGI(TAG, "added parts, from the profile: %s", l + 14);
+        } else ESP_LOGI(TAG, "added parts: no profile yet - 'factory options' makes one");
+    }
+    tk_command("options?", options_check);
+#if APP_FEAT_BATTERY
+    feat_set("battery", bat_adc(DEV_BAT_ADC_GPIO, DEV_BAT_FACTOR_X1000) ? "ok" : "no answer");
+#endif
+    // before the touch calibration, which waits for a finger: the clock can be set meanwhile
+#if APP_FEAT_RTC
+    static const tk_rtc_t rtc = {rtc_regs_read, rtc_regs_write};
+    tk_start(DEV_ID, TGXS_VERSION, &rtc, power);
+#else
+    tk_start(DEV_ID, TGXS_VERSION, NULL, power);
 #endif
     bl_init();
     bl_set(0);
@@ -278,20 +263,7 @@ void app_main(void) {
     led_init();
     feat_set("led", "not readable");
 #endif
-    // one layout for every board, scaled by the shorter side: text twice as large from 480 pixels on.
-    // Lines above the copyright: the outputs, touch, then one line per built-in sensor.
-    S = (W < H ? W : H) >= 480 ? 2 : 1;
-    LH = 16 * S + 2;
-    const int ROW_OUT = copyright_lines(), ROW_TOUCH = ROW_OUT + 1;
-#if APP_FEAT_IMU
-    const int ROW_IMU = ROW_TOUCH + 1;
-#endif
-#if APP_FEAT_RTC
-    const int ROW_RTC = ROW_TOUCH + 1 + APP_FEAT_IMU;
-#endif
-    const int rows = 2 + APP_FEAT_IMU + APP_FEAT_RTC;
-    BAR_Y0 = 3 * LH + 6;
-    BAR_Y1 = H - (rows + copyright_lines()) * LH - 6;
+    // the layout is the resolver's (devapp.h, from the app's design and this board): scale, rows, bars
     if (!disp_init()) {
         feat_set("display", "no answer");
         feat_log();
@@ -316,16 +288,15 @@ void app_main(void) {
 #endif
 #if APP_FEAT_RTC
     {
-        char t[64];
-        bool not_set = false;
-        bool rtc = rtc_read(t, sizeof t, false, &not_set);
-        feat_set("rtc", !rtc ? "no answer" : not_set ? "ok, not set" : "ok");
-        if (rtc) ESP_LOGI(TAG, "RTC %s%s", t, not_set ? " (not set: the clock stopped since it was set)" : "");
+        char t[48];
+        bool answered, good = tk_rtc_text(t, sizeof t, &answered);
+        feat_set("rtc", !answered ? "no answer" : good ? "ok" : "ok, not set");
+        if (answered) ESP_LOGI(TAG, "RTC %s", t);
     }
 #endif
     feat_log();
     stack_log("after the board check and the start of every part");
-    draw_static(&g);
+    screen_draw_static(g.reason);
 
     // backlight ramp, then the start beep
     if (bl_dimmable())
@@ -347,8 +318,8 @@ void app_main(void) {
     n += snprintf(b + n, sizeof b - n, "  sound %s", beep ? "on" : "off");
 #endif
     (void)n;
-    line(ROW_OUT, b, C_FG);
-    line(ROW_TOUCH, touch ? "touch: put a finger on the bars" : "touch: no answer", C_FG);
+    screen_line(APP_ROW_OUT, b, C_FG);
+    screen_line(APP_ROW_TOUCH, touch ? "touch: put a finger on the bars" : "touch: no answer", C_FG);
     stack_log("after the start");
 
     int dx = -1, dy = 0, dsz = 12 * S;
@@ -368,13 +339,13 @@ void app_main(void) {
             if (cx < 0) cx = 0;
             if (cx + dsz > W) cx = W - dsz;
             if (cx != dx || cy != dy) {
-                if (dx >= 0) bars_repaint(dx, dy, dsz, dsz);
+                if (dx >= 0) screen_bars_repaint(dx, dy, dsz, dsz);
                 disp_fill(cx, cy, dsz, dsz, C_DOT);
                 dx = cx;
                 dy = cy;
             }
             snprintf(b, sizeof b, "touch x %d y %d", x, y);
-            line(ROW_TOUCH, b, C_FG);
+            screen_line(APP_ROW_TOUCH, b, C_FG);
             if (!was_down) {
                 ESP_LOGI(TAG, "touch down x %d y %d", x, y);
 #if APP_FEAT_SOUND
@@ -410,27 +381,48 @@ void app_main(void) {
             t_sens = now;
             bool say = now - t_log >= pdMS_TO_TICKS(5000);
             if (say) t_log = now;
+            {
+                char t[48];
+                bat_tick();
+                if (say && bat_text(t, sizeof t)) ESP_LOGI(TAG, "%s", t);
+            }
 #if APP_FEAT_IMU
             {
                 float ax, ay, az;
                 if (imu && imu_read(&ax, &ay, &az)) snprintf(b, sizeof b, "IMU %+.2f %+.2f %+.2f g", ax, ay, az);
                 else snprintf(b, sizeof b, "IMU: no answer");
-                line(ROW_IMU, b, C_FG);
+                screen_line(APP_ROW_IMU, b, C_FG);
                 if (say) ESP_LOGI(TAG, "%s", b);
             }
 #endif
 #if APP_FEAT_RTC
             {
-                char t[64];
-                bool not_set = false, got = rtc_read(t, sizeof t, true, &not_set);
-                // on the screen the short zone (it fits 30 columns); a stopped clock shows in orange
-                if (got) snprintf(b, sizeof b, "RTC %s", t);
+                // read from the RTC each time; orange when the time cannot be relied on
+                char t[48];
+                bool answered, good = tk_rtc_text(t, sizeof t, &answered);
+                if (answered) snprintf(b, sizeof b, "RTC %s", t);
                 else snprintf(b, sizeof b, "RTC: no answer");
-                line(ROW_RTC, b, got && !not_set ? C_FG : C_DOT);
-                if (say && rtc_read(t, sizeof t, false, &not_set))
-                    ESP_LOGI(TAG, "RTC %s%s", t, not_set ? " (not set)" : "");
-                else if (say)
-                    ESP_LOGI(TAG, "RTC: no answer");
+                // the same line, in turns of eight seconds: the time; two seconds whether the RTC battery holds, as
+                // soon as that is known; two seconds the lithium battery, where a source for it answers
+                char bat[48];
+                bool has_bat = bat_text(bat, sizeof bat);
+                int turn = now / configTICK_RATE_HZ % 8;
+                if (has_bat && turn >= 6)
+                    screen_line(APP_ROW_RTC, bat, C_FG);
+                else if (answered && tk_battery() != CELL_UNKNOWN && turn >= 4 && turn < 6)
+                    screen_line(APP_ROW_RTC, tk_battery_text(), tk_battery() == CELL_OK ? C_OK : C_DOT);
+                else
+                    screen_line(APP_ROW_RTC, b, good ? C_FG : C_DOT);
+                feat_set("rtc", !answered ? "no answer" : good ? "ok" : "ok, not set");
+                if (say && good) ESP_LOGI(TAG, "%s; %s", b, tk_battery_text());
+                else if (say) ESP_LOGW(TAG, "%s; %s%s", b, tk_battery_text(), answered ? " - the clock must be set: factory settime" : "");
+            }
+#else
+            if (say) {
+                // no RTC, no line on the screen: the time a PC sent runs in the chip until the next restart
+                char t[48];
+                tk_local_text(t, sizeof t);
+                ESP_LOGI(TAG, "clock %s (no RTC on this board)", t);
             }
 #endif
             (void)say;

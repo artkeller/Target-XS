@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: I2C, expander, backlight, sound, LED and the read-only sensors
-// Version: P1V1R1 | Magic: TGXS-P1V1R1-20261225 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <string.h>
@@ -11,6 +11,7 @@
 #include "hal.h"
 #if DEV_I2C
 #include "driver/i2c_master.h"
+#include "freertos/semphr.h"
 #endif
 #if APP_FEAT_SOUND && DEV_SOUND_DAC
 #include "driver/dac_cosine.h"
@@ -21,9 +22,11 @@
 #if DEV_I2C
 static i2c_master_bus_handle_t s_bus;
 static bool s_i2c;
+static SemaphoreHandle_t s_devs;         // the list below: the app and the clock service both use the bus
 
 bool hal_i2c_init(void) {
     if (s_i2c) return true;
+    s_devs = xSemaphoreCreateMutex();
     i2c_master_bus_config_t bc = {.i2c_port = I2C_NUM_0, .sda_io_num = DEV_I2C_SDA, .scl_io_num = DEV_I2C_SCL,
                                   .clk_source = I2C_CLK_SRC_DEFAULT, .glitch_ignore_cnt = 7,
                                   .flags.enable_internal_pullup = false};
@@ -33,17 +36,23 @@ bool hal_i2c_init(void) {
 
 bool hal_i2c_probe(uint8_t addr) { return s_i2c && i2c_master_probe(s_bus, addr, 50) == ESP_OK; }
 
-static i2c_master_dev_handle_t dev_for(uint8_t addr) {
-    static uint8_t addrs[8];
-    static i2c_master_dev_handle_t devs[8];
+static i2c_master_dev_handle_t dev_listed(uint8_t addr) {
+    static uint8_t addrs[12];
+    static i2c_master_dev_handle_t devs[12];
     static int n;
     for (int i = 0; i < n; i++)
         if (addrs[i] == addr) return devs[i];
-    if (n == 8) return NULL;
+    if (n == 12) return NULL;
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = addr, .scl_speed_hz = DEV_I2C_HZ};
     if (i2c_master_bus_add_device(s_bus, &dc, &devs[n]) != ESP_OK) return NULL;
     addrs[n] = addr;
     return devs[n++];
+}
+static i2c_master_dev_handle_t dev_for(uint8_t addr) {
+    xSemaphoreTake(s_devs, portMAX_DELAY);
+    i2c_master_dev_handle_t d = dev_listed(addr);
+    xSemaphoreGive(s_devs);
+    return d;
 }
 
 bool hal_i2c_read(uint8_t addr, uint8_t reg, uint8_t* buf, int n) {
@@ -54,6 +63,12 @@ bool hal_i2c_read(uint8_t addr, uint8_t reg, uint8_t* buf, int n) {
 bool hal_i2c_write(uint8_t addr, const uint8_t* buf, int n) {
     i2c_master_dev_handle_t d = s_i2c ? dev_for(addr) : NULL;
     return d && i2c_master_transmit(d, buf, n, 100) == ESP_OK;
+}
+bool hal_i2c_word(uint8_t addr, uint8_t reg, uint16_t* v) {
+    uint8_t b[2];
+    if (!hal_i2c_probe(addr) || !hal_i2c_read(addr, reg, b, 2)) return false;
+    *v = (uint16_t)(b[0] << 8 | b[1]);
+    return true;
 }
 bool hal_i2c_read16(uint8_t addr, uint16_t reg, uint8_t* buf, int n) {
     i2c_master_dev_handle_t d = s_i2c ? dev_for(addr) : NULL;
@@ -84,6 +99,10 @@ static uint8_t s_exio;
 
 #if DEV_EXP_TCA9554
 // TCA9554: register 1 output levels, register 3 direction (1 = input). Levels first, then directions.
+bool hal_exp_cold(void) {
+    uint8_t c = 0;
+    return hal_i2c_read(DEV_EXP_ADDR, 3, &c, 1) && c == 0xFF;       // all pins inputs: nobody has set it up
+}
 bool hal_exp_init(void) {
     s_exio = DEV_EXP_IDLE;
     uint8_t a[2] = {1, s_exio}, b[2] = {3, (uint8_t)~DEV_EXP_OUT_MASK};
@@ -218,18 +237,6 @@ bool imu_read(float* x, float* y, float* z) {
 #endif
 
 #if APP_FEAT_RTC
-#include "rtc_zone.h"
-static int bcd(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
-bool rtc_read(char* out, int n, bool shortform, bool* not_set) {
-    uint8_t b[8];
-    // the zone byte (which time the clock holds, written by the analyzer), then seconds .. years; read only
-    if (!hal_i2c_read(DEV_PCF85063_ADDR, RTC_ZONE_REG, b, 8)) return false;
-    char z[24];
-    if (shortform) rtc_zone_short(b[0], z, sizeof z);
-    else rtc_zone_text(b[0], z, sizeof z);
-    snprintf(out, n, "20%02d-%02d-%02d %02d:%02d:%02d %s", bcd(b[7]), bcd(b[6] & 0x1F), bcd(b[4] & 0x3F),
-             bcd(b[3] & 0x3F), bcd(b[2] & 0x7F), bcd(b[1] & 0x7F), z);
-    if (not_set) *not_set = (b[1] & 0x80) != 0;                       // OS bit: the clock stopped since it was set
-    return true;
-}
+bool rtc_regs_read(uint8_t reg, uint8_t* buf, int n) { return hal_i2c_read(DEV_PCF85063_ADDR, reg, buf, n); }
+bool rtc_regs_write(const uint8_t* buf, int n) { return hal_i2c_write(DEV_PCF85063_ADDR, buf, n); }
 #endif
