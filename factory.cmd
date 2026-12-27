@@ -1,6 +1,6 @@
 @echo off
 rem Target-XS - factory backup / restore / Smoketest flashing (Windows)
-rem Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+rem Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 rem (C) 2026 Thomas Walloschke, secon trust consult
 rem   factory.cmd ports                      the serial ports; the board is marked
 rem   factory.cmd backup                     the one board found, or: factory.cmd backup --port COM5

@@ -1,0 +1,12 @@
+{
+  "app": "smoketest",
+  "version": "P1V1R9",
+  "target_xs": "P1V1R9",
+  "magic": "TGXS-P1V1R9-20261226",
+  "boards": [
+    {"board": "fnk0114b", "built": true, "file": "smoketest_fnk0114b_P1V1R9.bin", "sha256": "1e6d529beab68162cf4f40dd3efd6aa96a2f7da6da2ba6393926a575494103c5", "layout": {"verdict": "warn", "approved": ["smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": ["line-header", "line-touch"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114s", "built": true, "file": "smoketest_fnk0114s_P1V1R9.bin", "sha256": "ba2fa0121fdc70e08e6de91688de854104f106108a81dbd6cd080846fa01b8a9", "layout": {"verdict": "ok", "approved": ["smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws28b", "built": true, "file": "smoketest_ws28b_P1V1R9.bin", "sha256": "b7d213e7dd80aba31fefce922c01db6efa56cad23de63c71b9327963a9af2de0", "layout": {"verdict": "warn", "approved": ["smoketest-ws28b-text"], "open": ["line-header", "line-touch"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws43b", "built": true, "file": "smoketest_ws43b_P1V1R9.bin", "sha256": "4dde0f174913dd11ff8f57d4e71cf91a1ee583d6d9773e2910f823b3d7aa99ef", "layout": {"verdict": "ok", "approved": [], "open": [], "governance": "TGXS-STD-ERG (example)"}}
+  ]
+}

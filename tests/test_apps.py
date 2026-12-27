@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+import copy
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import resolve  # noqa: E402
+import tgxs  # noqa: E402
+
+FAILS = []
+APP = os.path.join(HERE, "lvgl_app")
+
+
+def ok(cond, what):
+    print("%s  %s" % ("ok  " if cond else "FAIL", what))
+    if not cond:
+        FAILS.append(what)
+
+
+def stops(fn, word):
+    try:
+        fn()
+    except SystemExit as e:
+        return word in str(e)
+    return False
+
+
+def regions():
+    raws = tgxs.raw_all()
+    m = tgxs.load_app(APP)
+
+    def on(dev, change=lambda g: None, built=None):
+        x = copy.deepcopy(m)
+        change(x["design"])
+        d = tgxs.resolve(dev, raws)
+        return resolve.resolve(x, d, built or set(tgxs.match(x, d)["features"]))
+    fs = {f["name"]: f for f in resolve.fonts()}
+    for dev in sorted(raws):
+        r = on(dev)
+        lay, side = r["layout"], r["layout"]["side"]
+        bad = []
+        for o, g in zip(lay["regions"], m["design"][side]):
+            t = g.get("text")
+            if t and t.get("lines", 1) == 1 and (resolve.text_width(o["font"], t["longest"]) > o["w"] or o["font"]["line_h"] > o["h"]):
+                bad.append(o["name"])
+        one = {o["name"]: o["font"]["name"] for o in lay["regions"] if o["font"]}
+        ok(r["fits"] and not bad and one["title"] == one["note"], "%s: %s layout, every longest text fits its region, one font per group (%s)" % (
+            dev, side, ", ".join("%s %s" % x for x in one.items())))
+    ok(on("ws43b")["layout"]["side"] == "landscape" and on("ws28b")["layout"]["side"] == "portrait", "wide panels take the landscape layout, upright ones the portrait layout")
+    v = next(o for o in on("ws43b")["layout"]["regions"] if o["name"] == "value")
+    ok(v["font"]["name"].startswith("tgxs_num_"), "digits only: a number font (%s)" % v["font"]["name"])
+
+    def cut(g):
+        g["portrait"][1]["text"]["longest"] = "0" * 90
+    ok("does not fit region value" in on("ws28b", cut)["reasons"][0], "a text too long for the smallest font: the board is skipped, with the reason")
+    ok(not on("ws43b", lambda g: g.pop("landscape"))["fits"], "without a landscape layout a wide panel is skipped")
+    ok(not on("fnk0114b", lambda g: g["min_px"].update(short=300))["fits"], "below the design's least resolution: skipped")
+    ok(stops(lambda: on("ws28b", lambda g: g["portrait"][1].update(y=5)), "overlap"), "overlapping regions are refused")
+    ok(on("ws28b", lambda g: g["portrait"][1].update(y=5, page="second"))["fits"], "on another page the same place is free")
+    ok(stops(lambda: on("ws28b", lambda g: g["portrait"][1].update(x=50)), "beyond the screen"), "a region beyond the screen is refused")
+    ok(stops(lambda: on("ws28b", lambda g: g["portrait"][0]["text"].update(longest="\u4e2d")), "no font has"), "a character no font has is refused")
+    r = on("ws28b", lambda g: g["portrait"][3].update(h=6))
+    ok(any(e["id"] == "touch-button" and e["verdict"] == "fail" for e in r["elements"]) and any("touch-button" in p["id"] for p in r["proposal"]),
+       "a touch target of too few millimetres fails, with the size it needs")
+    r = on("ws43b", lambda g: g["landscape"][2].update(when="imu"))
+    c = "\n".join(resolve.c_macros(r))
+    ok(re.search(r"APP_HAS_NOTE\s+0", c) and "APP_R_NOTE" not in c and re.search(r"APP_HAS_VALUE\s+1", c), "a region of a capability the board lacks: APP_HAS_ 0 and nothing else of it")
+    widths = {fs[n]["adv16"][c] for n in fs for c in "0123456789" if n == "tgxs_num_96"}
+    ok(len(widths) == 1, "all digits of a font are equally wide")
+    ok(all(ch in fs["tgxs_text_16"]["adv16"] for ch in "\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9\u00b0\u20ac"), "the text fonts have umlauts, accents, degree and euro sign")
+
+
+def folders():
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, "my-app")
+        shutil.copytree(APP, a, ignore=shutil.ignore_patterns("out", "firmware", "preview"))
+        i = tgxs.app_info(a)
+        ok(i["home"] == a and i["app"] == "lvgl_app" and i["version"] == "P1V1R1" and i["ui"] == "lvgl", "an app in a folder of its own, by its path")
+        f = os.path.join(a, "requires.yaml")
+        s = open(f, encoding="utf-8").read()
+        open(f, "w", encoding="utf-8").write(s.replace("version: P1V1R1\n", ""))
+        ok(stops(lambda: tgxs.app_info(a), "states its version"), "without a version it is refused")
+        open(f, "w", encoding="utf-8").write(re.sub(r"copyright: .*\n", "", s))
+        ok(stops(lambda: tgxs.app_info(a), "copyright"), "ui: lvgl without a copyright line is refused")
+        open(f, "w", encoding="utf-8").write(s.replace("  kind: regions\n", ""))
+        ok(stops(lambda: tgxs.app_info(a), "design"), "ui: lvgl without a design of regions is refused")
+        i = tgxs.app_info("smoketest")
+        ok(i["home"] == ROOT and i["version"] == tgxs.VERSION and i["ui"] == "draw", "an app of this repository goes with its version")
+        import factory
+        ok(factory._app(APP)[:2] == ("lvgl_app", "P1V1R1"), "factory flash --app takes the same folder")
+    finally:
+        shutil.rmtree(tmp)
+
+
+C = r'''
+#include <stdio.h>
+#include "localtime.h"
+static int64_t s_now;
+int64_t tk_now(void) { return s_now; }
+int main(void) {
+    char z[64]; long long u; tk_time_t t;
+    while (scanf("%63s %lld", z, &u) == 2) {
+        s_now = u;
+        bool g = tk_zone_time(z, &t);
+        printf("%d %d %d %d %d %d %d %d %d\n", g, t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday, t.offset_min);
+    }
+    return 0;
+}
+'''
+
+
+def localtime():
+    import datetime
+    import random
+    import zoneinfo
+    rnd = random.Random(9)
+    zones = sorted(json.load(open(os.path.join(ROOT, "catalog", "timezones.json"), encoding="utf-8"))["zones"])
+    ask = [(rnd.choice(zones), rnd.randrange(1798300000, 4070900000)) for _ in range(20000)]
+    ask += [("Europe/Berlin", x + k) for x in (1806195600, 1824944400) for k in (-1, 0, 1)]           # the changes of spring and autumn 2027
+    tmp = tempfile.mkdtemp()
+    try:
+        open(os.path.join(tmp, "t.c"), "w").write(C)
+        k = os.path.join(ROOT, "boards", "esp32", "timekeep")
+        exe = os.path.join(tmp, "t")
+        subprocess.check_call(["gcc", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-I", k, "-I", os.path.join(k, "include"), os.path.join(tmp, "t.c")]
+                              + [os.path.join(k, f) for f in ("localtime.c", "tz.c", "tz_data.c")] + ["-o", exe])
+        out = subprocess.run([exe], input="\n".join("%s %d" % a for a in ask + [("No/Where", 1798300000), ("Europe/Berlin", 0)]), capture_output=True, text=True).stdout.splitlines()
+    finally:
+        shutil.rmtree(tmp)
+    bad = 0
+    for (z, u), got in zip(ask, out):
+        d = datetime.datetime.fromtimestamp(u, zoneinfo.ZoneInfo(z))
+        want = "1 %d %d %d %d %d %d %d %d" % (d.year, d.month, d.day, d.hour, d.minute, d.second, d.isoweekday() % 7, d.utcoffset().total_seconds() // 60)
+        bad += want != got
+    ok(len(out) == len(ask) + 2 and bad == 0, "local date, time, weekday: %d moments in %d zones as Python has them, %d wrong" % (len(ask), len(zones), bad))
+    ok(out[-2].startswith("0 ") and out[-1].startswith("0 "), "an unknown zone, a board without a time: false")
+
+
+def model():
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mkmodel.py"), "--check"], capture_output=True, text=True)
+    ok(r.returncode == 0, "docs/target-xs-model.md is up to date %s" % (r.stdout + r.stderr).strip())
+    s = open(os.path.join(ROOT, "docs", "target-xs-model.md"), encoding="utf-8").read()
+    for f in ("apps/smoketest/requires.yaml", "apps/smoketest/main/main.c", "apps/smoketest/main/screen.c", "apps/smoketest/main/screen.h", "tests/lvgl_app/main/main.c"):
+        ok(open(os.path.join(ROOT, f), encoding="utf-8").read().rstrip() in s, "the model has %s completely" % f)
+    ok(sorted(os.listdir(os.path.join(ROOT, "apps", "smoketest", "main"))) == ["main.c", "screen.c", "screen.h"], "and these are all sources of the Smoketest")
+    src = "".join(open(os.path.join(ROOT, "apps", "smoketest", "main", f), encoding="utf-8").read() for f in ("main.c", "screen.c"))
+    inc = set(re.findall(r'#include [<"]([^>"]+)[>"]', src))
+    ok(inc == {"stdio.h", "string.h", "screen.h", "tgxs.h"}, "the Smoketest uses the interface only, nothing below it: %s" % ", ".join(sorted(inc)))
+    ok("DEV_TARGET" not in src and not re.search(r"#if.*DEV_", src), "and decides nothing by board or chip")
+    for f in ("app-prompt.md", "app-prompt.de.md"):
+        p = open(os.path.join(ROOT, "prompt", f), encoding="utf-8").read()
+        ok(all(re.search(r"^## %s " % x, p, re.M) for x in ("A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8")), "prompt/%s has all its parts" % f)
+
+
+def preview():
+    import lvgl
+    have = os.path.isfile(os.path.join(ROOT, "_local", "lvgl-" + lvgl.VERSION, "lvgl", "lvgl.h")) or os.environ.get("TGXS_LVGL")
+    try:
+        from PIL import Image
+    except ImportError:
+        have = False
+    if not have or not shutil.which("gcc"):
+        print("skip  LVGL preview: needs gcc, Pillow and LVGL (python tools/lvgl.py)")
+        return
+    tmp = tempfile.mkdtemp()
+    try:
+        def pv(app, *a):
+            return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "preview.py"), app, "--out", tmp] + list(a), capture_output=True, text=True)
+        r = pv(APP, "ws28b", "fnk0114b", "--shot", "before@200", "--tap", "50,70@300")
+        a, b = (Image.open(os.path.join(tmp, "lvgl_app_ws28b%s.png" % x)).convert("RGB") for x in ("_before", ""))
+        ok(r.returncode == 0 and a.size == (480, 640) and Image.open(os.path.join(tmp, "lvgl_app_fnk0114b.png")).size == (240, 320), "an LVGL app is drawn in each panel's pixels")
+        box = (48, 384, 432, 512)
+        ok(a.crop(box).tobytes() != b.crop(box).tobytes(), "a tap reaches the app: the button's text has changed")
+        ok("finding" not in r.stdout, "nothing cut off")
+        c = os.path.join(tmp, "app")
+        shutil.copytree(APP, c, ignore=shutil.ignore_patterns("out", "firmware", "preview"))
+        f = os.path.join(c, "main", "main.c")
+        s = open(f, encoding="utf-8").read()
+        open(f, "w", encoding="utf-8").write(s.replace('"running since the start"', '"RUNNING FOR A LONG TIME SINCE THE START OF IT"'))
+        ok("finding lvgl_app_ws43b: text cut off" in pv(c, "ws43b").stdout, "a label whose text is cut off is found")
+        open(f, "w", encoding="utf-8").write(s.replace("tgxs_start();", "tgxs_start(); int unused;"))
+        ok("unused variable" in pv(c, "ws43b").stderr, "a warning of the compiler stops the preview, as told")
+    finally:
+        shutil.rmtree(tmp)
+
+
+def main():
+    regions()
+    folders()
+    localtime()
+    model()
+    preview()
+    print("test_apps: %d FAIL" % len(FAILS))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

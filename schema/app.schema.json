@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "app",
@@ -30,36 +30,8 @@
         "can",
         "rs485"
       ]
-    }
-  },
-  "properties": {
-    "app": {
-      "type": "string",
-      "pattern": "^[a-z0-9_]{2,24}$"
     },
-    "name": {
-      "type": "string"
-    },
-    "requires": {
-      "description": "without these the app is not built for a board",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "$ref": "#/$defs/cap"
-      }
-    },
-    "optional": {
-      "description": "built in where the board has them, left out entirely where not",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "$ref": "#/$defs/cap"
-      }
-    },
-    "note": {
-      "type": "string"
-    },
-    "design": {
+    "rows": {
       "description": "the app's basic design on an abstract screen: proportions and minimum resolution; the resolver maps it to each board",
       "type": "object",
       "required": [
@@ -78,6 +50,9 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "kind": {
+          "const": "rows"
+        },
         "orientation": {
           "enum": [
             "natural"
@@ -380,6 +355,358 @@
             }
           }
         }
+      },
+      "title": "kind rows: text lines above and below one flexible area, one bitmap font (ui: draw)"
+    },
+    "regions": {
+      "title": "kind regions: areas in percent of the screen, each with its text (ui: lvgl)",
+      "type": "object",
+      "required": [
+        "kind",
+        "min_px",
+        "ergonomics"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "regions"
+        },
+        "min_px": {
+          "type": "object",
+          "required": [
+            "short",
+            "long"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "short": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "long": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "description": "the least resolution the design works on"
+        },
+        "aspect": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        "portrait": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,23}$"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "left edge, in percent of the screen's width"
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "upper edge, in percent of the height"
+              },
+              "w": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "h": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "page": {
+                "type": "string",
+                "description": "regions of different pages may lie on the same place; default: main"
+              },
+              "when": {
+                "$ref": "#/$defs/cap",
+                "description": "only where this capability is built in"
+              },
+              "text": {
+                "type": "object",
+                "required": [
+                  "longest"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "longest": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the widest text the region ever shows; the resolver takes the largest font it fits in"
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "lines of text the region holds; default 1"
+                  },
+                  "group": {
+                    "type": "string",
+                    "description": "regions of one group get the same font: the smallest of theirs"
+                  },
+                  "max_px": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "description": "no larger font than this"
+                  }
+                }
+              },
+              "touch": {
+                "enum": [
+                  "center",
+                  "edge",
+                  "corner"
+                ],
+                "description": "a touch target, and where on the glass it lies: judged by its size in mm"
+              }
+            }
+          },
+          "description": "the layout for upright panels; without it such a board is skipped"
+        },
+        "landscape": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,23}$"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "left edge, in percent of the screen's width"
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "upper edge, in percent of the height"
+              },
+              "w": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "h": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "page": {
+                "type": "string",
+                "description": "regions of different pages may lie on the same place; default: main"
+              },
+              "when": {
+                "$ref": "#/$defs/cap",
+                "description": "only where this capability is built in"
+              },
+              "text": {
+                "type": "object",
+                "required": [
+                  "longest"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "longest": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the widest text the region ever shows; the resolver takes the largest font it fits in"
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "lines of text the region holds; default 1"
+                  },
+                  "group": {
+                    "type": "string",
+                    "description": "regions of one group get the same font: the smallest of theirs"
+                  },
+                  "max_px": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "description": "no larger font than this"
+                  }
+                }
+              },
+              "touch": {
+                "enum": [
+                  "center",
+                  "edge",
+                  "corner"
+                ],
+                "description": "a touch target, and where on the glass it lies: judged by its size in mm"
+              }
+            }
+          },
+          "description": "the layout for panels wider than high; without it such a board is skipped"
+        },
+        "ergonomics": {
+          "type": "object",
+          "required": [
+            "profile",
+            "mode"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "profile": {
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "report",
+                "enforce"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "portrait"
+          ]
+        },
+        {
+          "required": [
+            "landscape"
+          ]
+        }
+      ]
+    }
+  },
+  "properties": {
+    "app": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{2,24}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "requires": {
+      "description": "without these the app is not built for a board",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/cap"
+      }
+    },
+    "optional": {
+      "description": "built in where the board has them, left out entirely where not",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/cap"
+      }
+    },
+    "note": {
+      "type": "string"
+    },
+    "ui": {
+      "enum": [
+        "draw",
+        "lvgl"
+      ],
+      "description": "how the app draws: draw (tgxs.h: disp_fill, disp_text; the default) or lvgl (tgxs_lvgl.h)"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^P[0-9]+V[0-9]+R[0-9]+$",
+      "description": "the app's own version: phase, version, release; an app outside Target-XS states one"
+    },
+    "copyright": {
+      "type": "string",
+      "description": "the line the app shows at the bottom left: APP_COPYRIGHT; an app with ui: lvgl states one"
+    },
+    "design": {
+      "description": "the app's basic design on an abstract screen; the resolver maps it to each board",
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "regions"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/regions"
+      },
+      "else": {
+        "$ref": "#/$defs/rows"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "ui": {
+        "const": "lvgl"
+      }
+    },
+    "required": [
+      "ui"
+    ]
+  },
+  "then": {
+    "required": [
+      "copyright",
+      "design"
+    ],
+    "properties": {
+      "design": {
+        "properties": {
+          "kind": {
+            "const": "regions"
+          }
+        },
+        "required": [
+          "kind"
+        ]
       }
     }
   }

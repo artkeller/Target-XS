@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - render the Smoketest app's 8x16 font (ASCII 32-126) from DejaVu Sans Mono
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # DejaVu fonts: Bitstream Vera licence (free to use and embed); see THIRD-PARTY-NOTICES.md.
 import os
@@ -9,7 +9,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 TTF = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "smoketest", "main", "font8x16.c")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boards", "esp32", "board", "font8x16.c")
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
             glyph.append(b)
         rows.append("    /* %-3s */ {%s}," % (repr(chr(ch)) if ch != 0x2F else "'/'", ", ".join("0x%02X" % b for b in glyph)))
     src = ["// Target-XS - 8x16 font, ASCII 32-126, rendered from DejaVu Sans Mono by tools/mkfont.py",
-           "// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>",
+           "// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>",
            "// (C) 2026 Thomas Walloschke, secon trust consult. DejaVu: Bitstream Vera licence.",
            "#include <stdint.h>", "const uint8_t font8x16[95][16] = {"] + rows + ["};", ""]
     with open(OUT, "w", encoding="utf-8") as f:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -18,6 +18,7 @@
     python tools/tgxs.py boards <target> <dir> devboards.h: the guards of every board for one target (analyzer)
     python tools/tgxs.py caps <id>             what the board has, by the capability catalog, with grades
     python tools/tgxs.py match <app> <id>      does the app fit the board? exit 0 yes, 3 no (and why)
+    python tools/tgxs.py app <app>             folder, home, name, version and ui of an app, one per line (for build.sh)
     python tools/tgxs.py release <app>         the boards the app is built for, one per line (skipped ones and
                                                 why go to stderr)
     python tools/tgxs.py options [<id>]        which added parts fit which board, and why not
@@ -26,7 +27,7 @@
 
     gen <id> <dir> --app <app>   additionally devapp.h: the features the app is built with on this board
     gen <id> <dir> --manifest <file.yaml>   the same with a manifest kept in another project (e.g. MCS4-Twin);
-                                 match and release take such a file in place of <app> as well
+                                 match and release take such a file, or its folder, in place of <app> as well
 
 The capability catalog (catalog/capabilities.yaml, schema/app.schema.json) is platform-neutral: an app's manifest names
 capabilities, not chips or pins. Board files, the board check and the drivers are this database's ESP32
@@ -35,6 +36,7 @@ side; a database for another platform keeps the same catalog, so one manifest se
 Nothing here talks to hardware."""
 import copy
 import glob
+import io
 import json
 import os
 import re
@@ -49,8 +51,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R8"
-MAGIC = "TGXS-P1V1R8-20261226"
+VERSION = "P1V1R9"
+MAGIC = "TGXS-P1V1R9-20261226"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -607,15 +609,17 @@ def app_names(root=ROOT):
 
 
 def _is_manifest_path(app):
-    return app.endswith((".yaml", ".yml")) or os.sep in app or "/" in app
+    return app.endswith((".yaml", ".yml")) or os.sep in app or "/" in app or app in (".", "..")
 
 
 def load_app(app, root=ROOT):
-    """an app's manifest: by name from apps/<app>/requires.yaml, or from a file anywhere (another project's
+    """an app's manifest: by name from apps/<app>/requires.yaml, or from a file or folder anywhere (another project's
     repository, e.g. MCS4-Twin) - always checked against this database's schema and capability catalog"""
     import jsonschema
     external = _is_manifest_path(app)
     path = os.path.abspath(app) if external else os.path.join(root, "apps", app, "requires.yaml")
+    if os.path.isdir(path):
+        path = os.path.join(path, "requires.yaml")
     if not os.path.isfile(path):
         if external:
             raise SystemExit("tgxs: no manifest file %s" % path)
@@ -632,7 +636,19 @@ def load_app(app, root=ROOT):
     if errs:
         raise SystemExit("tgxs: %s:\n  %s" % (path, "\n  ".join(errs)))
     m["_path"] = path
+    m["_own_version"] = "version" in m
+    m.setdefault("version", VERSION)            # an app of this repository goes with it
     return m
+
+
+def app_info(app, root=ROOT):
+    """what build.sh and factory.py need of an app: folder, name, version, how it draws"""
+    m = load_app(app, root)
+    d = os.path.dirname(m["_path"])
+    if not m["_own_version"] and os.path.dirname(d) != os.path.join(root, "apps"):
+        raise SystemExit("tgxs: %s: an app of its own states its version (version: P1V1R1)" % m["_path"])
+    return {"dir": d, "app": m["app"], "version": m["version"], "ui": m.get("ui", "draw"), "name": m["name"],
+            "home": root if os.path.dirname(d) == os.path.join(root, "apps") else d}
 
 
 def match(m, d):
@@ -641,7 +657,7 @@ def match(m, d):
     missing = [c for c in m.get("requires", []) if not caps[c]["has"]]
     built = {c: caps[c] for c in m.get("requires", []) + m.get("optional", []) if caps[c]["has"]}
     return {"app": m["app"], "board": d["id"], "fits": not missing, "missing": missing,
-            "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
+            "version": m.get("version", VERSION), "copyright": m.get("copyright"), "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
 
 
 def skip_reason(r):
@@ -670,6 +686,9 @@ def gen_app(r):
     for c in CAP_NAMES:
         L.append("#define %-28s %d" % ("APP_FEAT_" + c.upper(), 1 if c in r["features"] else 0))
     L.append("#define %-28s %s" % ("APP_NAME", _c_str(r["app"])))
+    L.append("#define %-28s %s" % ("APP_VERSION", _c_str(r["version"])))
+    if r["copyright"]:
+        L.append("#define %-28s %s" % ("APP_COPYRIGHT", _c_str(r["copyright"])))
     L.append("// name and grade of each built-in feature, for the start report")
     L.append("#define %-28s %d" % ("APP_FEATS_N", len(r["features"])))
     L.append("#define %-28s {%s}" % ("APP_FEATS", ", ".join("{%s, %s}" % (_c_str(c), _c_str(f["grade"] or "?"))
@@ -757,6 +776,29 @@ class NoFit(SystemExit):
     """the app does not fit the board: not an error of the files, a board to skip"""
 
 
+class _put:
+    """a file that is written only when its content changes, so a build does not start over for nothing"""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __enter__(self):
+        self.f = io.StringIO()
+        return self.f
+
+    def __exit__(self, kind, *_):
+        s = self.f.getvalue()
+        if kind is None:
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    if f.read() == s:
+                        return
+            except OSError:
+                pass
+            with open(self.path, "w", encoding="utf-8") as f:
+                f.write(s)
+
+
 def gen(dev_id, out, root=ROOT, app=None):
     raws = raw_all(root)
     d = resolve(dev_id, raws, root)
@@ -774,22 +816,23 @@ def gen(dev_id, out, root=ROOT, app=None):
             lr = _res.resolve(m, d, set(r["features"]), root)
             if not lr["fits"]:
                 raise NoFit("tgxs: %s skipped for %s: %s" % (r["app"], dev_id, "; ".join(lr["reasons"])))
-            lr["_design_rows"] = [b["name"] for b in m["design"]["bottom"]]
-            lr["_copyright"] = next((b for b in m["design"]["bottom"] if b["name"] == "copyright" and "text" in b), None)
+            if m["design"].get("kind") != "regions":
+                lr["_design_rows"] = [b["name"] for b in m["design"]["bottom"]]
+                lr["_copyright"] = next((b for b in m["design"]["bottom"] if b["name"] == "copyright" and "text" in b), None)
             r["_layout_macros"] = _res.c_macros(lr)
             r["_layout"] = lr
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, "devcfg.h"), "w", encoding="utf-8") as f:
+    with _put(os.path.join(out, "devcfg.h")) as f:
         f.write(gen_header(d, root))
-    with open(os.path.join(out, "devguard_board.h"), "w", encoding="utf-8") as f:
+    with _put(os.path.join(out, "devguard_board.h")) as f:
         f.write(gen_guard(d))
-    with open(os.path.join(out, "sdkconfig.tgxs"), "w", encoding="utf-8") as f:
+    with _put(os.path.join(out, "sdkconfig.tgxs")) as f:
         f.write(gen_sdkconfig(d))
-    with open(os.path.join(out, "devoptions.h"), "w", encoding="utf-8") as f:
+    with _put(os.path.join(out, "devoptions.h")) as f:
         f.write("\n".join(["// Target-XS - the parts a user can add to board %s (written by tools/tgxs.py, do not edit)" % d["id"],
                            "// " + HEADER.replace("\n", "\n// "), "#pragma once"] + options_c([d], True, root)) + "\n")
     if r:
-        with open(os.path.join(out, "devapp.h"), "w", encoding="utf-8") as f:
+        with _put(os.path.join(out, "devapp.h")) as f:
             f.write(gen_app(r))
     j = {k: v for k, v in d.items() if not k.startswith("_")}
     j["_capabilities"] = capabilities(d)
@@ -797,7 +840,7 @@ def gen(dev_id, out, root=ROOT, app=None):
         j["_app"] = {"name": r["app"], "features": {c: f["grade"] for c, f in r["features"].items()}, "left_out": r["left_out"]}
         if r.get("_layout"):
             j["_app"]["layout"] = {k: v for k, v in r["_layout"].items() if not k.startswith("_")}
-    with open(os.path.join(out, "devcfg.json"), "w", encoding="utf-8") as f:
+    with _put(os.path.join(out, "devcfg.json")) as f:
         json.dump(j, f, indent=2)
     return d
 
@@ -992,6 +1035,10 @@ def main(argv):
             return 3
         print("%s on %s: fits; built in: %s; left out: %s" % (r["app"], argv[3],
               ", ".join("%s (%s)" % (c, f["grade"]) for c, f in r["features"].items()), ", ".join(r["left_out"]) or "-"))
+        return 0
+    if cmd == "app" and len(argv) == 3:
+        i = app_info(argv[2])
+        print("\n".join(i[k] for k in ("dir", "home", "app", "version", "ui")))
         return 0
     if cmd == "release" and len(argv) == 3:
         for r in release(argv[2]):

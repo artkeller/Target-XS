@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "timekeep.h"
 #include <stdio.h>
@@ -9,6 +9,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "localtime.h"
 #include "nvs.h"
 #include "pcf85063.h"
 #include "timelink.h"
@@ -136,6 +137,20 @@ static void clock_set(int64_t utc) {
 }
 
 int64_t tk_now(void) { return s_have ? (int64_t)time(NULL) : 0; }
+
+const char* tk_zone(void) { return s_zone.zone; }
+
+bool tk_local(tk_time_t* t) {
+    int64_t now = tk_now();
+    int off = 0;
+    memset(t, 0, sizeof *t);
+    if (!now) return false;
+    lock();
+    if (!offset_at(now, &off)) off = 0;
+    unlock();
+    tk_split(now, off, t);
+    return true;
+}
 
 bool tk_local_text(char* out, int n) {
     int64_t t = tk_now();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Target-XS - builds the Smoketest app for one board, or for all with --all
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -8,26 +8,37 @@
 # installs ESP-IDF 5.5.6 into _local/esp-idf with its tools in _local/esp-tools (needs git, python3 and the
 # internet; no sudo, nothing outside this folder; esp32 and esp32s3 only). Another ESP-IDF version builds too,
 # with a warning: its images are not byte for byte the released ones.
-# For each board: tgxs.py writes devcfg.h, sdkconfig.tgxs and devcfg.json into apps/smoketest/out/<id>/gen,
-# the app is built in apps/smoketest/out/<id>/build, and out/<id> receives the three flash parts plus parts.json
-# (for 'factory flash <id>'). One merged image per board goes to firmware/ with its SHA-256 and address.
-# What the app needs is in apps/smoketest/requires.yaml: a board that lacks a requirement is skipped, with the
-# reason, and has no image; --all writes the release list firmware/release_smoketest_<version>.json.
+# An app is a folder with requires.yaml and its C sources in main/ - no build files; the project around it is
+# boards/esp32/app. For each board: tgxs.py writes devcfg.h, devapp.h (with the layout) and sdkconfig.tgxs into
+# <app>/out/<id>/gen, the app is built in <app>/out/<id>/build. One merged image per board goes to the firmware/ of
+# the app's home - this folder for the apps in apps/, the app's own folder for any other - with its SHA-256 and address.
+# An app with "ui: lvgl" gets LVGL, fetched once into _local/ (tools/lvgl.py).
+# A board that lacks what the app requires is skipped, with the reason, and has no image; --all writes the release
+# list firmware/release_<app>_<version>.json.
 # The layout is judged by governance/ (an example); TGXS_GOVERNANCE=<folder> judges by another one.
 #
 # How much it says: -q / --quiet only errors (on stderr) and the exit code; nothing: one line per step and
 # each image; -v / --verbose also everything git, the ESP-IDF installer and idf.py say (else they go to log
 # files). TGXS_VERBOSITY=quiet|normal|verbose sets it for a chain; -q / -v on the command line win.
 #
-#   ./build.sh ws28b        one board
-#   ./build.sh --all        both analyzers and every board in boards/esp32/devices/
-#   ./build.sh --analyzers  the board analyzers only (one image per chip target)
+#   ./build.sh ws28b                          the Smoketest for one board
+#   ./build.sh --all                          both analyzers and the Smoketest for every board
+#   ./build.sh --app ../my-app ws28b          an app in its own folder, for one board
+#   ./build.sh --app ../my-app --all          and for every board it fits
+#   ./build.sh --analyzers                    the board analyzers only (one image per chip target)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VB="${TGXS_VERBOSITY:-normal}"
+APP=smoketest
 args=()
-for a in "$@"; do
-    case "$a" in -q|--quiet) VB=quiet;; -v|--verbose) VB=verbose;; *) args+=("$a");; esac
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -q|--quiet) VB=quiet;;
+        -v|--verbose) VB=verbose;;
+        --app) [ $# -gt 1 ] || { echo "build: --app needs a name or a folder" >&2; exit 2; }; APP="$2"; shift;;
+        *) args+=("$1");;
+    esac
+    shift
 done
 set -- "${args[@]+"${args[@]}"}"
 export TGXS_VERBOSITY="$VB"
@@ -38,7 +49,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R8"
+VERSION="P1V1R9"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -94,54 +105,54 @@ idf_env
 command -v idf.py >/dev/null || die "build: idf.py still not found"
 have="$(idf.py --version 2>/dev/null | grep -o 'v[0-9][0-9.]*' | head -1 || true)"
 [ "$have" = "$IDF_WANT" ] || echo >&2 "build: WARNING - ESP-IDF ${have:-of unknown version}, the released images are built with $IDF_WANT: these images are not byte for byte the released ones"
-[ $# -eq 1 ] || { echo >&2 "usage: $0 [-q|-v] <device-id> | --all | --analyzers   (ids: $("$PY" "$HERE/tools/tgxs.py" list --ids | tr '\n' ' '))"; exit 2; }
+[ $# -eq 1 ] || { echo >&2 "usage: $0 [-q|-v] [--app <name or folder>] <board> | --all | --analyzers   (ids: $("$PY" "$HERE/tools/tgxs.py" list --ids | tr '\n' ' '))"; exit 2; }
+
+# what tgxs knows of the app: its folder, where its images go, its name and version, how it draws
+{ read -r APP_DIR; read -r APP_HOME; read -r APP_NAME; read -r APP_VERSION; read -r APP_UI; } < <("$PY" "$HERE/tools/tgxs.py" app "$APP") \
+    || die "build: no app $APP"
+unset TGXS_UI_LVGL
+LVGL=""
+if [ "$APP_UI" = lvgl ]; then
+    LVGL="$("$PY" "$HERE/tools/lvgl.py")"
+    export TGXS_UI_LVGL=1
+fi
+FW="$APP_HOME/firmware"
 
 build_one() {
-    local id="$1" out="$HERE/apps/smoketest/out/$1" target
+    local id="$1" out="$APP_DIR/out/$1" common="$HERE/boards/esp32/app" target
     target="$("$PY" "$HERE/tools/tgxs.py" target "$id")"
     mkdir -p "$out"
-    local rc=0
-    "$PY" "$HERE/tools/tgxs.py" gen "$id" "$out/gen" --app smoketest >/dev/null || rc=$?
+    local rc=0 img="$FW/${APP_NAME}_${id}_${APP_VERSION}.bin"
+    "$PY" "$HERE/tools/tgxs.py" gen "$id" "$out/gen" --app "$APP_DIR/" >/dev/null || rc=$?
     if [ $rc -eq 3 ]; then
         # the app does not fit this board (tgxs said why): no image, not in the release
-        rm -f "$HERE/firmware/smoketest_${id}_${VERSION}".bin*
+        rm -f "$img"*
         return 3
     fi
     [ $rc -eq 0 ] || return $rc
-    # a changed device file must reach the build: the generated sdkconfig is made anew from it
-    if [ -f "$out/sdkconfig" ] && { [ "$out/gen/sdkconfig.tgxs" -nt "$out/sdkconfig" ] || [ "$HERE/apps/smoketest/sdkconfig.base" -nt "$out/sdkconfig" ]; }; then
-        rm -f "$out/sdkconfig"
+    # the settings: every app's, LVGL's, the board's, then the app's own where it has some (a later file wins)
+    local cfg="$common/sdkconfig.common;$out/gen/sdkconfig.tgxs"
+    [ -n "$LVGL" ] && cfg="$cfg;$common/sdkconfig.lvgl"
+    [ -f "$APP_DIR/sdkconfig.app" ] && cfg="$cfg;$APP_DIR/sdkconfig.app"
+    # a changed one must reach the build: the generated sdkconfig is made anew
+    if [ -f "$out/sdkconfig" ]; then
+        local f IFS=';'
+        for f in $cfg; do [ "$f" -nt "$out/sdkconfig" ] && rm -f "$out/sdkconfig"; done
+        unset IFS
     fi
-    local args=(-C "$HERE/apps/smoketest" -B "$out/build" -D SDKCONFIG="$out/sdkconfig"
-                -D SDKCONFIG_DEFAULTS="$HERE/apps/smoketest/sdkconfig.base;$out/gen/sdkconfig.tgxs" -D TGXS_GEN="$out/gen")
+    local args=(-C "$common" -B "$out/build" -D SDKCONFIG="$out/sdkconfig" -D SDKCONFIG_DEFAULTS="$cfg" -D TGXS_GEN="$out/gen"
+                -D TGXS_APP_DIR="$APP_DIR" -D TGXS_APP_NAME="$APP_NAME" -D TGXS_APP_VERSION="$APP_VERSION" -D TGXS_LVGL="$LVGL")
     [ -f "$out/sdkconfig" ] || logrun "$out/set-target.log" idf.py "${args[@]}" set-target "$target" || { tail -20 "$out/set-target.log" >&2; return 1; }
-    logrun "$out/build.log" idf.py "${args[@]}" build || { tail -40 "$out/build.log" >&2; echo >&2 "build of $id failed (log: $out/build.log)"; return 1; }
+    logrun "$out/build.log" idf.py "${args[@]}" build || { grep -E "error:|warning:" "$out/build.log" | sort -u | head -40 >&2 || true; echo >&2 "build of $APP_NAME for $id failed (log: $out/build.log)"; return 1; }
 
     local boot=0x0
     [ "$target" = "esp32" ] && boot=0x1000
-    cp "$out/build/bootloader/bootloader.bin" "$out/bootloader.bin"
-    cp "$out/build/partition_table/partition-table.bin" "$out/partition-table.bin"
-    cp "$out/build/smoketest.bin" "$out/smoketest.bin"
-    cat > "$out/parts.json" <<JSON
-{
-  "device": "$id",
-  "target": "$target",
-  "version": "$VERSION",
-  "magic": "TGXS-$VERSION-20261226",
-  "parts": [
-    {"address": "$boot", "file": "bootloader.bin"},
-    {"address": "0x8000", "file": "partition-table.bin"},
-    {"address": "0x10000", "file": "smoketest.bin"}
-  ]
-}
-JSON
     # one image for the release, starting at the bootloader's address (esptool from the ESP-IDF environment)
-    mkdir -p "$HERE/firmware"
-    local img="$HERE/firmware/smoketest_${id}_${VERSION}.bin"
+    mkdir -p "$FW"
     ( cd "$out/build" && python -m esptool --chip "$target" merge-bin --target-offset "$boot" -o "$img" @flash_args 2>&1 >/dev/null | { grep -v "Deprecated: Option" >&2 || true; } )
-    ( cd "$HERE/firmware" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
-    printf '{"device": "%s", "target": "%s", "version": "%s", "address": "%s", "file": "%s"}\n' \
-        "$id" "$target" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
+    ( cd "$FW" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
+    printf '{"app": "%s", "device": "%s", "target": "%s", "version": "%s", "target_xs": "%s", "address": "%s", "file": "%s"}\n' \
+        "$APP_NAME" "$id" "$target" "$APP_VERSION" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
     say "$id: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, write at $boot)"
 }
 
@@ -170,20 +181,20 @@ build_analyzer() {
 
 # the release list: every board in turn, built or skipped with the reason
 release_list() {
-    local f="$HERE/firmware/release_smoketest_${VERSION}.json" first=1 id
-    mkdir -p "$HERE/firmware"
+    local f="$FW/release_${APP_NAME}_${APP_VERSION}.json" first=1 id
+    mkdir -p "$FW"
     {
-        printf '{\n  "app": "smoketest",\n  "version": "%s",\n  "magic": "TGXS-%s-20261226",\n  "boards": [\n' "$VERSION" "$VERSION"
+        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261226",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             [ $first -eq 1 ] || printf ',\n'
             first=0
-            if [ -f "$HERE/firmware/smoketest_${id}_${VERSION}.bin" ]; then
-                printf '    {"board": "%s", "built": true, "file": "smoketest_%s_%s.bin", "sha256": "%s", "layout": %s}' "$id" "$id" "$VERSION" \
-                    "$(cut -d' ' -f1 "$HERE/firmware/smoketest_${id}_${VERSION}.bin.sha256")" \
-                    "$("$PY" "$HERE/tools/resolve.py" smoketest --summary "$id")"
+            if [ -f "$FW/${APP_NAME}_${id}_${APP_VERSION}.bin" ]; then
+                printf '    {"board": "%s", "built": true, "file": "%s_%s_%s.bin", "sha256": "%s", "layout": %s}' "$id" "$APP_NAME" "$id" "$APP_VERSION" \
+                    "$(cut -d' ' -f1 "$FW/${APP_NAME}_${id}_${APP_VERSION}.bin.sha256")" \
+                    "$("$PY" "$HERE/tools/resolve.py" "$APP_DIR/" --summary "$id")"
             else
                 printf '    {"board": "%s", "built": false, "reason": "%s"}' "$id" \
-                    "$("$PY" "$HERE/tools/tgxs.py" match smoketest "$id" | sed 's/^.*skipped: //')"
+                    "$("$PY" "$HERE/tools/tgxs.py" gen "$id" "$APP_DIR/out/$id/gen" --app "$APP_DIR/" 2>&1 >/dev/null | sed 's/^.*skipped for [^:]*: //; s/"/\\"/g')"
             fi
         done
         printf '\n  ]\n}\n'
@@ -193,7 +204,7 @@ release_list() {
 
 case "$1" in
     --all)
-        for t in esp32 esp32s3; do build_analyzer "$t"; done
+        [ "$APP_HOME" != "$HERE" ] || for t in esp32 esp32s3; do build_analyzer "$t"; done
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             rc=0
             build_one "$id" || rc=$?

@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // tk_start() reads the zone kept in NVS and the board's RTC, sets the chip's own clock from it, and starts a
@@ -25,7 +25,7 @@ typedef struct {        // how to reach the PCF85063: registers from <reg> on, a
     bool (*write)(const uint8_t* buf, int n);
 } tk_rtc_t;
 
-// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R8". power: was the board without power
+// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R9". power: was the board without power
 // before this start, as far as it can tell. Prints the clock line once.
 void tk_start(const char* board, const char* app, const tk_rtc_t* rtc, tk_power_t power);
 
@@ -41,6 +41,13 @@ void tk_command(const char* line, void (*fn)(void));
 // known, "... zone?" when someone else set it), "--:--:-- factory settime" when its time is lost.
 // answered: it could be read; the return value: the time can be relied on.
 bool tk_rtc_text(char* out, int n, bool* answered);
+
+// ---- for apps ----
+// Local time as numbers. weekday: 0 = Sunday .. 6 = Saturday. offset_min: minutes ahead of UTC, daylight saving included.
+typedef struct { int year, month, day, hour, minute, second, weekday, offset_min; } tk_time_t;
+bool tk_local(tk_time_t* t);                            // in the board's zone; false: the board has no time (all 0)
+bool tk_zone_time(const char* zone, tk_time_t* t);      // in any zone by its IANA name ("Asia/Tokyo"); false also for an unknown name
+const char* tk_zone(void);                              // the board's zone ("Europe/Berlin"), "" as long as no PC has named one: tk_local() is UTC then
 
 // The board's time, RTC or not: seconds since 1970, or 0 when it has none; and its local time as text.
 int64_t tk_now(void);

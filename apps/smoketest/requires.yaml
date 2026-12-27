@@ -1,5 +1,5 @@
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -17,7 +17,7 @@ design:
   grid: {short: 240, long: 320}         # the abstract screen; the scale is how often it fits, in whole steps
   aspect: {min: 0.50, max: 0.80}        # shorter side / longer side the design accepts
   scale: {kind: integer, min: 1}        # the 8x16 font is scaled in whole steps only
-  font: {name: font8x16, cell_px: [8, 16], cap_px: 10, file: apps/smoketest/main/font8x16.c}
+  font: {name: font8x16, cell_px: [8, 16], cap_px: 10, file: boards/esp32/board/font8x16.c}
   line_gap_px: 2                        # a text line is 16 x scale + 2 pixels high
   margin_px: 6                          # between the text blocks and the colour bars
   top:

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R8** (P1 = proof of concept, V1 = first version, R8 = its ninth release) |
-| Magic | `TGXS-P1V1R8-20261226` |
+| Version | **P1V1R9** (P1 = proof of concept, V1 = first version, R9 = its tenth release) |
+| Magic | `TGXS-P1V1R9-20261226` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
@@ -11,7 +11,25 @@
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R8
+## New in P1V1R9
+
+**Target-XS for any app, with LVGL, and everything an AI needs to write one.**
+
+- The board layer is out of the Smoketest: `boards/esp32/board` with one interface, `tgxs.h`. The Smoketest is now about 200 lines and the
+  example of how to use it; what it shows is unchanged.
+- An app is a folder with `requires.yaml` and `main/`, no build files. `build.sh --app`, `factory flash --app`, `factory fits` and
+  `factory preview` with the folder.
+- LVGL 9.4.0 for apps with `ui: lvgl` (`tgxs_lvgl.h`), fetched once and pinned to its commit.
+- Design by regions: areas in percent, upright and wide; the resolver picks the largest font each text fits in, refuses overlaps, judges text and touch
+  targets on every board. `ui/fonts`: Montserrat from 12 to 160 px, umlauts, digits of equal width.
+- `tools/preview.py` runs an LVGL app unchanged on the PC: pictures per board, taps, a board without a time, cut-off texts.
+- For apps: `tk_local()`, `tk_zone_time()`, `tgxs_load()`, `tgxs_save()`.
+- `docs/target-xs-model.md`: all of this in one file, made from the sources. `prompt/`: the prompt template that goes with it, English and German.
+- A build after a small change takes seconds: what has not changed is not generated anew.
+- `tools/requirements.txt` has one more package on Linux (Pillow): the Python environment is made anew once.
+- Fixed: `factory flash` named the boards it has images for wrongly when one was missing ("st_ws28b").
+
+## P1V1R8
 
 **The battery, parts a user adds, and a hardware directory.**
 

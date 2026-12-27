@@ -1,5 +1,5 @@
 // Target-XS - Smoketest: the screen, drawn from the resolved layout (devapp.h); shared with the PC preview
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Every size and position comes from devapp.h, which tools/resolve.py wrote from the app's basic design
@@ -68,12 +68,4 @@ void screen_draw_static(const char* reason) {
     if (APP_COPYRIGHT_LINES == 1) screen_line(APP_ROW_COPYRIGHT, APP_COPYRIGHT, C_DIM);
     else { screen_line(APP_ROW_COPYRIGHT + 1, APP_COPYRIGHT_1, C_DIM); screen_line(APP_ROW_COPYRIGHT, APP_COPYRIGHT_2, C_DIM); }
     corners();
-}
-
-// a mark in a corner for the touch calibration: an L of two bars, 20 pixels long and 4 wide, into the corner
-void screen_corner_mark(int x, int y, uint16_t c) {
-    int L = 20, t = 4;
-    int x0 = x == 0 ? 0 : W - L, y0 = y == 0 ? 0 : H - L;
-    disp_fill(x0, y == 0 ? 0 : H - t, L, t, c);
-    disp_fill(x == 0 ? 0 : W - t, y0, t, L, c);
 }

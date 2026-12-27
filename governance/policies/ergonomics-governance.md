@@ -5,8 +5,8 @@ domain: ergonomics
 title: Ergonomics governance
 status: example
 owner: Thomas Walloschke
-version: P1V1R8
-magic: TGXS-P1V1R8-20261226
+version: P1V1R9
+magic: TGXS-P1V1R9-20261226
 standard: ../standards/ergonomics/internal-ergonomics-standard.md
 exceptions: ../exceptions/approved-deviations/
 ---

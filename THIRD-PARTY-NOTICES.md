@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- Target-XS P1V1R8 | Magic: TGXS-P1V1R8-20261226 | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R9 | Magic: TGXS-P1V1R9-20261226 | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Nothing below is copied into this repository except where said; the tools are installed or used from their own sources.
 
@@ -13,8 +13,11 @@ Nothing below is copied into this repository except where said; the tools are in
 | tzdata 2026.6 (IANA time zone database 2026f) | `tools/mktz.py` makes `catalog/timezones.json`, the boards' tables and `docs/settime.html` from it; the rules are in the firmware | IANA data: public domain; the package: Apache-2.0 |
 | tzlocal 5.4.5 | the PC's time zone as an IANA name | MIT |
 | Pillow | `tools/preview.py` only: writes the preview pictures (not needed for building or flashing) | MIT-CMU (HPND) |
-| DejaVu Sans Mono | `tools/mkfont.py` renders it into the 8 × 16 bitmap font `apps/smoketest/main/font8x16.c` (in the firmware) | Bitstream Vera licence with DejaVu changes in the public domain: free to use and embed |
+| LVGL 9.4.0 (LVGL Kft) | linked into the images of apps with `ui: lvgl`; fetched by `tools/lvgl.py`, not in this repository. LVGL contains further parts under their own licences: see its COPYRIGHTS.md | MIT |
+| Montserrat Medium | `tools/mkuifont.py` makes `ui/fonts/*.c` from it (in this repository, in the firmware of LVGL apps) | SIL Open Font License 1.1, `ui/fonts/OFL.txt` |
+| lv_font_conv 1.5.3 | only to make those fonts anew | MIT |
+| DejaVu Sans Mono | `tools/mkfont.py` renders it into the 8 × 16 bitmap font `boards/esp32/board/font8x16.c` (in the firmware) | Bitstream Vera licence with DejaVu changes in the public domain: free to use and embed |
 
 Board facts (pins, timings, register tables) come from the vendors' published documentation and examples, and
 from measurements on our boards; each value in `boards/esp32/devices/*.yaml` says which. No vendor code is included: the
-drivers in `apps/smoketest/main` and `boards/esp32/` are our own.
+drivers in `boards/esp32/` are our own.

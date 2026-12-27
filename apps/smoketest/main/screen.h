@@ -1,8 +1,8 @@
 // Target-XS - Smoketest: the screen, drawn from the resolved layout (devapp.h)
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
-#include "hal.h"
+#include "tgxs.h"
 
 #define W DEV_DISP_W
 #define H DEV_DISP_H
@@ -20,4 +20,3 @@
 void screen_draw_static(const char* reason);
 void screen_bars_repaint(int x, int y, int w, int h);
 void screen_line(int row_from_bottom, const char* s, uint16_t fg);   // a row below -1: not shown
-void screen_corner_mark(int x, int y, uint16_t c);

@@ -1,5 +1,5 @@
 // Target-XS - PC preview: the display calls of the apps, drawn into a picture instead of a panel
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // disp_fill and disp_text as the board's disp.c does them (same clipping, same glyph scaling), into an

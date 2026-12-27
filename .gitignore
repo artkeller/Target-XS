@@ -1,9 +1,12 @@
-# Target-XS - P1V1R8
+# Target-XS - P1V1R9
 _local/
 backups/
-apps/smoketest/out/
+apps/*/out/
 __pycache__/
 *.pyc
 boards/esp32/analyzer/out/
+tests/*/out/
+tests/*/firmware/
+tests/*/preview/
 tests/clock_app/build/
 tests/clock_app/sdkconfig

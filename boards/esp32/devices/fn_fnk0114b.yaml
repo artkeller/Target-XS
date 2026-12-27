@@ -1,5 +1,5 @@
 # Target-XS - Freenove ESP32 Display 2.8" (FNK0114B, ST7789)
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Freenove is a trademark of its owner; not affiliated.
 id: fnk0114b

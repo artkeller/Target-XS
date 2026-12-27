@@ -1,6 +1,6 @@
 # Target-XS
 
-<!-- Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
@@ -16,6 +16,7 @@ und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein e
 | Werks-Firmware sichern, Board bestimmen, flashen | [Sicherung](#vor-jedem-flashen-sicherung-der-werks-firmware) |
 | die Uhr stellen | `factory settime`, [Die Uhr](#die-uhr) |
 | Akku oder ein Zusatzteil nutzen | [Zusatzteile und Akku](#zusatzteile-und-akku) |
+| eine App schreiben, selbst oder mit einer KI | [Eigene App](#eigene-app-selbst-oder-mit-einer-ki) |
 | ein Board, Teil oder einen Stecker ergänzen | Ende von [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
 
 Drei Ebenen: `catalog/` und `schema/` (Namen der Fähigkeiten, Formate; plattformneutral), `apps/` oder das
@@ -68,8 +69,9 @@ factory.cmd list                        die Sicherungen; "ok" = vollständig, SH
 factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, Bereich für Bereich mit dem Board verglichen
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R8.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R9.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
+factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
                                         keine Sicherung (Firmware ab P1V1R7 auf dem Board); --zone Asia/Tokyo legt eine
                                         Zone am Board fest, --zone auto nimmt wieder die des PCs
@@ -119,21 +121,35 @@ Alles bleibt in diesem Ordner (`_local/`, `backups/`; anderswo nur der Ordner, d
 kein Autostart, kein sudo; der serielle Port ist nur offen, solange ein Befehl läuft. `factory.cmd` fragt, bevor es Python mit
 winget installiert.
 
-## Aus einem anderen Projekt nutzen (MCS4-Twin und andere)
+## Eigene App, selbst oder mit einer KI
 
-Die Ebenen bleiben getrennt: Die App (z. B. der ESP32-Teil von MCS4-Twin) legt in ihrem eigenen Repo fest, was
-sie braucht; Katalog und Schema sind plattformneutral; `boards/esp32/` ist die ESP32-Ebene (Board-Dateien,
-Boardprüfung, Treiber, Analyzer, factory) und entscheidet je Board, ob es passt:
+Eine App ist ein eigener Ordner - und ein eigenes Repository - mit `requires.yaml` und ihren C-Quellen in `main/`. Keine Build-Dateien, keine Pins,
+keine Größen: Das Manifest sagt, was die App braucht und wie ihr Bildschirm aufgeteilt ist, in Prozent; den Rest bringt Target-XS.
+
+| was | wo |
+|---|---|
+| die ganze Beschreibung: Manifest, Design, Schriften, Schnittstellen, der Smoketest als Beispiel | [docs/target-xs-model.md](docs/target-xs-model.md) (englisch) |
+| der Prompt für eine KI: ein fester Rahmen und ein Teil für deine App | [prompt/app-prompt.de.md](prompt/app-prompt.de.md), [English](prompt/app-prompt.md) |
+
+**Mit einer KI:** Prompt kopieren, Teil B ausfüllen, `docs/target-xs-model.md` anhängen. Die KI antwortet erst mit einem Konzept; nach „go“ liefert sie die
+Dateien. Leg sie in einen Ordner neben diesen, dann:
 
 ```
-python tools/tgxs.py release ../mcs4-twin/esp32/requires.yaml
-python tools/tgxs.py gen ws28b out/gen --manifest ../mcs4-twin/esp32/requires.yaml
+./factory.sh fits ../meine-app                  welche Boards passen, Layout und Urteil auf jedem
+./factory.sh preview ../meine-app               die echte App am PC, ein Bild je Board: erst ansehen, dann flashen
+./build.sh --app ../meine-app --all             die Images, nach ../meine-app/firmware
+./factory.sh flash --app ../meine-app           bestimmt das Board und flasht das Image dafür
 ```
 
-Board-seitige Einstellungen einer App (z. B. das MCS4-Layout) bleiben in der Board-Datei unter `apps:`; eine
-Board-Datei setzt nie eine Anforderung. Die genutzte Version von Target-XS wird in der App festgehalten.
-Eine Board-Ebene für eine andere Plattform (RP2040, Raspberry Pi, ...) kommt neben `boards/esp32/` und nutzt
-Katalog und Schema: dann gilt eine Anforderungsdatei für alle Plattformen.
+und gib der KI zurück, was sie sagen. Die Vorschau braucht gcc und Linux oder WSL; alles andere holen sich die Werkzeuge selbst
+nach `_local/`.
+
+**LVGL.** Eine App mit `ui: lvgl` bekommt LVGL 9.4.0, einmal von GitHub nach `_local/` geholt und gegen seinen Commit geprüft. Jede Region des Layouts
+nennt ihren längsten Text; der Resolver nimmt die größte Schrift, in die er passt, und beurteilt Lesbarkeit und Berührflächen auf jedem Board.
+
+Ein Projekt, das nur die Board-Daten will (MCS4-Twin), erzeugt sie wie bisher aus seinem Manifest:
+`python tools/tgxs.py gen ws28b out/gen --manifest ../mcs4-twin/esp32/requires.yaml`. Board-seitige Einstellungen einer App bleiben in der
+Board-Datei unter `apps:`. Die genutzte Version von Target-XS wird in der App festgehalten.
 
 ## Smoketest-App
 
@@ -215,8 +231,12 @@ außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit W
 byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
 
-## Was getestet ist (P1V1R8)
+## Was getestet ist (P1V1R9)
 
+- Apps (P1V1R9), in den Tests: Regionen auf allen vier Boards, Ortszeit für 20006 Zeitpunkte in 598 Zonen, das Modell-Dokument gegen
+  seine Quellen, die Vorschau mit Antippen. In QEMU auf einem Ersatz-Board: Smoketest und eine LVGL-App starten, laufen und
+  beantworten `settime`; ohne PSRAM lässt die LVGL-Test-App rund 250 KB Speicher frei. Die Bilder des Smoketests sind die von P1V1R8, bis
+  auf die Version. **An den Boards: offen** - der Smoketest nach dem Umzug seiner Treiber, LVGL mit Bild, Touch und Tempo.
 - Zusatzteile und Akku, in den Tests: Auf keinem Board wird je eine belegte Adresse angesprochen; der Messchip direkt und
   hinter einem Adressumsetzer gefunden, ein fremdes Teil erkannt; die Tendenz an 6000 simulierten Kurven. In QEMU der
   echte Code und das echte `factory options` mit einem Ersatz für den Chip über vier Starts. **An den Boards: offen** -
@@ -274,7 +294,7 @@ Gemessen heißt: an unseren Boards oder im Emulator gesehen, am genannten Tag; a
 - Flash lesen: am Windows-ARM64-Notebook scheitert das Lesen bei 460800 und 921600 Baud („Corrupt data“), über
   den CH340 wie über den eigenen USB des S3, an zwei Anschlüssen und auch unter WSL; Schreiben mit 921600
   funktioniert. Die Sicherung schaltet auf 230400 herunter, das liest dort sauber. Die Ursache ist offen.
-- Die Uhr (P1V1R8), in den Tests: alle 598 Zonen, 27478 Umstellungen bis 2099, mit dem Code der Boards gegen Pythons
+- Die Uhr (P1V1R7), in den Tests: alle 598 Zonen, 27478 Umstellungen bis 2099, mit dem Code der Boards gegen Pythons
   zoneinfo, jeweils auf die Sekunde; beschädigte und unmögliche Zeilen abgelehnt; RTC-Register hin und zurück bis
   2099; das Batterie-Urteil in 12 Fällen. In QEMU der echte Uhrdienst und das echte `factory settime` mit
   nachgebildetem RTC-Chip über vier Starts: nie gestellt, zwei Stunden weitergelaufen, Zeit verloren, Ortszeit.

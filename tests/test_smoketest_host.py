@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - host tests of Smoketest parts that need no board: panel identity matching, the font
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import os
 import re
@@ -53,12 +53,13 @@ def main():
             ok(got == ["1", "1", "1", "0", "0", "0", "0"], "panel identity: dummy byte, dummy bit, ST7796, no reply refused (%s)" % got)
         finally:
             shutil.rmtree(tmp)
-    font = open(os.path.join(ROOT, "apps", "smoketest", "main", "font8x16.c"), encoding="utf-8").read()
+    font = open(os.path.join(ROOT, "boards", "esp32", "board", "font8x16.c"), encoding="utf-8").read()
     rows = re.findall(r"\{((?:0x[0-9A-F]{2}, ){15}0x[0-9A-F]{2})\}", font)
     ok(len(rows) == 95, "font: 95 glyphs of 16 rows")
     ok(all(v == "0x00" for v in rows[0].split(", ")), "font: the space is empty")
     # static decision: a part the board lacks has no code at all - no stand-in that answers "not there"
-    src = "".join(open(os.path.join(ROOT, "apps", "smoketest", "main", f), encoding="utf-8").read() for f in ("hal.c", "touch.c", "main.c", "hal.h"))
+    src = "".join(open(os.path.join(ROOT, *f.split("/")), encoding="utf-8").read() for f in ("boards/esp32/board/hal.c", "boards/esp32/board/touch.c", "boards/esp32/board/hal.h",
+                                                                                              "boards/esp32/board/start.c", "apps/smoketest/main/main.c"))
     ok(not re.search(r"\b(snd_present|led_present|touch_present|hal_log_caps)\b", src), "Smoketest: no presence stand-ins left")
     ok(not re.search(r"bool (imu_init|imu_read|rtc_read)\([^)]*\) \{[^}]*return false; \}", src), "Smoketest: no sensor stubs that return false")
     for f in ("SOUND", "LED", "IMU", "RTC"):

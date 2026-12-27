@@ -1,6 +1,6 @@
 # Target-XS
 
-<!-- Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
@@ -17,7 +17,7 @@ backup of the factory firmware first). Programs carry no board knowledge of thei
 | set the clock | `factory settime`, [the clock](#the-clock) |
 | use a battery or a part you added | [added parts and the battery](#added-parts-and-the-battery) |
 | add a board, a part or a plug | the end of [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
-| let your own app use all this | [from another project](#using-target-xs-from-another-project-mcs4-twin-and-others) |
+| write an app, by hand or with an AI | [your own app](#your-own-app-by-hand-or-with-an-ai) |
 
 Three layers:
 
@@ -35,7 +35,7 @@ Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R8:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R9:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -56,22 +56,29 @@ catalog/timezones.json        the time zones of the world, made from the IANA da
 schema/app.schema.json        what an app manifest may contain (strict)
 schema/option.schema.json     what the file of an added part may contain (strict)
 schema/board.schema.json      what a board file may contain (strict)
-apps/smoketest/                  the Smoketest app: requires.yaml and its ESP-IDF sources
+apps/smoketest/               the Smoketest app: requires.yaml and main/, the example of how an app uses all this
+prompt/                       the prompt for an AI that writes an app (English, German)
+ui/fonts/                     the fonts of LVGL apps, with their measures
 boards/esp32/devices/*.yaml   one file per ESP32 board (init/: register tables)
 boards/esp32/planned/         boards that come next: notes with sources, nothing is built from them
 boards/esp32/options/         finds added parts, keeps them as a profile on the board
 boards/esp32/battery/         the lithium battery: voltage and tendency
+boards/esp32/board/           the board layer: start, display, touch, sound, ...; its interface for apps is include/tgxs.h
+boards/esp32/lvgl_port/       LVGL on the boards: tgxs_lvgl.h
+boards/esp32/app/             the ESP-IDF project around any app
 boards/esp32/devguard/        the board check, shared by the analyzer and the apps
 boards/esp32/timekeep/        the clock service: UTC in the RTC, local time by zone, battery judgement, settime
 boards/esp32/analyzer/        the board analyzer (ESP-IDF), one image per chip target
-tools/tgxs.py                 check, list, show, caps, match, options, release, gen, boards, target, docs
+tools/tgxs.py                 check, list, show, caps, match, app, options, release, gen, boards, target, docs
 tools/resolve.py              the resolver: an app's design mapped to each board, with an ergonomic verdict
 tools/preview.py              the app's screen on every board as pictures, before anything is flashed
 tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
 docs/settime.html             sets a board's clock from the browser (Web Serial)
-build.sh                      builds the analyzers and the Smoketest images
+tools/mkmodel.py              makes docs/target-xs-model.md; tools/lvgl.py fetches LVGL, tools/mkuifont.py makes ui/fonts
+build.sh                      builds an app (default: the Smoketest) and the analyzers
 docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
+docs/target-xs-model.md       Target-XS for whoever writes an app without this repository (generated)
 firmware/                     the released images with SHA-256 and write address, and the release list
 tests/                        run_tests.sh: catalog, boards, apps, host and emulator tests
 ```
@@ -124,8 +131,9 @@ factory.cmd list                        the backups; "ok" = complete and its SHA
 factory.cmd verify                      the newest backup: what is inside, and region by region against the board
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R8.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R9.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
+factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
                                         no backup (firmware P1V1R7 or newer on the board); --zone Asia/Tokyo fixes a
                                         zone on the board, --zone auto takes the PC's again
@@ -306,27 +314,42 @@ the last ten minutes and is said after three at the earliest, only when it is cl
 or off) moves the voltage too and can look like a tendency for some minutes; and with nothing plugged in, the charger
 may hold its output near 4.2 V, which looks like a full battery.
 
-## Using Target-XS from another project (MCS4-Twin and others)
+## Your own app, by hand or with an AI
 
-The layers stay apart:
+An app is a folder of its own - and a repository of its own - with `requires.yaml` and its C sources in `main/`. No build files, no pins, no
+sizes: the manifest says what the app needs and how its screen is arranged, in percent; Target-XS brings the rest.
 
-| layer | what | platform |
-|---|---|---|
-| the app (e.g. MCS4-Twin's ESP32 part) | its logic and its manifest: which capabilities it requires, which it can use | neutral |
-| capability catalog and app schema | the names (display, touch, rtc, ...) and the manifest format | neutral |
-| Target-XS board layer `boards/esp32/` | board files, board check, drivers, analyzer, factory | ESP32 |
+| what | where |
+|---|---|
+| the whole description: manifest, design, fonts, interfaces, the Smoketest as example | [docs/target-xs-model.md](docs/target-xs-model.md) |
+| the interface of the board, with or without LVGL | `boards/esp32/board/include/tgxs.h`, `boards/esp32/lvgl_port/include/tgxs_lvgl.h` |
+| the prompt for an AI: a fixed frame, and a part for your app | [prompt/app-prompt.md](prompt/app-prompt.md), [Deutsch](prompt/app-prompt.de.md) |
 
-The app defines what it needs, in its own repository; Target-XS decides per board whether that fits:
+**With an AI:** copy the prompt, fill in part B, attach `docs/target-xs-model.md`. The AI first answers with a concept; after "go" it delivers the
+files. Put them into a folder beside this one, then:
 
 ```
-python tools/tgxs.py release ../mcs4-twin/esp32/requires.yaml        which boards, and why not
+./factory.sh fits ../my-app                  which boards it fits, its layout and verdict on each
+./factory.sh preview ../my-app               the real app on the PC, a picture per board: look before you flash
+./build.sh --app ../my-app --all             the images, into ../my-app/firmware
+./factory.sh flash --app ../my-app           finds out the board and flashes the image for it
+```
+
+and give what they say back to the AI. The preview needs gcc, and Linux or WSL; everything else the tools need they fetch into
+`_local/` themselves.
+
+**LVGL.** An app with `ui: lvgl` gets LVGL 9.4.0, fetched once from GitHub into `_local/` and checked against its commit. Layout regions carry
+the longest text they will show; the resolver takes the largest font it fits in and judges legibility and touch targets on each board.
+
+A project that only wants the board data (MCS4-Twin) generates it from its own manifest, as before:
+
+```
 python tools/tgxs.py gen ws28b out/gen --manifest ../mcs4-twin/esp32/requires.yaml
 ```
 
-Board-side settings of an app (such as the MCS4 layout) stay in the board file under `apps:`; a board file
-never states a requirement. Pin the version of Target-XS the app builds against, so board data does not
-change underneath it. A board layer for another platform (RP2040, Raspberry Pi, ...) sits beside `boards/esp32/`
-and uses the same catalog and schema: then one manifest serves every platform.
+Board-side settings of an app (such as the MCS4 layout) stay in the board file under `apps:`; a board file never states a requirement. Pin the
+version of Target-XS an app builds against, so board data does not change underneath it. A board layer for another platform (RP2040,
+Raspberry Pi, ...) sits beside `boards/esp32/` and uses the same catalog and schema: then one manifest serves every platform.
 
 ## The Smoketest app
 
@@ -347,17 +370,18 @@ that each part moves:
   something measures it;
 - the copyright line bottom left.
 
-On the serial console it reports the built-in parts with their state and grade (`features: ...; left out:
+The app itself is about 200 lines; everything about boards is below `tgxs.h`. On the serial console it reports the built-in parts with their state and grade (`features: ...; left out:
 ...`) and how much of its stack was never used, at start and every 5 s.
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R8.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R9.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
 ```
-./build.sh ws43b       or   ./build.sh --all
+./build.sh ws43b       or   ./build.sh --all                      the Smoketest (--all: the analyzers as well)
+./build.sh --app ../my-app ws43b   or   ./build.sh --app ../my-app --all
 ```
 
 `build.sh` takes ESP-IDF from `idf.py` on the PATH, else from `IDF_PATH`, else from its own copy in `_local/`.
@@ -366,12 +390,12 @@ Without any of these it installs ESP-IDF 5.5.6 itself, once, into `_local/esp-id
 outside this folder; a few GB). Its Python environment for the tools comes from `factory.sh`, made if missing.
 Another ESP-IDF version builds too, with a warning: its images are not byte for byte the released ones.
 
-The build writes `apps/smoketest/out/<id>/` (generated files, the three flash parts) and the image to `firmware/`,
-which `factory flash` writes. A board the app does not fit is skipped with the reason; `--all` also writes the
+The build writes `out/<id>/` in the folder of the app and the image to `firmware/`, which `factory flash` writes - here for the
+Smoketest, in its own folder for any other app. A board the app does not fit is skipped with the reason; `--all` also writes the
 release list `firmware/release_smoketest_<version>.json` (built boards with SHA-256, skipped ones with the reason). A self-built image is your own version: see NOTICE.md for name
 and version of modified builds. Images are used at your own risk.
 
-## What is tested (P1V1R8)
+## What is tested (P1V1R9)
 
 - In the tests: the resolved Smoketest layout equals, on all four boards, the layout the app computed before
   (scale, line height, bars, the row of each line); a row yields by rank when the bars get less than their
@@ -436,6 +460,11 @@ Measured means: seen on our boards or in the emulator, on the date named; everyt
   the RTC chip over four starts: never set, went on for two hours, lost its time, held local time. The web page
   against a stand-in board in Chromium. On the boards: open, above all the battery judgement (real cells, the
   300 s, the expander of the 2.8B) and the clock task's stack there.
+- Apps (P1V1R9), in the tests: regions on all four boards (every longest text fits, overlaps and foreign characters refused), local time for
+  20006 moments in 598 zones against Python's zoneinfo, the model document against its sources, the preview with a tap and a cut-off
+  text. In QEMU, on a stand-in board without a panel to check: the Smoketest and an LVGL app start, run their loop and answer
+  `settime`; on an ESP32 without PSRAM the LVGL test app leaves about 250 KB of memory free. The Smoketest's pictures are those of
+  P1V1R8, except the version. **On the boards: open** - the Smoketest after its drivers moved, LVGL's drawing and touch, its speed.
 - Added parts and the battery (P1V1R8), in the tests: on every board, no address the board uses is ever asked; the gauge
   found directly and behind a translator, a stranger at its address told apart; the tendency on 6000 simulated curves;
   the registers as values. In QEMU, the real code and the real `factory options` with a stand-in gauge over four

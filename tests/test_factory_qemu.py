@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - factory backup, refusal, Smoketest flash and restore against an emulated ESP32 (QEMU)
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Needs qemu-system-xtensa from ESP-IDF (QEMU_XTENSA, or found under IDF_TOOLS_PATH) and a Python with
@@ -126,7 +126,7 @@ def main():
     p = qemu(q, flash, True, None, port)
     url = "socket://127.0.0.1:%d" % port
     try:
-        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R8.bin")
+        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R9.bin")
         built = os.path.isfile(fw_b)
         if built:
             rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
@@ -146,7 +146,7 @@ def main():
         rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "ws28b")
         ok(rc != 0 and "needs an esp32s3" in last[0], "an ESP32-S3 image is refused on an ESP32")
         rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "nosuch")
-        ok(rc != 0 and "no Smoketest image" in last[0], "an unknown board id is refused with the list of images")
+        ok(rc != 0 and "no image of smoketest" in last[0] and "fnk0114b" in last[0], "an unknown board id is refused with the list of images")
         if built:
             rc, last, text = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
             now = open(flash, "rb").read()
@@ -198,7 +198,7 @@ def main():
         p.terminate()
         p.wait()
     # verify: a flash with a real layout (the Smoketest image), backed up, then compared with the board
-    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R8.bin")
+    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R9.bin")
     if os.path.isfile(fw):
         env2 = dict(env, TGXS_BACKUPS=os.path.join(tmp, "backups2"))
         lay = bytearray(b"\xff" * (4 << 20))
@@ -212,7 +212,7 @@ def main():
         try:
             run(py, env2, "backup", "--port", url, "--baud", "115200")
             rc, last, text = run(py, env2, "verify", "--port", url, "--baud", "115200")
-            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R8" in text and "MD5 of the table matches" in text,
+            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R9" in text and "MD5 of the table matches" in text,
                "verify: file, bootloader, partition table, app and every region against the chip")
         finally:
             p.terminate()
@@ -263,11 +263,11 @@ def main():
         p.wait()
         ok("board check failed" in text and "nothing is driven" in text and "panel %dx%d up" not in text,
            "Smoketest in the emulator: no panel answers, the board check stops it")
-        ok("Smoketest P1V1R8 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
+        ok("smoketest P1V1R9 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
         m = re.search(r"stack: (\d+) of \d+ bytes never used \(after the board check\)", text)
         ok(bool(m), "Smoketest: reports its measured stack after the board check (%s bytes never used)" % (m.group(1) if m else "-"))
     # the board analyzer for the ESP32, started directly: no panel answers, so "none", and no clock service
-    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R8.bin")
+    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R9.bin")
     if os.path.isfile(an):
         img = bytearray(b"\xff" * (4 << 20))
         b = open(an, "rb").read()

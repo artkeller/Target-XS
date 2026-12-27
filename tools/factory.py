@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -26,9 +26,14 @@
                                                            its clock and time zone - with a backup only
     python tools/factory.py flash   [--port P] [--zone Z] [id]  without id: analyze first, then the Smoketest app for the board
                                                            found; with id: flash firmware/smoketest_<id>_<version>.bin
+                                                           --app <name or folder>: another app than the Smoketest, built
+                                                           with build.sh --app
                                                            - refused without a backup of exactly this board (MAC);
                                                            afterwards the app's board check is read from the log
                                                            and the clock is set
+    python tools/factory.py fits    <app>                  no board needed: which boards an app fits, its layout and verdict on each
+    python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux or
+                                                           WSL with gcc; switches: python tools/preview.py)
     python tools/factory.py recal   [--port P]             erase the board's NVS (where the Smoketest keeps its touch
                                                            calibration, and the time zone) and restart: the board calibrates again. Only
                                                            for a board whose file says its touch is calibrated (the
@@ -66,8 +71,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R8"
-MAGIC = "TGXS-P1V1R8-20261226"
+VERSION = "P1V1R9"
+MAGIC = "TGXS-P1V1R9-20261226"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -829,8 +834,8 @@ def recal(port, baud):
     whose file says its touch is calibrated, with a backup only, after asking"""
     import re
     # which board: the app running on it says so in its first line; else what flash/analyze recorded
-    lines = _watch(port, 6, until=("Target-XS Smoketest",), show=VERB >= 2, reset=True)
-    app = next((m.group(1) for m in (re.search(r"Target-XS Smoketest \S+, magic \S+, board (\S+)", l) for l in lines) if m), None)
+    lines = _watch(port, 6, until=("Target-XS Smoketest", "TGXS app:"), show=VERB >= 2, reset=True)
+    app = next((m.group(1) for m in (re.search(r"(?:TGXS app: |Target-XS Smoketest ).*, board (\S+)", l) for l in lines) if m), None)
     esptool, cmds, esp = _connect(port, baud)
     mac = _mac(esp)
     known = _boards().get(mac)
@@ -861,7 +866,7 @@ def recal(port, baud):
     print("factory: board %s is a %s (%s touch, %s; %s), NVS partition '%s' at 0x%X, %d KB" % (
         mac, dev, (touch.get("sense") or {}).get("kind", "?"), touch.get("controller", "?"),
         "said by its app" if app else "recorded at its last analyze or flash", lb, o, n // 1024))
-    print("         Erasing it removes everything the app keeps there; for the Smoketest that is the touch calibration\n         and the time zone (factory settime brings the zone back).")
+    print("         Erasing it removes everything the app keeps there; the touch calibration,\n         the time zone and the app's own settings (factory settime brings the zone back).")
     if not _confirm("Type RECAL to erase it: ", "RECAL"):
         cmds.reset_chip(esp)
         sys.exit("factory: not erased")
@@ -931,9 +936,19 @@ def analyze(port, baud, zone=None):
     return result
 
 
-def flash_smoketest(port, baud, dev_id, zone=None):
+def _app(app):
+    """(name, version, folder of its images) of an app: from apps/ of this folder, or a folder of its own"""
+    if app == "smoketest":
+        return app, VERSION, os.path.join(ROOT, "firmware")
+    import tgxs
+    i = tgxs.app_info(app)
+    return i["app"], i["version"], os.path.join(i["home"], "firmware")
+
+
+def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
     _zone_choice(zone)          # a wrong --zone stops here, before anything is written
-    img = os.path.join(ROOT, "firmware", "smoketest_%s_%s.bin" % (dev_id, VERSION))
+    name, version, fw = _app(app)
+    img = os.path.join(fw, "%s_%s_%s.bin" % (name, dev_id, version))
     try:
         with open(img + ".json", encoding="utf-8") as f:
             meta = json.load(f)
@@ -942,14 +957,15 @@ def flash_smoketest(port, baud, dev_id, zone=None):
     except (OSError, ValueError, IndexError):
         # not built for this board on purpose? The release list says why (a requirement the board lacks).
         try:
-            with open(os.path.join(ROOT, "firmware", "release_smoketest_%s.json" % VERSION), encoding="utf-8") as f:
+            with open(os.path.join(fw, "release_%s_%s.json" % (name, version)), encoding="utf-8") as f:
                 rel = {b["board"]: b for b in json.load(f)["boards"]}
         except (OSError, ValueError, KeyError):
             rel = {}
         if dev_id in rel and not rel[dev_id].get("built"):
-            sys.exit("factory: the Smoketest app is not built for %s: %s - nothing flashed" % (dev_id, rel[dev_id].get("reason", "?")))
-        known = sorted(os.path.basename(x)[7:-len("_%s.bin" % VERSION)] for x in glob.glob(os.path.join(ROOT, "firmware", "smoketest_*_%s.bin" % VERSION)))
-        sys.exit("factory: no Smoketest image for %r in firmware/ (there are: %s)" % (dev_id, ", ".join(known) or "none"))
+            sys.exit("factory: %s is not built for %s: %s - nothing flashed" % (name, dev_id, rel[dev_id].get("reason", "?")))
+        head, tail = name + "_", "_%s.bin" % version
+        known = sorted(os.path.basename(x)[len(head):-len(tail)] for x in glob.glob(os.path.join(fw, head + "*" + tail)))
+        sys.exit("factory: no image of %s %s for %r in %s (there are: %s)" % (name, version, dev_id, fw, ", ".join(known) or "none"))
     if _sha256(img) != want:
         sys.exit("factory: %s does not match its SHA-256 - not flashed" % os.path.basename(img))
     esptool, cmds, esp = _connect(port, baud)
@@ -957,8 +973,8 @@ def flash_smoketest(port, baud, dev_id, zone=None):
     chip = esp.CHIP_NAME.replace("-", "").lower()
     if chip != meta["target"]:
         cmds.reset_chip(esp)
-        sys.exit("factory: this board is an %s, the Smoketest image for %s needs an %s - not flashed"
-                 % (esp.CHIP_NAME, dev_id, meta["target"]))
+        sys.exit("factory: this board is an %s, the %s image for %s needs an %s - not flashed"
+                 % (esp.CHIP_NAME, name, dev_id, meta["target"]))
     mine = [b for b in _backups() if b.get("mac") == mac and os.path.isfile(b["_bin"]) and _sha256(b["_bin"]) == b.get("sha256")]
     if not mine:
         cmds.reset_chip(esp)
@@ -970,13 +986,13 @@ def flash_smoketest(port, baud, dev_id, zone=None):
                         % (mac, known, dev_id, dev_id), dev_id):
             cmds.reset_chip(esp)
             sys.exit("factory: not flashed")
-    say("factory: writing the Smoketest - %s" % _write_image(cmds, esp, img, int(meta["address"], 0)))
+    say("factory: writing %s %s - %s" % (name, version, _write_image(cmds, esp, img, int(meta["address"], 0))))
     cmds.reset_chip(esp)
     try:
         esp._port.close()
     except Exception:
         pass
-    say("factory: Smoketest %s for %s flashed to %s; the board restarts - its board check:" % (meta.get("version", "?"), dev_id, mac))
+    say("factory: %s %s for %s flashed to %s; the board restarts - its board check:" % (name, version, dev_id, mac))
     # The image itself decides whether the board is the one it is for (its board check, before anything is
     # driven); its verdict comes on the serial log within a few seconds.
     lines = _watch(port, 15, until=("board check passed", "panel answers", "display did not start"), show=False)
@@ -987,7 +1003,7 @@ def flash_smoketest(port, baud, dev_id, zone=None):
         say("  | " + l)
     if any("board check passed" in l for l in lines):
         _remember_board(mac, dev_id)
-        say("factory: the board is a %s - the Smoketest app runs" % dev_id)
+        say("factory: the board is a %s - %s runs" % (dev_id, name))
         if not _clock_talk(port, _zone_choice(zone), 12).report():
             err("factory: the clock was not set - try 'factory settime'")
         return 0
@@ -1137,7 +1153,16 @@ def main(argv=None):
         while f in argv:
             argv.remove(f)
             VERB = v
-    ap = argparse.ArgumentParser(description="factory backup, restore and Smoketest flashing (Target-XS %s)" % VERSION)
+    if argv[:1] in (["fits"], ["preview"]):         # the tools for apps, with this environment
+        sys.path.insert(0, HERE)
+        if argv[0] == "preview":
+            import preview
+            return preview.main(argv)
+        import resolve
+        if len(argv) < 2:
+            sys.exit("factory: fits which app? factory fits ../my-app")
+        return resolve.main(argv)
+    ap = argparse.ArgumentParser(description="factory backup, restore and flashing of apps (Target-XS %s)" % VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("backup", "restore", "flash", "analyze", "recal"):
         p = sub.add_parser(name)
@@ -1148,6 +1173,7 @@ def main(argv=None):
         if name == "restore":
             p.add_argument("file", nargs="?", help="a backup (name or path); default: the newest of the attached board")
         if name == "flash":
+            p.add_argument("--app", default="smoketest", help="another app: its name in apps/, or its folder (built with build.sh --app)")
             p.add_argument("device", nargs="?", help="board id; default: the one the board analyzer finds")
     sub.add_parser("list")
     sub.add_parser("ports")
@@ -1177,6 +1203,8 @@ def main(argv=None):
         return log_cmd(_pick_port(a.port), a.seconds, a.reset)
     if a.cmd == "verify":
         return verify(a.port, a.baud, a.file, board=not a.no_board)
+    if a.cmd == "flash":
+        _app(a.app)             # a wrong --app stops here, before the port is opened
     if a.cmd in ("backup", "restore", "flash", "analyze", "recal"):
         a.port = _pick_port(a.port)
     if a.cmd == "recal":
@@ -1196,8 +1224,8 @@ def main(argv=None):
             dev = analyze(a.port, a.baud, a.zone)
             if not dev:
                 return 1
-            say("factory: now the Smoketest app for %s" % dev)
-        return flash_smoketest(a.port, a.baud, dev, a.zone)
+            say("factory: now %s for %s" % (_app(a.app)[0], dev))
+        return flash_app(a.port, a.baud, dev, a.zone, a.app)
     return 2
 
 

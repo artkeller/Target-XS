@@ -1,11 +1,12 @@
 // Target-XS - PC preview of the Smoketest: its screen after the start, from the board's resolved layout
-// Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Draws with the app's own screen.c what the board shows once it has started: the static screen and the
 // lines below the bars as main.c writes them, with sample values for the sensors (marked as such in the
 // report). argv[1]: the main picture, argv[2]: the calibration picture (resistive panels only).
 #include <stdio.h>
+#include "hal.h"
 #include "screen.h"
 
 int preview_save(const char* path);
@@ -35,12 +36,10 @@ int main(int argc, char** argv) {
     if (preview_save(argv[1])) return 1;
 #if DEV_TOUCH_CALIBRATE
     if (argc > 2) {
-        // as main.c's calibrate() shows the first corner (its positions are not yet part of the design)
-        disp_fill(0, 0, W, H, C_BG);
-        disp_text(8, H / 2 - 8 * S, "tap the corner", C_FG, C_BG, S);
-        disp_text(8, H / 2 + 12 * S, "(stylus, right into it)", C_DIM, C_BG, S);
-        screen_corner_mark(0, 0, C_DOT);
-        disp_text(8, H / 2 + 60 * S, "top left", C_FG, C_BG, S);
+        // the first corner, as touch_cal.c shows it
+        cal_screen();
+        cal_corner(0, 0, CAL_MARK);
+        cal_words(1, "top left");
         if (preview_save(argv[2])) return 1;
     }
 #endif

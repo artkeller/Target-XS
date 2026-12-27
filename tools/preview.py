@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R8 | Magic: TGXS-P1V1R8-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
-screen code is built for the PC together with tools/preview/host_disp.c, and the picture it draws is saved.
+screen code is built for the PC, and the picture it draws is saved.
 
-    python tools/preview.py smoketest [board ...] [--out docs/preview] [--governance <folder>]
+    python tools/preview.py <app> [board ...] [--out <folder>] [--governance <folder>]
+                            [--after <ms>] [--tap <x>,<y>@<ms>] ... [--shot <name>@<ms>] ... [--no-time]
 
-Writes, per board, <app>_<board>.png in the panel's own pixels (and <app>_<board>_calibration.png for
-resistive panels), and <app>_sheet.png: all boards side by side at their true size (10 pixels per mm, a
-millimetre grid), each with its ergonomic verdict. Then <app>_report.md, the resolver's report.
+<app>: smoketest, or the folder of an app with "ui: lvgl". Writes, per board, <app>_<board>.png in the panel's own
+pixels, <app>_sheet.png (all boards side by side at their true size, 10 pixels per mm, a millimetre grid, each with
+its ergonomic verdict) and <app>_report.md, the resolver's report. Default folder: docs/preview for the Smoketest,
+<folder of the app>/preview for any other.
+
+An app with "ui: lvgl" runs unchanged, app_main() included, in simulated time (tools/preview/host_lvgl.c): the picture
+is taken 1000 ms after the start, or after --after. --tap touches the screen (x and y in percent, at a time), --shot takes
+a further picture <app>_<board>_<name>.png at a time, --no-time shows the app on a board whose clock is not set. A
+label whose text is cut off is reported as a finding. LVGL is fetched once into _local/ and built once (a minute or two).
 Needs gcc and Pillow.
 """
 import os
@@ -24,8 +31,9 @@ import resolve  # noqa: E402
 import tgxs  # noqa: E402
 
 ROOT = tgxs.ROOT
-APPS = {"smoketest": {"src": ["apps/smoketest/main/screen.c", "apps/smoketest/main/font8x16.c"],
-                      "inc": "apps/smoketest/main", "main": "tools/preview/smoketest_main.c"}}
+APPS = {"smoketest": {"src": ["apps/smoketest/main/screen.c", "boards/esp32/board/font8x16.c", "boards/esp32/board/cal_screen.c",
+                              "tools/preview/smoketest_main.c"], "inc": ["apps/smoketest/main"]}}
+INC = ["boards/esp32/board/include", "boards/esp32/board", "boards/esp32/timekeep/include", "boards/esp32/timekeep", "boards/esp32/battery/include"]
 PX_PER_MM = 10
 
 
@@ -41,24 +49,90 @@ def _rgb565_to_png(raw, w, h, path):
     return img
 
 
-def render(app, dev_id, out):
-    spec = APPS[app]
-    tmp = tempfile.mkdtemp()
+def _run(cmd, what):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("preview: %s failed:\n%s" % (what, (r.stdout + r.stderr)[-4000:]))
+    return r.stdout
+
+
+def lvgl_lib():
+    """LVGL and our fonts, built for the PC once, beside the copy lvgl.py fetched; (include options, library)"""
+    import concurrent.futures
+    import glob
+    import hashlib
+    import lvgl
+    src = lvgl.folder()
+    fonts = sorted(glob.glob(os.path.join(ROOT, "ui", "fonts", "*.c")))
+    conf = os.path.join(HERE, "preview", "lv_conf.h")
+    inc = ["-DLV_CONF_INCLUDE_SIMPLE", "-I", os.path.join(HERE, "preview"), "-isystem", src, "-isystem", os.path.join(src, "include"), "-I", os.path.join(ROOT, "ui", "fonts")]
+    key = hashlib.sha256(b"".join(open(f, "rb").read() for f in [conf] + fonts)).hexdigest()[:12]
+    lib = os.path.join(ROOT, "_local", "lvgl-pc", "%s-%s" % (lvgl.VERSION, key), "liblvgl.a")
+    if os.path.isfile(lib) and "TGXS_LVGL" not in os.environ:
+        return inc, lib
+    print("preview: building LVGL %s for the PC (one time only)" % lvgl.VERSION)
+    d = os.path.dirname(lib)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    cs = sorted(glob.glob(os.path.join(src, "src", "**", "*.c"), recursive=True)) + fonts
+
+    def one(i):
+        o = os.path.join(d, "%d.o" % i)
+        _run(["gcc", "-std=c11", "-O1", "-w", "-ffunction-sections", "-fdata-sections"] + inc + ["-c", cs[i], "-o", o], "building LVGL (%s)" % os.path.basename(cs[i]))
+        return o
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
+        os_ = list(ex.map(one, range(len(cs))))
+    _run(["ar", "rcs", lib + ".tmp"] + os_, "building LVGL")
+    for o in os_:
+        os.remove(o)
+    os.replace(lib + ".tmp", lib)
+    return inc, lib
+
+
+def render(app, dev_id, out, opt):
+    """the pictures of one board: {"main": image, <name>: image ...}"""
+    import glob
+    i = tgxs.app_info(app)
+    name, tmp = i["app"], tempfile.mkdtemp()
+    d = tgxs.resolve(dev_id)
+    w, h = d["display"]["width"], d["display"]["height"]
     try:
-        gen = os.path.join(tmp, "gen")
+        gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "preview")
         tgxs.gen(dev_id, gen, app=app)
-        exe = os.path.join(tmp, "preview")
-        cmd = ["gcc", "-std=c11", "-O1", "-Wall", "-Werror", "-I", gen, "-I", os.path.join(ROOT, spec["inc"])]
-        cmd += [os.path.join(ROOT, f) for f in spec["src"] + [spec["main"]]] + [os.path.join(HERE, "preview", "host_disp.c"), "-o", exe]
-        subprocess.check_call(cmd)
-        main_raw, cal_raw = os.path.join(tmp, "main.raw"), os.path.join(tmp, "cal.raw")
-        subprocess.check_call([exe, main_raw, cal_raw])
-        d = tgxs.resolve(dev_id)
-        w, h = d["display"]["width"], d["display"]["height"]
-        pics = {"main": _rgb565_to_png(open(main_raw, "rb").read(), w, h, os.path.join(out, "%s_%s.png" % (app, dev_id)))}
-        if os.path.exists(cal_raw):
-            pics["calibration"] = _rgb565_to_png(open(cal_raw, "rb").read(), w, h,
-                                                 os.path.join(out, "%s_%s_calibration.png" % (app, dev_id)))
+        cmd = ["gcc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations", "-I", gen]
+        for x in INC:
+            cmd += ["-I", os.path.join(ROOT, x)]
+        shots = {"main": os.path.join(tmp, "%s_%s.raw" % (name, dev_id))}
+        if i["ui"] == "lvgl":
+            inc, lib = lvgl_lib()
+            keep = os.path.join(ROOT, "boards", "esp32", "timekeep")
+            cmd += inc + ["-I", os.path.join(ROOT, "boards", "esp32", "lvgl_port", "include"), "-I", os.path.join(i["dir"], "main"), "-Werror",
+                          "-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
+            cmd += sorted(glob.glob(os.path.join(i["dir"], "main", "*.c"))) + [os.path.join(HERE, "preview", "host_lvgl.c")]
+            cmd += [os.path.join(keep, f) for f in ("tz.c", "tz_data.c", "localtime.c")] + [lib, "-lm", "-Wl,--gc-sections", "-o", exe]
+            ev = [(opt["after"], "shot:%d:%s" % (opt["after"], shots["main"]))]
+            for n, ms in opt["shots"]:
+                shots[n] = os.path.join(tmp, "%s_%s_%s.raw" % (name, dev_id, n))
+                ev.append((ms, "shot:%d:%s" % (ms, shots[n])))
+            ev += [(ms, "tap:%d:%d:%d" % (ms, x, y)) for x, y, ms in opt["taps"]]
+            args = [e for _, e in sorted(ev, key=lambda x: x[0])] + (["notime:0"] if opt["notime"] else [])
+        else:
+            if name not in APPS:
+                sys.exit("preview: %s draws without LVGL - there is a preview only for the Smoketest and for apps with ui: lvgl" % name)
+            cmd += ["-Werror"] + [x for p in APPS[name]["inc"] for x in ("-I", os.path.join(ROOT, p))]
+            cmd += [os.path.join(ROOT, f) for f in APPS[name]["src"]] + [os.path.join(HERE, "preview", "host_disp.c"), "-o", exe]
+            shots["calibration"] = os.path.join(tmp, "cal.raw")
+            args = [shots["main"], shots["calibration"]]
+        _run(cmd, "building %s for the PC" % name)
+        said = subprocess.run([exe] + args, capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+        for line in sorted(set(said.stdout.splitlines())):
+            print("preview: %s" % line.replace(".raw", ""))
+        if said.returncode:
+            sys.exit("preview: %s stopped on %s (code %d):\n%s" % (name, dev_id, said.returncode, said.stderr[-3000:]))
+        pics = {}
+        for n, raw in shots.items():
+            if os.path.exists(raw):
+                pics[n] = _rgb565_to_png(open(raw, "rb").read(), w, h, os.path.join(out, "%s_%s%s.png" % (name, dev_id, "" if n == "main" else "_" + n)))
         return pics
     finally:
         shutil.rmtree(tmp)
@@ -85,11 +159,12 @@ def sheet(app, items, out):
     for dev_id, img, r in sized:
         can.paste(img, (x, pad))
         p, lay = r["properties"], r["layout"]
-        text = r["elements"][0]
+        text = min((e for e in r["elements"] if "arcmin" in e), key=lambda e: e["arcmin"])
+        lay_text = "%s layout, %d regions" % (lay["side"], len(lay["regions"])) if lay.get("kind") == "regions" else "scale %d, bars %.0f %%" % (lay["scale"], 100 * lay["flex_share"])
         y = pad + img.height + 12
         lines = ["%s  %.1f in, %d x %d px, %.0f ppi" % (dev_id, p["display.diag_in"], r["w"], r["h"], p["display.ppi"]),
-                 "scale %d, bars %.0f %%" % (lay["scale"], 100 * lay["flex_share"]),
-                 "capitals %.2f mm = %.1f' (min %d', rec %d')" % (text["mm"], text["arcmin"], text["min"], text["rec"]),
+                 lay_text,
+                 "smallest capitals %.2f mm = %.1f' (min %d', rec %d')" % (text["mm"], text["arcmin"], text["min"], text["rec"]),
                  "verdict: %s (%s), %d approved, %d open" % (r["verdict"].upper(), r["mode"], len(r["approved"]), len(r["open"]))]
         for i, t in enumerate(lines):
             dr.text((x, y + 18 * i), t, fill=(30, 30, 30) if i != 3 else
@@ -103,41 +178,64 @@ def sheet(app, items, out):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[1] not in APPS:
+    if len(argv) < 2 or argv[1].startswith("-"):
         print(__doc__)
         return 2
-    app, args = argv[1], argv[2:]
-    out = os.path.join(ROOT, "docs", "preview")
-    if "--out" in args:
-        i = args.index("--out")
-        out = os.path.abspath(args[i + 1])
-        args = args[:i] + args[i + 2:]
-    if "--governance" in args:                        # for the resolver here and for tgxs gen in render()
-        i = args.index("--governance")
-        os.environ["TGXS_GOVERNANCE"] = os.path.abspath(args[i + 1])
-        args = args[:i] + args[i + 2:]
+    if not shutil.which("gcc"):
+        sys.exit("preview: gcc is missing - the preview runs on Linux or in WSL, with gcc installed by the package manager")
+    app, args, boards = argv[1], argv[2:], []
+    info = tgxs.app_info(app)
+    out = os.path.join(ROOT, "docs", "preview") if info["home"] == ROOT else os.path.join(info["dir"], "preview")
+    opt = {"after": 1000, "taps": [], "shots": [], "notime": False}
+    try:
+        while args:
+            a = args.pop(0)
+            if a == "--out":
+                out = os.path.abspath(args.pop(0))
+            elif a == "--governance":                 # for the resolver here and for tgxs gen in render()
+                os.environ["TGXS_GOVERNANCE"] = os.path.abspath(args.pop(0))
+            elif a == "--after":
+                opt["after"] = int(args.pop(0))
+            elif a == "--tap":
+                xy, ms = args.pop(0).split("@")
+                x, y = xy.split(",")
+                opt["taps"].append((int(x), int(y), int(ms)))
+            elif a == "--shot":
+                n, ms = args.pop(0).split("@")
+                opt["shots"].append((n, int(ms)))
+            elif a == "--no-time":
+                opt["notime"] = True
+            elif a.startswith("-"):
+                raise ValueError(a)
+            else:
+                boards.append(a)
+    except (ValueError, IndexError):
+        print(__doc__)
+        return 2
     os.makedirs(out, exist_ok=True)
-    boards = args or sorted(tgxs.raw_all())
-    items, rs = [], []
-    for b in boards:
+    items, rs, name = [], [], info["app"]
+    for b in boards or sorted(tgxs.raw_all()):
         r = resolve.resolve_board(app, b)
         rs.append(r)
         if not r or not r["fits"]:
-            print("preview: %s skipped on %s: %s" % (app, b, "; ".join(r["reasons"]) if r else "no design"))
+            print("preview: %s skipped on %s: %s" % (name, b, "; ".join(r["reasons"]) if r else "no design"))
             continue
-        pics = render(app, b, out)
+        pics = render(app, b, out, opt)
         items.append((b, pics["main"], r))
-        print("preview: %s_%s.png%s" % (app, b, " (+ calibration)" if "calibration" in pics else ""))
+        print("preview: %s_%s.png%s" % (name, b, "".join(" (+ %s)" % n for n in pics if n != "main")))
+
+    def rel(p):
+        return os.path.relpath(p, ROOT) if info["home"] == ROOT else p
     if items:
-        print("preview: %s" % os.path.relpath(sheet(app, items, out), ROOT))
-    rep = os.path.join(out, "%s_report.md" % app)
+        print("preview: %s" % rel(sheet(name, items, out)))
+    rep = os.path.join(out, "%s_report.md" % name)
     with open(rep, "w", encoding="utf-8") as f:
-        f.write("# %s: resolved layout and ergonomic verdict\n\n" % app)
-        f.write("Generated by `tools/preview.py %s` (Target-XS %s). Sizes from the boards' stated diagonals; "
-                "sensor values in the pictures are samples.\n\n" % (app, tgxs.VERSION))
-        f.write("![true size](%s_sheet.png)\n\n```\n%s\n```\n\n" % (app, resolve.text_report(rs)))
+        f.write("# %s: resolved layout and ergonomic verdict\n\n" % name)
+        f.write("Generated by `tools/preview.py` (Target-XS %s). Sizes from the boards' stated diagonals; "
+                "sensor values and times in the pictures are samples.\n\n" % tgxs.VERSION)
+        f.write("![true size](%s_sheet.png)\n\n```\n%s\n```\n\n" % (name, resolve.text_report(rs)))
         f.write("(C) 2026 Thomas Walloschke, secon trust consult\n")
-    print("preview: %s" % os.path.relpath(rep, ROOT))
+    print("preview: %s" % rel(rep))
     return 0
 
 
