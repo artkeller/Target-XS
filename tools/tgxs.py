@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -51,8 +51,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R9"
-MAGIC = "TGXS-P1V1R9-20261226"
+VERSION = "P1V1R10"
+MAGIC = "TGXS-P1V1R10-20261227"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -373,6 +373,7 @@ def gen_header(d, root=ROOT):
     D("DEV_TARGET_" + c["target"].upper(), 1)
     D("DEV_FLASH_MB", c["flash_mb"])
     D("DEV_PSRAM_MB", c["psram_mb"])
+    D("DEV_APP_MB", c["app_mb"])
     if "i2c" in d:
         D("DEV_I2C", 1)
         D("DEV_I2C_SDA", d["i2c"]["sda"])
@@ -474,6 +475,7 @@ def gen_header(d, root=ROOT):
         D("DEV_SOUND_AMP_ACTIVE_LOW", 1 if s["amp_enable"]["active_low"] else 0)
     if s["kind"] == "buzzer_expander":
         D("DEV_SOUND_EXP_BIT", e["outputs"][s["bit"]])
+    D("DEV_SOUND_MIN_STEP_MS", s.get("min_step_ms", 2))
     D("DEV_SOUND_DEFAULT_ON", 1 if s.get("default_on", s["kind"] != "none") else 0)
     led = d["led"]
     D("DEV_LED_" + led["kind"].upper(), 1)
@@ -534,13 +536,17 @@ def gen_sdkconfig(d):
          'CONFIG_IDF_TARGET="%s"' % c["target"],
          "CONFIG_ESPTOOLPY_FLASHSIZE_%dMB=y" % c["flash_mb"],
          'CONFIG_ESPTOOLPY_FLASHSIZE="%dMB"' % c["flash_mb"],
-         "CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y",
+         "CONFIG_PARTITION_TABLE_CUSTOM=y",
+         'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_app%d.csv"' % c["app_mb"],
          "CONFIG_FREERTOS_HZ=1000",
          "CONFIG_ESP_TASK_WDT_TIMEOUT_S=10"]
     if c["psram"] == "octal":
         L += ["CONFIG_SPIRAM=y", "CONFIG_SPIRAM_MODE_OCT=y", "CONFIG_SPIRAM_SPEED_80M=y", "CONFIG_SPIRAM_USE_MALLOC=y"]
     elif c["psram"] == "quad":
         L += ["CONFIG_SPIRAM=y", "CONFIG_SPIRAM_USE_MALLOC=y"]
+    if c["target"] == "esp32s3" and c["psram"] != "none":
+        # code and constants run from the PSRAM: a write to the flash (a setting is kept) then does not stop the picture
+        L += ["CONFIG_SPIRAM_XIP_FROM_PSRAM=y"]
     if c["target"] == "esp32s3":
         L += ["CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y"]
     else:
@@ -584,6 +590,7 @@ def capabilities(d):
         "backlight": (True, bl["grade"], "PWM" if bl["kind"] == "gpio_pwm" else "expander bit"),
         "backlight_dim": (dim, bl["grade"] if dim else None, "dimmable" if dim else ""),
         "touch": (t["controller"] != "none", t.get("grade"), t["controller"].upper() if t["controller"] != "none" else ""),
+        "multitouch": (t.get("sense", {}).get("points", 0) >= 2, t.get("sense", {}).get("grade"), "%d points" % t["sense"]["points"] if t.get("sense", {}).get("points", 0) >= 2 else ""),
         "sound": (d["sound"]["kind"] != "none", d["sound"].get("grade"), d["sound"]["kind"].replace("_", " ") if d["sound"]["kind"] != "none" else ""),
         "led": (d["led"]["kind"] != "none", d["led"].get("grade"), "RGB" if d["led"]["kind"] != "none" else ""),
         "imu": ("qmi8658" in sens, sens.get("qmi8658", {}).get("grade"), "QMI8658" if "qmi8658" in sens else ""),
@@ -635,10 +642,27 @@ def load_app(app, root=ROOT):
         errs.append("both required and optional: %s" % ", ".join(sorted(both)))
     if errs:
         raise SystemExit("tgxs: %s:\n  %s" % (path, "\n  ".join(errs)))
+    rows = m.get("design_rows") or (m.get("design") if m.get("design", {}).get("kind") != "regions" else None)
+    if rows and "copyright" not in m:               # a design in rows has the line itself
+        m["copyright"] = next((b["text"] for b in rows["bottom"] if b["name"] == "copyright" and "text" in b), None)
     m["_path"] = path
     m["_own_version"] = "version" in m
     m.setdefault("version", VERSION)            # an app of this repository goes with it
     return m
+
+
+def app_sources(m):
+    """(files, folders for headers) of the manifest's "sources": C and C++ outside main/"""
+    base, files, dirs = os.path.dirname(m["_path"]), [], []
+    for s in m.get("sources", []):
+        p = os.path.normpath(os.path.join(base, s))
+        fs = [p] if os.path.isfile(p) else sorted(f for e in ("*.c", "*.cpp") for f in glob.glob(os.path.join(p, e)))
+        if not fs or not all(f.endswith((".c", ".cpp")) for f in fs):
+            raise SystemExit("tgxs: %s: sources: %s has no C or C++ source" % (m["_path"], s))
+        files += [f for f in fs if f not in files]
+        d = os.path.dirname(fs[0])
+        dirs += [d] if d not in dirs else []
+    return files, dirs
 
 
 def app_info(app, root=ROOT):
@@ -657,7 +681,7 @@ def match(m, d):
     missing = [c for c in m.get("requires", []) if not caps[c]["has"]]
     built = {c: caps[c] for c in m.get("requires", []) + m.get("optional", []) if caps[c]["has"]}
     return {"app": m["app"], "board": d["id"], "fits": not missing, "missing": missing,
-            "version": m.get("version", VERSION), "copyright": m.get("copyright"), "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
+            "version": m.get("version", VERSION), "ui": m.get("ui", "draw"), "copyright": m.get("copyright"), "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
 
 
 def skip_reason(r):
@@ -686,6 +710,7 @@ def gen_app(r):
     for c in CAP_NAMES:
         L.append("#define %-28s %d" % ("APP_FEAT_" + c.upper(), 1 if c in r["features"] else 0))
     L.append("#define %-28s %s" % ("APP_NAME", _c_str(r["app"])))
+    L.append("#define %-28s %d" % ("APP_UI_LVGL", r["ui"] == "lvgl"))
     L.append("#define %-28s %s" % ("APP_VERSION", _c_str(r["version"])))
     if r["copyright"]:
         L.append("#define %-28s %s" % ("APP_COPYRIGHT", _c_str(r["copyright"])))
@@ -776,6 +801,10 @@ class NoFit(SystemExit):
     """the app does not fit the board: not an error of the files, a board to skip"""
 
 
+def _public(x):
+    return {k: _public(v) if isinstance(v, dict) else v for k, v in x.items() if not k.startswith("_")}
+
+
 class _put:
     """a file that is written only when its content changes, so a build does not start over for nothing"""
 
@@ -816,9 +845,6 @@ def gen(dev_id, out, root=ROOT, app=None):
             lr = _res.resolve(m, d, set(r["features"]), root)
             if not lr["fits"]:
                 raise NoFit("tgxs: %s skipped for %s: %s" % (r["app"], dev_id, "; ".join(lr["reasons"])))
-            if m["design"].get("kind") != "regions":
-                lr["_design_rows"] = [b["name"] for b in m["design"]["bottom"]]
-                lr["_copyright"] = next((b for b in m["design"]["bottom"] if b["name"] == "copyright" and "text" in b), None)
             r["_layout_macros"] = _res.c_macros(lr)
             r["_layout"] = lr
     os.makedirs(out, exist_ok=True)
@@ -831,6 +857,12 @@ def gen(dev_id, out, root=ROOT, app=None):
     with _put(os.path.join(out, "devoptions.h")) as f:
         f.write("\n".join(["// Target-XS - the parts a user can add to board %s (written by tools/tgxs.py, do not edit)" % d["id"],
                            "// " + HEADER.replace("\n", "\n// "), "#pragma once"] + options_c([d], True, root)) + "\n")
+    if app:
+        files, dirs = app_sources(m)
+        with _put(os.path.join(out, "app.cmake")) as f:
+            f.write("# Target-XS - sources of app %s outside its main/ (written by tools/tgxs.py, do not edit)\n" % m["app"])
+            for n, xs in (("TGXS_APP_SOURCES", files), ("TGXS_APP_INCLUDES", dirs)):
+                f.write("set(%s%s)\n" % (n, "".join(' "%s"' % x.replace("\\", "/") for x in xs)))
     if r:
         with _put(os.path.join(out, "devapp.h")) as f:
             f.write(gen_app(r))
@@ -839,7 +871,7 @@ def gen(dev_id, out, root=ROOT, app=None):
     if r:
         j["_app"] = {"name": r["app"], "features": {c: f["grade"] for c, f in r["features"].items()}, "left_out": r["left_out"]}
         if r.get("_layout"):
-            j["_app"]["layout"] = {k: v for k, v in r["_layout"].items() if not k.startswith("_")}
+            j["_app"]["layout"] = _public(r["_layout"])
     with _put(os.path.join(out, "devcfg.json")) as f:
         json.dump(j, f, indent=2)
     return d

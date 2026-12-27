@@ -1,5 +1,5 @@
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -22,6 +22,10 @@
 #include "battery.h"
 #include "timekeep.h"
 
+#ifdef __cplusplus
+extern "C" {                        // app_main() in a .cpp file: extern "C" void app_main(void)
+#endif
+
 // ---- start and care -------------------------------------------------------------------------------------
 // First call of app_main(). Checks that this is the board the image is built for - on a wrong one it drives nothing,
 // says why on the console and does not return. Then it starts every built-in part: buses, clock service, display
@@ -35,6 +39,11 @@ void tgxs_care(void);
 // State of a built-in part, by its capability name: "ok", "no answer", "not readable" (driven, but nothing to read
 // back), "ok, not set" (a clock without a time); "not built in" for any other name.
 const char* tgxs_part(const char* name);
+
+// Memory in bytes: free, and the largest piece in one; PSRAM is 0 on a board without. app_size: the partition for the
+// app, app_used: what the image takes of it.
+typedef struct { size_t free, largest, psram_free, psram_largest, app_size, app_used; } tgxs_mem_t;
+tgxs_mem_t tgxs_mem(void);
 
 // Milliseconds since the start.
 int64_t tgxs_ms(void);
@@ -52,7 +61,12 @@ bool bl_dimmable(void);
 
 // ---- sound and LED ------------------------------------------------------------------------------------------
 #if APP_FEAT_SOUND
-void snd_beep(int ms);              // returns after the beep: keep it short (25..80 ms)
+// Sound never waits: these return at once, a task of the board plays. A step: on for on_ms, then silent for off_ms. With
+// flutter_ms the sound is switched on and off in this rhythm while it is "on" (0: steady; the board has a least value).
+// A pattern (up to 64 steps, copied) is not played while another one is - unless it is urgent: then it cuts in.
+typedef struct { uint16_t on_ms, off_ms, flutter_ms; } snd_step_t;
+bool snd_pattern(const snd_step_t* steps, int n, bool urgent);     // false: not played, another pattern is running
+void snd_beep(int ms);              // one steady step, not urgent
 bool snd_default_on(void);          // the board file's word on whether sound is on without being asked for
 #endif
 #if APP_FEAT_LED
@@ -73,3 +87,14 @@ bool imu_read(float* x, float* y, float* z);
 void disp_fill(int x, int y, int w, int h, uint16_t c);
 void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale);
 bool touch_read(int* x, int* y);    // a finger is down, at these pixels
+
+// ---- more than one finger ------------------------------------------------------------------------------------------
+#if APP_FEAT_MULTITOUCH
+// The fingers of the last reading - touch_read(), or the one LVGL makes some 30 times a second. Returns how many.
+typedef struct { int x, y; } touch_point_t;
+int touch_points(touch_point_t* out, int max);
+#endif
+
+#ifdef __cplusplus
+}
+#endif

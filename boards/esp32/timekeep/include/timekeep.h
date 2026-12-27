@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // tk_start() reads the zone kept in NVS and the board's RTC, sets the chip's own clock from it, and starts a
@@ -20,12 +20,16 @@
 #include <stdint.h>
 #include "rtc_battery.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct {        // how to reach the PCF85063: registers from <reg> on, and a write (register number first)
     bool (*read)(uint8_t reg, uint8_t* buf, int n);
     bool (*write)(const uint8_t* buf, int n);
 } tk_rtc_t;
 
-// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R9". power: was the board without power
+// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R10". power: was the board without power
 // before this start, as far as it can tell. Prints the clock line once.
 void tk_start(const char* board, const char* app, const tk_rtc_t* rtc, tk_power_t power);
 
@@ -52,3 +56,7 @@ const char* tk_zone(void);                              // the board's zone ("Eu
 // The board's time, RTC or not: seconds since 1970, or 0 when it has none; and its local time as text.
 int64_t tk_now(void);
 bool tk_local_text(char* out, int n);
+
+#ifdef __cplusplus
+}
+#endif

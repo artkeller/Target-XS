@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -71,8 +71,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R9"
-MAGIC = "TGXS-P1V1R9-20261226"
+VERSION = "P1V1R10"
+MAGIC = "TGXS-P1V1R10-20261227"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -237,8 +237,12 @@ def _info(esptool, cmds, esp, port):
 
 
 def _backups():
+    """the backups, by their names: <chip>_<mac>_<UTC>.json; other files in the folder (boards.json) are none"""
+    import re
     out = []
     for j in sorted(glob.glob(os.path.join(BACKUPS, "*.json"))):
+        if not re.match(r"[a-z0-9]+_[0-9a-f]{12}_\d{8}T\d{6}Z\.json$", os.path.basename(j)):
+            continue
         try:
             with open(j, encoding="utf-8") as f:
                 meta = json.load(f)

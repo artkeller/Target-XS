@@ -1,5 +1,5 @@
 # Target-XS - Freenove ESP32 Display 2.8" (FNK0114B, ST7789)
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Freenove is a trademark of its owner; not affiliated.
 id: fnk0114b
@@ -10,7 +10,7 @@ status: tested
 sources:
   - {what: "tutorial (pins, touch, audio)", url: "https://docs.freenove.com/projects/fnk0103/en/latest/"}
   - {what: TFT_eSPI set-up FNK0114B_2.8_240x320_ST7789.h in Libraries/FNK0114B_2.8inch_ST7789/TFT_eSPI_Setups_v1.4.zip, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
-chip: {target: esp32, flash_mb: 4, psram_mb: 0, psram: none, usb: uart_ch340, grade: vendor}
+chip: {target: esp32, flash_mb: 4, app_mb: 3, psram_mb: 0, psram: none, usb: uart_ch340, grade: vendor}
 display:
   driver: st7789
   bus: spi

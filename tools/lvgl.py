@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - fetches LVGL into _local/, pinned to one commit; build.sh and preview.py use it for apps with ui: lvgl
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/lvgl.py       prints the folder; fetches LVGL first when it is missing (git, some 100 MB, one time)

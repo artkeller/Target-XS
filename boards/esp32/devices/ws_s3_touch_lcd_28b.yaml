@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-2.8B
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Grade of each fact: vendor (vendor documentation), measured (seen on our board), derived (worked out,
 # not yet confirmed). Waveshare is a trademark of its owner; not affiliated.
@@ -12,7 +12,7 @@ sources:
   - {what: schematic, url: "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8B/ESP32-S3-Touch-LCD-2.8B_schematic_diagram.pdf"}
   - {what: product page and wiki, url: "https://www.waveshare.com/esp32-s3-touch-lcd-2.8b.htm"}
   - {what: MCS4-Twin board support (board_ws28b.cpp), url: "https://github.com/artkeller/MCS4-Twin"}
-chip: {target: esp32s3, flash_mb: 16, psram_mb: 8, psram: octal, usb: native, grade: measured}
+chip: {target: esp32s3, flash_mb: 16, app_mb: 6, psram_mb: 8, psram: octal, usb: native, grade: measured}
 i2c: {sda: 15, scl: 7, hz: 400000, grade: measured}
 i2c_port:                          # where a user can connect an I2C part
   reach: "yes"
@@ -61,7 +61,7 @@ touch:
   int: 16
   rst: {expander: tp_rst}
   grade: measured
-sound: {kind: buzzer_expander, bit: buzzer, grade: measured}
+sound: {kind: buzzer_expander, bit: buzzer, min_step_ms: 2, grade: measured, note: "each switching is one write to the port expander: not faster than every 2 ms"}
 led: {kind: none}
 sensors:
   - {kind: qmi8658, addrs: [0x6B, 0x6A], grade: measured}

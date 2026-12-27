@@ -1,18 +1,48 @@
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
 requires: [display, backlight, touch]
 optional: [sound, led, imu, rtc, battery]
 note: >
+  Two pages with the same content: page 1 drawn directly, page 2 with LVGL; a tap on the top changes the page.
   A board without touch is not a board for this app: it is skipped at build time, with the reason, and has
   no image in the release. A battery gauge a user added (catalog/options) is used when the board's profile names it. Sound, LED, motion sensor and RTC are built in only where the board has them.
 
-# The basic design, on an abstract screen of 240 x 320: the app knows its proportions and the least
+# Page 2, with LVGL: the same content as regions, in percent of the screen. The resolver picks the largest font each
+# text fits in; the copyright line gets the micro type by itself.
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait:
+    - {name: name,      x: 4, y: 0.5,  w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}
+    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R10 tested  2/2", group: head}}
+    - {name: check,     x: 3, y: 18.8, w: 94, h: 5.8,  text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: bars,      x: 0, y: 25,   w: 100, h: 42, touch: center}
+    - {name: touch,     x: 3, y: 68,   w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
+    - {name: out,       x: 3, y: 74.6, w: 94, h: 6.6, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
+    - {name: imu,       x: 3, y: 81.2, w: 94, h: 6.6, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
+    - {name: rtc,       x: 3, y: 87.8, w: 94, h: 6.6, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
+    - {name: copyright, x: 3, y: 95.4, w: 95.5, h: 4.4}
+  landscape:
+    - {name: name,      x: 3, y: 0.5,  w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}
+    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R10 tested  2/2", group: head}}
+    - {name: check,     x: 3, y: 19.5, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: bars,      x: 0, y: 27,   w: 100, h: 42, touch: center}
+    - {name: touch,     x: 2, y: 70,   w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
+    - {name: imu,       x: 50, y: 70,  w: 48, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
+    - {name: out,       x: 2, y: 78,   w: 96, h: 8, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
+    - {name: rtc,       x: 2, y: 86,   w: 96, h: 8, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
+    - {name: copyright, x: 2, y: 94.4, w: 96, h: 5}
+  ergonomics: {profile: handheld, mode: report}
+
+# Page 1, drawn directly with an 8 x 16 font. Its basic design, on an abstract screen of 240 x 320: the app knows its proportions and the least
 # resolution it needs, not the size of the real panel. tools/resolve.py maps it to each board and judges the
 # result by the internal standard of governance/ (standards/ergonomics/), with its approved deviations.
-design:
+design_rows:
   orientation: natural                  # drawn in the panel's own orientation
   grid: {short: 240, long: 320}         # the abstract screen; the scale is how often it fits, in whole steps
   aspect: {min: 0.50, max: 0.80}        # shorter side / longer side the design accepts
@@ -26,7 +56,7 @@ design:
   bottom:                               # from the bottom edge up
     - {name: copyright, rows: auto, text: "(C) 2026 Thomas Walloschke, secon trust consult", wrap: ["(C) 2026 Thomas Walloschke,", "secon trust consult"]}
     - {name: out, rows: 1, chars: 29}   # backlight, LED, sound: "BL ramp  LED cycle  sound off"
-    - {name: touch, rows: 1, chars: 31} # "touch: put a finger on the bars"
+    - {name: touch, rows: 1, chars: 28} # "touch the bars - top: page 2"
     - {name: imu, rows: 1, when: imu, rank: 2, chars: 23}   # "IMU +0.03 -0.45 -0.94 g"
     - {name: rtc, rows: 1, when: rtc, rank: 1, chars: 30}   # "RTC 2026-12-26 03:40:00 +01:00"
   on_short: drop_rank                   # bars below their share: the row with the lowest rank yields first

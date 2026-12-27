@@ -1,5 +1,5 @@
 // Target-XS - board: touch, GT911 (I2C, capacitive) or XPT2046-type (SPI, resistive)
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,6 +61,10 @@ void touch_stats(char* out, int n) {
     snprintf(out, n, "touch reads %d, errors %d, ready %d, last status 0x%02X", s_reads, s_errors, s_ready, s_last);
 }
 
+#define POINTS 5
+static struct { int x, y; } s_pt[POINTS];
+static int s_n;
+
 bool touch_read(int* x, int* y) {
     if (!s_ok) return false;
     uint8_t st = 0;
@@ -71,23 +75,35 @@ bool touch_read(int* x, int* y) {
     }
     if (st != s_last && s_changes++ < 20) ESP_LOGI(TAG, "GT911 status 0x%02X", st);
     s_last = st;
-    if (!(st & 0x80)) return false;
+    if (!(st & 0x80)) return false;             // no new reading: the points of the last one stay
     s_ready++;
-    bool down = false;
-    if ((st & 0x0F) > 0) {
-        uint8_t p[8];
-        if (gt_read(0x814F, p, 8)) {
-            int rx = p[1] | p[2] << 8, ry = p[3] | p[4] << 8;
-            if (s_swap) { int t = rx; rx = ry; ry = t; }
-            *x = rx < DEV_DISP_W ? rx : DEV_DISP_W - 1;
-            *y = ry < DEV_DISP_H ? ry : DEV_DISP_H - 1;
-            down = true;
-        }
+    int n = st & 0x0F;
+    if (n > POINTS) n = POINTS;
+    uint8_t p[8 * POINTS];
+    if (n > 0 && !gt_read(0x814F, p, 8 * n)) n = 0;
+    for (int i = 0; i < n; i++) {               // 8 bytes a point: its number, x, y, size, one unused
+        const uint8_t* q = p + 8 * i;
+        int rx = q[1] | q[2] << 8, ry = q[3] | q[4] << 8;
+        if (s_swap) { int t = rx; rx = ry; ry = t; }
+        s_pt[i].x = rx < DEV_DISP_W ? rx : DEV_DISP_W - 1;
+        s_pt[i].y = ry < DEV_DISP_H ? ry : DEV_DISP_H - 1;
     }
+    s_n = n;
     uint8_t clr[3] = {0x81, 0x4E, 0};
     hal_i2c_write(s_addr, clr, 3);
-    return down;
+    if (!n) return false;
+    *x = s_pt[0].x;
+    *y = s_pt[0].y;
+    return true;
 }
+
+#if APP_FEAT_MULTITOUCH
+int touch_points(touch_point_t* out, int max) {
+    int n = s_n < max ? s_n : max;
+    for (int i = 0; i < n; i++) out[i] = (touch_point_t){s_pt[i].x, s_pt[i].y};
+    return n;
+}
+#endif
 
 #elif DEV_TOUCH_XPT2046
 // ---- XPT2046-type resistive controller ------------------------------------------------------------

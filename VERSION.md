@@ -2,16 +2,33 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R9** (P1 = proof of concept, V1 = first version, R9 = its tenth release) |
-| Magic | `TGXS-P1V1R9-20261226` |
+| Version | **P1V1R10** (P1 = proof of concept, V1 = first version, R10 = its eleventh release) |
+| Magic | `TGXS-P1V1R10-20261227` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
-| Date | 2026-12-26 |
+| Date | 2026-12-27 |
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R9
+## New in P1V1R10
+
+**Two pages, one micro type, and what a large app such as MCS4-Twin needs to run.**
+
+- The Smoketest has two pages with the same content: page 1 drawn directly in blocks, page 2 with LVGL. A tap on the top changes the page.
+- The copyright line is set in micro type in every app, about 1.2 mm on every board, approved for all apps permanently. A region
+  named `copyright` gets it by itself.
+- The README begins with a picture: one app on four boards. `tools/mkhero.py` makes it from the real output of the preview.
+- C++ and `sources:`: a core outside `main/`, shared with another program. `tgxs_worker()`: one task beside the screen, with rings.
+- `snd_pattern()`: sound patterns with flutter, played by a task; `snd_beep()` does not wait any more.
+- `multitouch` with `touch_points()`; `tgxs_touch_filter()` for the first touch of a dark screen; `tgxs_mem()`; QR codes.
+- Room for the app: 3 MB on the Freenove boards, 6 MB on the Waveshare boards. NVS and PHY data stay where they were, so an update keeps
+  calibration and time zone. With PSRAM the code runs from there and no longer competes with the flash.
+- Fixed: the resolver measured texts a little narrower than LVGL draws them, so a text at the limit could be cut off on the board.
+- Fixed: a long text broke at the dot of "4.0"; now at blanks, hyphens, `_` and `/` only.
+- Fixed: `factory list` took other files in `backups/` for backups.
+
+## P1V1R9
 
 **Target-XS for any app, with LVGL, and everything an AI needs to write one.**
 

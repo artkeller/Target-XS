@@ -9,7 +9,7 @@ disagree, this file is right. What is not in it does not exist: do not invent fu
 
 Contents: 1 The idea - 2 What an app consists of - 3 The manifest - 4 Capabilities - 5 Boards - 6 Design and resolver -
 7 Fonts - 8 Interface of the board - 9 Interface to LVGL - 10 Time, battery, settings - 11 The complete Smoketest, explained -
-12 A complete small LVGL app - 13 Building, previewing, flashing - 14 Mistakes to avoid - 15 What there is no interface for
+12 A complete small LVGL app, and one with a worker in C++ - 13 Building, previewing, flashing - 14 Mistakes to avoid - 15 What there is no interface for
 
 ## 1 The idea
 
@@ -37,13 +37,13 @@ Consequences for an app, not negotiable:
 ```
 my-app/                 a folder (and repository) of its own, beside target-xs/
   requires.yaml         the manifest: name, version, capabilities, design
-  main/                 the C sources: every .c in here is compiled; headers beside them
+  main/                 the sources: every .c and .cpp in here is compiled; headers beside them
   sdkconfig.app         only if ESP-IDF settings differ from the common ones; usually not there
   README.md, VERSION.md, NOTICE.md, LICENSE
 ```
 
 **There are no build files**: no CMakeLists.txt, no partition table, no idf_component.yml. Target-XS brings the project around the app.
-`out/`, `firmware/` and `preview/` are made by the tools. The language is C (C17, GNU extensions), the framework ESP-IDF 5.5.6, with
+`out/`, `firmware/` and `preview/` are made by the tools. The language is C (C17, GNU extensions) or C++ (C++23, GNU extensions, without exceptions and RTTI; `app_main` is `extern "C"`), the framework ESP-IDF 5.5.6, with
 LVGL {{LVGL}} for apps with `ui: lvgl`. Every file starts with name and purpose, version, IDs and copyright, as the files below do. The code is
 compiled with `-Wall -Wextra`; it has to be free of warnings.
 
@@ -56,12 +56,14 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `app` | yes | short name: `a-z 0-9 _`, 2 to 24 characters; names the images and the app's settings |
 | `name` | yes | the name for people |
 | `version` | yes | `P<phase>V<version>R<release>`, e.g. `P1V1R1` |
-| `ui` | for LVGL | `lvgl`, or `draw` (the default: `disp_fill` and `disp_text`, as the Smoketest) |
+| `ui` | for LVGL | `lvgl`, or `draw` (the default: `disp_fill` and `disp_text` only, no LVGL in the image) |
 | `copyright` | for LVGL | the line the app shows at the bottom left, as `APP_COPYRIGHT` |
 | `requires` | yes | capabilities without which the app makes no sense; always at least `[display, backlight, touch]` |
 | `optional` | no | capabilities the app uses where they are; each one inside `#if APP_FEAT_<NAME>` in the code |
+| `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
 | `note` | no | text |
 | `design` | for LVGL | the basic design, section 6 |
+| `design_rows` | no | a second design of kind rows, for a page drawn directly beside LVGL; only the Smoketest needs it |
 
 Put into `requires` only what the app is pointless without: each entry costs boards. A clock without an RTC is still a clock, so `rtc`
 belongs into `optional`.
@@ -83,8 +85,11 @@ What each board has (`-`: does not have it):
 {{BOARDCAPS}}
 
 `fnk0114b` and `fnk0114s` have 4 MB flash and no PSRAM: about 250 KB of free memory while a small LVGL app runs. Images and canvases of
-the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 1.5 MB on every board; a
-small LVGL app with four fonts takes about 1 MB.
+the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 3 MB on these two and 6 MB
+on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 1 MB. `tgxs_mem()` tells what is
+free at run time.
+
+On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `#if APP_FEAT_PSRAM`.
 
 ## 6 Design and resolver
 
@@ -110,7 +115,7 @@ design:
 | `page` | regions of one page must not overlap; those of different pages may. Default: `main`. One page is one LVGL screen or tab |
 | `when` | a capability: the region exists only where it is built in, else `APP_HAS_<NAME>` is 0 and its other macros do not exist |
 | `text.longest` | the widest text the region will ever show; the resolver takes the largest font it fits in. Too short here means cut off on the board |
-| `text.lines` | lines of text in the region, default 1 |
+| `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
 | `text.max_px` | no larger font than this |
 | `touch` | `center`, `edge` or `corner`: a touch target and where it lies; at least {{TOUCH}} in its smaller dimension |
@@ -130,12 +135,18 @@ What the app gets (example: `ws43b`, the app of section 12):
 `APP_F_BASE` is the font of everything without a region of its own (lists, dialogs, settings): the smallest that is easy to read on that
 board. The LVGL theme already uses it.
 
+**The copyright line** is the one region with a name of its own: `copyright`. It is one line at the bottom left of the main page and gets micro
+type by itself - the smallest font with capitals of {{MICRO}} mm or more, so it looks equally small on every board. It needs no `text`; its width has to hold
+the line (95 % of the width on an upright 2.8 inch panel), its height 4.4 % there. Being below the legibility minimum is approved for this line in every
+app, permanently (governance, `all-copyright-micro`): it shows as *approved*, not as *fail*. Do not make it larger, do not leave it out, and use
+micro type for nothing else.
+
 **The verdict.** At {{VIEW}} mm viewing distance a capital letter has to reach {{MIN}} arc minutes (below: *fail*) and should reach {{REC}}
 (below: *warn*). A pixel is {{PITCH}} mm wide on the boards, so the same number of pixels is not the same size. The report names each
 text and each touch target. A *fail* has to be designed away - larger region, shorter text, another page; a *warn* is named and left to
 the owner of the app.
 
-A design of kind **rows** (for `ui: draw`) is what the Smoketest uses: lines of text above and below one flexible area, in one bitmap
+A design of kind **rows** (for pages drawn without LVGL) is what page 1 of the Smoketest uses: lines of text above and below one flexible area, in one bitmap
 font that is scaled in whole steps. It is shown completely in section 11.
 
 ## 7 Fonts
@@ -156,6 +167,12 @@ resolver count such a sign as `W`.
 {{TGXS_H}}
 ```
 
+Work beside the screen, `tgxs_worker.h`:
+
+```c
+{{WORKER_H}}
+```
+
 ## 9 Interface to LVGL: `tgxs_lvgl.h`
 
 ```c
@@ -164,8 +181,10 @@ resolver count such a sign as `W`.
 
 LVGL is {{LVGL}}, colour depth 16 bit, memory from the system's heap, all standard widgets and layouts, the default theme (dark). Its names are
 those of LVGL 9: `lv_screen_active()`, `lv_screen_load()`, `lv_button_create()`, `lv_obj_remove_flag()`, `lv_label_set_text_fmt()`,
-`lv_obj_add_event_cb()`, `lv_timer_create()`, `lv_display_get_inactive_time(NULL)`. Not available: files and image decoders, further fonts,
-TinyTTF, external input devices. Never call `lv_init()`, `lv_timer_handler()`, `lv_tick_*` or display functions: `tgxs_lvgl_run()` does.
+`lv_obj_add_event_cb()`, `lv_timer_create()`, `lv_display_get_inactive_time(NULL)`. Text breaks at blanks, hyphens, `_` and `/`. `lv_qrcode` is
+there. Images are C arrays in RGB565 (`lv_image_dsc_t`, `const`, so they stay in flash), made for one size and scaled into their region with
+`lv_image_set_inner_align(img, LV_IMAGE_ALIGN_CONTAIN)`; state where a picture comes from in `NOTICE.md`. Not available: files and image decoders (PNG, JPEG),
+further fonts, TinyTTF, external input devices. Never call `lv_init()`, `lv_timer_handler()`, `lv_tick_*` or display functions: `tgxs_lvgl_run()` does.
 
 ## 10 Time, battery, settings
 
@@ -199,18 +218,21 @@ if (tgxs_load("settings", &kept, sizeof kept) && kept.version == 1) s_set = kept
 
 ## 11 The complete Smoketest, explained
 
-The first app of Target-XS: it shows that a board is what its file says and that each part moves. It draws without LVGL and uses every part of
-the interface. These are all of its files.
+The first app of Target-XS: it shows that a board is what its file says and that each part moves. It uses every part of the interface, and it
+has two pages with the same content: page 1 drawn directly in blocks, page 2 with LVGL. A tap on the top changes the page. Your app needs only the way of
+page 2; page 1 is there to compare, and for boards on which LVGL itself is in doubt. These are all of its files.
 
 | step | where | what to learn from it |
 |---|---|---|
-| say what is needed | `requires.yaml` | three requirements, five options; the design in rows on an abstract screen of 240 x 320 |
-| start | `tgxs_start()` | one call: board check, buses, clock, display, touch and its calibration; it returns only on the right board |
-| draw the static part | `screen_draw_static()` | every size and position is a macro the resolver wrote: `APP_SCALE`, `APP_LINE_H`, `APP_FLEX_Y0`, `APP_ROW_...` |
-| optional parts | `#if APP_FEAT_SOUND`, `_LED`, `_IMU`, `_RTC` | around the function, its call and its line on the screen alike |
+| say what is needed | `requires.yaml` | three requirements, five options; `design` in regions for page 2, `design_rows` for page 1 |
+| start | `tgxs_start()`, `tgxs_lvgl_run()` | board check, buses, clock, display, touch and its calibration; it returns only on the right board |
+| build a page | `smooth_screen()` | every place and font is a macro the resolver wrote: `APP_R_NAME`, `APP_F_NAME` |
+| the copyright line | `APP_R_COPYRIGHT`, `APP_F_COPYRIGHT` | bottom left, micro type, `APP_COPYRIGHT` as the text |
+| optional parts | `#if APP_FEAT_SOUND`, `_LED`, `_IMU`, `_RTC`; `#if APP_HAS_IMU` | around the function, its call and its line on the screen alike |
 | a part that does not answer | `tgxs_part("touch")`, `imu_read()` | said on the screen; the app goes on |
-| no time | `rtc_line()` | orange, with the remedy, never a wrong time |
-| the loop | `touch_read()`, `tgxs_care()`, `tgxs_wait()` | one task, nothing blocks for long, `tgxs_care()` in every round |
+| no time | `line_rtc()` | orange, with the remedy, never a wrong time |
+| what changes | `tick()`, `line()` in page_smooth.c | nothing blocks; a label is set only when its text has changed |
+| two pages | `change_page()` | one LVGL screen each, `lv_screen_load()` |
 
 `apps/smoketest/requires.yaml`
 
@@ -224,19 +246,25 @@ the interface. These are all of its files.
 {{SMOKE_MAIN}}
 ```
 
-`apps/smoketest/main/screen.h`
+`apps/smoketest/main/pages.h`
 
 ```c
-{{SMOKE_SCREEN_H}}
+{{SMOKE_PAGES_H}}
 ```
 
-`apps/smoketest/main/screen.c`
+`apps/smoketest/main/page_smooth.c`
 
 ```c
-{{SMOKE_SCREEN_C}}
+{{SMOKE_SMOOTH}}
 ```
 
-What the resolver made of the design for `ws28b` (from `devapp.h`; on another board the same names have other values):
+`apps/smoketest/main/page_direct.c`
+
+```c
+{{SMOKE_DIRECT}}
+```
+
+What the resolver made of both designs for `ws28b` (from `devapp.h`; on another board the same names have other values):
 
 ```c
 {{SMOKE_MACROS}}
@@ -257,6 +285,34 @@ tests of this release.
 
 ```c
 {{LV_MAIN}}
+```
+
+**With a worker, in C++.** For an app whose heart runs in real time or calculates for long: the core has no idea of board or screen and lies outside
+`main/`, the worker drives it, rings connect it with the screen. The example also has a QR code, an image and a sound pattern. Files: `app/requires.yaml`,
+`app/main/app.cpp`, `app/main/picture.c`, `core/counter.h`, `core/counter.cpp`.
+
+`app/requires.yaml`
+
+```yaml
+{{CPP_REQ}}
+```
+
+`core/counter.h`
+
+```cpp
+{{CPP_CORE}}
+```
+
+`app/main/app.cpp`
+
+```cpp
+{{CPP_MAIN}}
+```
+
+`app/main/picture.c`
+
+```c
+{{CPP_PIC}}
 ```
 
 Larger apps split `main/` into files by page and concern. A periodic change belongs into `tick`, or into an `lv_timer`; an event callback
@@ -288,7 +344,10 @@ off as findings. `preview` and `build.sh` run on Linux (or WSL); the rest of `fa
 - `#if` on `DEV_ID`, `DEV_DISP_W` or a chip. `DEV_` macros other than `DEV_ID`, `DEV_NAME` and `DEV_STATUS` as texts are not for apps.
 - A `longest` text that is not the longest: dates, weekdays and months in the app's language, two-digit values, units, "no time".
 - An optional part used without `#if APP_FEAT_...`: it does not link on a board without it.
-- Tasks, queues, mutexes, `vTaskDelay()` or `tgxs_wait()` in an LVGL app: `create`, `tick` and callbacks run in one task and return at once.
+- Tasks, queues, mutexes, `vTaskDelay()` or `tgxs_wait()` in the screen's part of an app: `create`, `tick` and callbacks run in one task and return at
+  once. The one task an app may have besides is `tgxs_worker()`, and it touches neither LVGL nor the display.
+- A worker without `tgxs_wait()`: the watchdog reports it. A worker where an `lv_timer` would do: leave it out.
+- The copyright region with a name other than `copyright`, or with a `text` of its own.
 - Setting a label's text in every `tick` although it has not changed: it is drawn again each time. Compare first.
 - `tgxs_save()` in `tick`: flash wears out. Save when the user has changed something.
 - Showing 00:00 or 1970 when `tk_local()` returns false.
@@ -298,7 +357,7 @@ off as findings. `preview` and `build.sh` run on Linux (or WSL); the rest of `fa
 
 ## 15 What there is no interface for
 
-In this release Target-XS gives apps no Wi-Fi, no Bluetooth, no network time, no memory card, no audio but the beep, no camera, no screen
+In this release Target-XS gives apps no Wi-Fi, no Bluetooth, no network time, no memory card, no audio but a buzzer switched on and off, no camera, no screen
 rotation, no sleep modes, and nothing for the capabilities marked "none yet" in section 4. An app must not require or promise them. If an app
 needs one, say so before writing code: it is an extension of Target-XS, not of the app.
 

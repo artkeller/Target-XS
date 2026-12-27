@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - runs the Smoketest and an LVGL app past the board check in the emulator, on a stand-in board
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No panel answers in QEMU, so the board check rightly stops every image there. For this test a copy of the repository
 gets a board "standin": the Freenove 2.8 inch without the panel's identity in its guard and without calibration. What it
@@ -88,7 +88,7 @@ def main():
             ok("Guru Meditation" not in text and "assert failed" not in text and "abort()" not in text and "watchdog" not in text, "%s: no crash, no watchdog" % name)
 
         if build("smoketest"):
-            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R9.bin"))
+            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R10.bin"))
             a = run(fl, ["log", "--seconds", "14"], ["settime"], ["options"])
             ok("status: board check passed" in a[0] and "display 240x320 up" in a[0] and "features: display ok" in a[0], "Smoketest: starts every part and runs")
             care(a[0], "Smoketest")
@@ -99,6 +99,16 @@ def main():
             ok("lvgl_app P1V1R1 status: board check passed" in a[0], "LVGL app: starts, draws and runs its loop")
             care(a[0], "LVGL app")
             ok("clock set" in a[1], "LVGL app: settime answers beside it")
+        if build(os.path.join(t, "tests", "cpp_app", "app")):
+            fl = flash(os.path.join(t, "tests", "cpp_app", "app", "firmware", "cpp_app_standin_P1V1R1.bin"))
+            a = run(fl, ["log", "--seconds", "14"], ["settime"])
+            n = [int(x) for x in re.findall(r"count (\d+), behind", a[0])]
+            ok(len(n) > 2 and n[-1] > n[0] > 0 and "no worker" not in a[0] and "two workers" not in a[0], "C++ app: the worker counts on the second core (%s)" % ", ".join(map(str, n)))
+            m = re.findall(r"worker stack: (\d+) of (\d+)", a[0])
+            ok(bool(m) and int(m[-1][0]) >= 512, "C++ app: worker stack, %s of %s bytes never used" % (m[-1] if m else ("?", "?")))
+            ok("partition 3072 KB" in a[0], "C++ app: an app partition of 3 MB")
+            care(a[0], "C++ app")
+            ok("clock set" in a[1], "C++ app: settime answers beside it")
     finally:
         shutil.rmtree(tmp)
     print("test_apps_qemu: %d FAIL" % len(FAILS))

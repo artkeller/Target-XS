@@ -1,4 +1,4 @@
-# Target-XS - P1V1R9
+# Target-XS - P1V1R10
 _local/
 backups/
 apps/*/out/
@@ -8,5 +8,8 @@ boards/esp32/analyzer/out/
 tests/*/out/
 tests/*/firmware/
 tests/*/preview/
+tests/cpp_app/app/out/
+tests/cpp_app/app/firmware/
+tests/cpp_app/app/preview/
 tests/clock_app/build/
 tests/clock_app/sdkconfig

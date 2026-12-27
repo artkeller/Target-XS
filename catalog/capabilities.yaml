@@ -1,5 +1,5 @@
 # Target-XS - the capability catalog: the words apps and boards share
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Platform-neutral: a capability names what a board offers, never a chip, a pin or a bus. An app's manifest
@@ -12,6 +12,7 @@ capabilities:
   - {name: backlight,     what: a backlight that can be switched}
   - {name: backlight_dim, what: a dimmable backlight}
   - {name: touch,         what: a touch controller}
+  - {name: multitouch,    what: a touch panel that reports two or more fingers at once}
   - {name: sound,         what: a buzzer or a speaker}
   - {name: led,           what: an RGB LED}
   - {name: imu,           what: a motion sensor}

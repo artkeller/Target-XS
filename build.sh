@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -49,7 +49,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R9"
+VERSION="P1V1R10"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -184,7 +184,7 @@ release_list() {
     local f="$FW/release_${APP_NAME}_${APP_VERSION}.json" first=1 id
     mkdir -p "$FW"
     {
-        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261226",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
+        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261227",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             [ $first -eq 1 ] || printf ',\n'
             first=0

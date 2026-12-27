@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/board.schema.json",
   "title": "Target-XS device (after extends is resolved)",
-  "description": "Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",
@@ -135,7 +135,8 @@
         "psram_mb",
         "psram",
         "usb",
-        "grade"
+        "grade",
+        "app_mb"
       ],
       "additionalProperties": false,
       "properties": {
@@ -178,6 +179,13 @@
         },
         "grade": {
           "$ref": "#/$defs/grade"
+        },
+        "app_mb": {
+          "enum": [
+            3,
+            6
+          ],
+          "description": "the partition for the app, in MB: boards/esp32/app/partitions_app<n>.csv"
         }
       }
     },
@@ -651,6 +659,11 @@
         },
         "note": {
           "type": "string"
+        },
+        "min_step_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "the shortest time between two switchings in a sound pattern; default 2"
         }
       }
     },

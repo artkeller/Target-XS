@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The resolver sits between the layers and is platform-neutral:
 
@@ -155,7 +155,27 @@ def _judge(value, minimum, recommended):
     return "ok"
 
 
+ORDER = {"ok": 0, "approved": 0, "warn": 1, "fail": 2}
+
+
 def resolve(m, d, built, root=tgxs.ROOT, gov=None):
+    """the design of manifest m on board d; with design_rows the page drawn directly is resolved as well and judged together
+    with it: the result's "rows" """
+    r = _resolve(m, d, built, root, gov)
+    if not r or not m.get("design_rows"):
+        return r
+    q = _resolve(dict(m, design=m["design_rows"]), d, built, root, gov)
+    r["reasons"] += q["reasons"]
+    r["fits"] = r["fits"] and q["fits"]
+    if r["fits"]:
+        r["rows"] = q
+        r["verdict"] = max(r["verdict"], q["verdict"], key=lambda x: ORDER[x])
+        r["approved"] = sorted(set(r["approved"]) | set(q["approved"]))
+        r["open"] = r["open"] + q["open"]
+    return r
+
+
+def _resolve(m, d, built, root=tgxs.ROOT, gov=None):
     """the design of manifest m on board d, with the capabilities `built` (from tgxs.match)"""
     g = m.get("design")
     if not g:
@@ -202,6 +222,8 @@ def resolve(m, d, built, root=tgxs.ROOT, gov=None):
         lay["flex_y1"] = lay["flex_y0"] + int(g["flex"]["max_share"] * H)
         lay["flex_h"] = lay["flex_y1"] - lay["flex_y0"]
         lay["flex_share"] = lay["flex_h"] / H
+    out["_design_rows"] = [b["name"] for b in g["bottom"]]
+    out["_copyright"] = next((b for b in g["bottom"] if b["name"] == "copyright" and "text" in b), None)
     out["layout"] = lay
     out["layout"]["copyright_lines"] = next((b["rows"] for b in lay["bottom"] if b["name"] == "copyright"), 0)
 
@@ -272,9 +294,8 @@ def resolve(m, d, built, root=tgxs.ROOT, gov=None):
 def _finish(out, m, d, g, gov, prof):
     """the approved deviations and the verdict, for either kind of design"""
     _apply_exceptions(out, m["app"], d["id"], gov)
-    order = {"ok": 0, "approved": 0, "warn": 1, "fail": 2}
     open_ = [e for e in out["elements"] if e["verdict"] in ("warn", "fail")]
-    out["verdict"] = max((e["verdict"] for e in open_), key=lambda x: order[x], default="ok")
+    out["verdict"] = max((e["verdict"] for e in open_), key=lambda x: ORDER[x], default="ok")
     out["approved"] = sorted({e["approved_by"] for e in out["elements"] if e["verdict"] == "approved"})
     out["open"] = [e["id"] for e in open_]
     out["governance"] = {"dir": gov["dir"], "policy": gov["policy"].get("id"), "standard": gov["standard"].get("id"),
@@ -294,9 +315,15 @@ def fonts(root=tgxs.ROOT):
 def text_width(f, s):
     """pixels a line takes in a font; None when the font lacks a character"""
     try:
-        return math.ceil(sum(f["adv16"][c] for c in s) / 16)
+        return sum((f["adv16"][c] + 8) >> 4 for c in s)         # LVGL rounds every character by itself
     except KeyError:
         return None
+
+
+def _micro(fs, text, w, h, pitch, mm):
+    """the micro type of the copyright line, on one line: the smallest font with capitals of at least mm on the glass"""
+    fit = [f for f in fs if "H" in f["adv16"] and text_width(f, text) is not None and text_width(f, text) <= w and f["line_h"] <= h]
+    return next((f for f in fit if f["cap_px"] * pitch >= mm), fit[-1] if fit else None)
 
 
 def _region_problem(r, others):
@@ -336,14 +363,22 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
         o = {"name": r["name"], "page": r.get("page", "main"), "x": x0, "y": y0, "w": round((r["x"] + r["w"]) * W / 100) - x0,
              "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None}
         t = r.get("text")
-        if t:
-            lines = t.get("lines", 1)
-            chars = {c for c in t["longest"]}
+        if r["name"] == "copyright":
+            # the one line that is set in micro type, everywhere and without being asked (standard: micro_mm)
+            o["font"] = _micro(fs, m["copyright"], o["w"], o["h"], pitch, prof["micro_mm"]["value"])
+            if not o["font"]:
+                return "the copyright line does not fit region copyright (%d x %d px) in one line of the smallest font" % (o["w"], o["h"])
+        elif t:
+            hard = t["longest"].split("\n")         # line breaks of its own: every line has to fit
+            lines = max(t.get("lines", 1), len(hard))
+            chars = {c for c in t["longest"] if c != "\n"}
             if any(all(c not in f["adv16"] for f in fs) for c in chars):
                 raise SystemExit("resolve: region %s: no font has %s" % (r["name"], " ".join(sorted(c for c in chars if all(c not in f["adv16"] for f in fs)))))
-            # several lines break at blanks: a fifth of the room is kept for that
-            room = o["w"] if lines == 1 else o["w"] * lines * 0.8
-            fit = [f for f in fs if text_width(f, t["longest"]) is not None and text_width(f, t["longest"]) <= room
+            # text that breaks at blanks: a fifth of the room is kept for that
+            def fits(f):
+                w = [text_width(f, x) for x in hard]
+                return None not in w and max(w) <= (o["w"] if lines == len(hard) else o["w"] * lines * 0.8)
+            fit = [f for f in fs if fits(f)
                    and f["line_h"] * lines <= o["h"] and f["size"] <= t.get("max_px", 10 ** 6)]
             if not fit:
                 return "the text \"%s\" does not fit region %s (%d x %d px) in the smallest font" % (t["longest"], r["name"], o["w"], o["h"])
@@ -414,7 +449,7 @@ def _apply_exceptions(out, app, board, gov):
     """approved deviations: an element they cover is approved while it is not worse than the frozen value"""
     out["lapsed"] = []
     for x in gov["exceptions"]:
-        if x["app"] != app or board not in x["boards"]:
+        if x["app"] not in (app, "all") or (x["boards"] != "all" and board not in x["boards"]):
             continue
         for e in out["elements"]:
             if e["id"] != x["element"]:
@@ -443,8 +478,14 @@ def c_macros(r):
     L = ["// resolved layout (tools/resolve.py): design %s on %s, verdict %s (%s)" % (r["app"], r["board"], r["verdict"], r["mode"]),
          "#define %-28s 1" % "APP_LAYOUT"]
     if lay.get("kind") == "regions":
-        return L + region_macros(r) + _verdict_macros(r)
-    L += ["#define %-28s %d" % ("APP_SCALE", lay["scale"]),
+        q = r.get("rows")
+        return L + region_macros(r) + (["// the page drawn directly (design_rows)"] + _row_macros(q) if q else []) + _verdict_macros(r)
+    return L + _row_macros(r) + _verdict_macros(r)
+
+
+def _row_macros(r):
+    lay = r["layout"]
+    L = ["#define %-28s %d" % ("APP_SCALE", lay["scale"]),
          "#define %-28s %d" % ("APP_LINE_H", lay["line_h"]),
          "#define %-28s %d" % ("APP_FLEX_Y0", lay["flex_y0"]),
          "#define %-28s %d" % ("APP_FLEX_Y1", lay["flex_y1"]),
@@ -455,10 +496,8 @@ def c_macros(r):
         names.add(b)
     for n in sorted(names | set(rows)):
         L.append("#define %-28s %d" % ("APP_ROW_" + n.upper(), rows.get(n, -1)))
-    L += _verdict_macros(r)
     cr = r.get("_copyright")
     if cr:
-        L.append("#define %-28s %s" % ("APP_COPYRIGHT", tgxs._c_str(cr["text"])))
         L.append("#define %-28s %s" % ("APP_COPYRIGHT_1", tgxs._c_str(cr["wrap"][0])))
         L.append("#define %-28s %s" % ("APP_COPYRIGHT_2", tgxs._c_str(cr["wrap"][1])))
     return L
@@ -478,8 +517,6 @@ def resolve_board(app, dev_id, root=tgxs.ROOT, gov=None):
     if not mt["fits"]:
         return {"board": dev_id, "app": m["app"], "fits": False, "reasons": [tgxs.skip_reason(mt)], "skipped_by": "capabilities"}
     r = resolve(m, d, set(mt["features"]), root, gov)
-    if r is not None and m["design"].get("kind") != "regions":
-        r["_design_rows"] = [b["name"] for b in m["design"]["bottom"]]
     return r
 
 
@@ -490,10 +527,8 @@ def text_report(rs):
         where = os.path.relpath(gv["dir"], tgxs.ROOT)
         where = gv["dir"] if where.startswith("..") else where
         L.append("judged by %s (%s, %s) in %s" % (gv["standard"], gv["status"], gv["owner"], where))
-    for r in rs:
-        if r is None:
-            continue
-        L.append("%s on %s:" % (r["app"], r["board"]))
+    for r in [x for q in rs if q for x in ([q, q["rows"]] if q.get("rows") else [q])]:
+        L.append("%s on %s%s:" % (r["app"], r["board"], ", the page drawn directly" if any(q and q.get("rows") is r for q in rs) else ""))
         if not r["fits"]:
             L.append("  skipped: %s" % "; ".join(r["reasons"]))
             continue

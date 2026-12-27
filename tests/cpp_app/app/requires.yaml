@@ -1,0 +1,29 @@
+# Target-XS - test app in C++: a shared core outside main/, a worker, a ring, sound patterns, a QR code, an image
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: cpp_app
+name: C++ test app
+version: P1V1R1
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+optional: [psram, multitouch, sound]
+sources: [../core]
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait:
+    - {name: count,     x: 3,  y: 3,  w: 94, h: 18, text: {longest: "00000000"}}
+    - {name: note,      x: 3,  y: 23, w: 94, h: 10, text: {longest: "worker 0000 ms behind"}}
+    - {name: qr,        x: 10, y: 38, w: 50, h: 36}
+    - {name: picture,   x: 66, y: 38, w: 30, h: 36}
+    - {name: send,      x: 10, y: 78, w: 80, h: 13, touch: center, text: {longest: "sent 000"}}
+    - {name: copyright, x: 3,  y: 94, w: 95.5, h: 5}
+  landscape:
+    - {name: count,     x: 2,  y: 3,  w: 60, h: 30, text: {longest: "00000000"}}
+    - {name: note,      x: 2,  y: 36, w: 60, h: 12, text: {longest: "worker 0000 ms behind"}}
+    - {name: qr,        x: 65, y: 5,  w: 33, h: 55}
+    - {name: picture,   x: 2,  y: 52, w: 20, h: 36}
+    - {name: send,      x: 25, y: 65, w: 45, h: 20, touch: center, text: {longest: "sent 000"}}
+    - {name: copyright, x: 2,  y: 93, w: 96, h: 6}
+  ergonomics: {profile: handheld, mode: report}

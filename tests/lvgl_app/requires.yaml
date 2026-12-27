@@ -1,5 +1,5 @@
 # Target-XS - test app with ui: lvgl: what the emulator, the preview and the build are tried with
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: lvgl_app
 name: LVGL test app
@@ -16,11 +16,11 @@ design:
     - {name: value,     x: 3,  y: 14, w: 94, h: 26, text: {longest: "00:00:00"}}
     - {name: note,      x: 3,  y: 42, w: 94, h: 10, text: {longest: "Saturday, 26 September", group: words}}
     - {name: button,    x: 10, y: 60, w: 80, h: 20, touch: center, text: {longest: "taps: 000"}}
-    - {name: copyright, x: 1,  y: 88, w: 98, h: 11, text: {longest: "(C) 2026 Thomas Walloschke, secon trust consult", lines: 2}}
+    - {name: copyright, x: 3,  y: 94, w: 95.5, h: 5}
   landscape:
     - {name: title,     x: 2,  y: 3,  w: 96, h: 10, text: {longest: "Freenove ESP32 Display", group: words}}
     - {name: value,     x: 2,  y: 15, w: 96, h: 38, text: {longest: "00:00:00"}}
     - {name: note,      x: 2,  y: 55, w: 96, h: 10, text: {longest: "Saturday, 26 September", group: words}}
     - {name: button,    x: 25, y: 69, w: 50, h: 18, touch: center, text: {longest: "taps: 000"}}
-    - {name: copyright, x: 1,  y: 91, w: 98, h: 8,  text: {longest: "(C) 2026 Thomas Walloschke, secon trust consult"}}
+    - {name: copyright, x: 2,  y: 93, w: 96, h: 6}
   ergonomics: {profile: handheld, mode: report}

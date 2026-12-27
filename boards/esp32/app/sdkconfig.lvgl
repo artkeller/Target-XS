@@ -1,5 +1,5 @@
 # Target-XS - settings of apps with ui: lvgl
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_LV_CONF_SKIP=y
 CONFIG_LV_COLOR_DEPTH_16=y
@@ -10,7 +10,13 @@ CONFIG_LV_USE_CLIB_SPRINTF=y
 CONFIG_LV_BUILD_EXAMPLES=n
 CONFIG_LV_BUILD_DEMOS=n
 CONFIG_LV_USE_LOG=n
+CONFIG_LV_USE_QRCODE=y
+# text breaks at blanks and hyphens; LVGL would also break 4.0 at its dot
+CONFIG_LV_TXT_BREAK_CHARS=" -_/"
+# a picture up to 60 times a second, and touch as often
+CONFIG_LV_DEF_REFR_PERIOD=16
 # LVGL's own fonts only give the signs of its widgets (LV_SYMBOL_...); an unused size is not linked
+CONFIG_LV_FONT_MONTSERRAT_10=y
 CONFIG_LV_FONT_MONTSERRAT_12=y
 CONFIG_LV_FONT_MONTSERRAT_14=y
 CONFIG_LV_FONT_MONTSERRAT_16=y

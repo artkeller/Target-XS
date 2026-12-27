@@ -1,11 +1,16 @@
 # Target-XS
 
-<!-- Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
+
+<!-- Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
 for each board that fits, checks at start that the board is the one the build is for, and flashes it (with a
 backup of the factory firmware first). Programs carry no board knowledge of their own.
+
+What the displays above show is not drawn for the picture: it is the output of the Smoketest's page 2, from one set of sources, in the
+boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
 
 ## Find your way
 
@@ -35,7 +40,7 @@ Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R9:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R10:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -75,6 +80,7 @@ tools/preview.py              the app's screen on every board as pictures, befor
 tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
 docs/settime.html             sets a board's clock from the browser (Web Serial)
+tools/mkhero.py               makes docs/hero.png, the picture at the top, from the preview
 tools/mkmodel.py              makes docs/target-xs-model.md; tools/lvgl.py fetches LVGL, tools/mkuifont.py makes ui/fonts
 build.sh                      builds an app (default: the Smoketest) and the analyzers
 docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
@@ -131,7 +137,7 @@ factory.cmd list                        the backups; "ok" = complete and its SHA
 factory.cmd verify                      the newest backup: what is inside, and region by region against the board
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R9.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R10.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -229,6 +235,10 @@ python tools/resolve.py smoketest              the report for every board
 python tools/preview.py smoketest              pictures per board, a true-size sheet, the report (docs/preview/)
 ```
 
+**The copyright line** is set in micro type in every app: one line, the smallest font with capitals of 1.15 mm or more, so it looks the same on every
+board. It is below the legibility minimum on purpose; the deviation is approved for all apps and boards, permanently
+(`governance/exceptions/approved-deviations/all-copyright-micro.md`). A region named `copyright` gets it by itself.
+
 See [docs/preview/smoketest_report.md](docs/preview/smoketest_report.md) for the current result.
 
 ## The board analyzer
@@ -316,7 +326,7 @@ may hold its output near 4.2 V, which looks like a full battery.
 
 ## Your own app, by hand or with an AI
 
-An app is a folder of its own - and a repository of its own - with `requires.yaml` and its C sources in `main/`. No build files, no pins, no
+An app is a folder of its own - and a repository of its own - with `requires.yaml` and its C or C++ sources in `main/`. No build files, no pins, no
 sizes: the manifest says what the app needs and how its screen is arranged, in percent; Target-XS brings the rest.
 
 | what | where |
@@ -338,6 +348,10 @@ files. Put them into a folder beside this one, then:
 and give what they say back to the AI. The preview needs gcc, and Linux or WSL; everything else the tools need they fetch into
 `_local/` themselves.
 
+**What an app can use besides LVGL (P1V1R10):** sources shared with another program (`sources: [../core]`), one worker task beside the screen
+with rings to hand data over (`tgxs_worker.h`), sound patterns that never wait (`snd_pattern`), several fingers (`touch_points`), a filter for the
+first touch of a dark screen, QR codes, images as C arrays, and 3 MB (Freenove) or 6 MB (Waveshare) for the image. `tgxs_mem()` says what is free.
+
 **LVGL.** An app with `ui: lvgl` gets LVGL 9.4.0, fetched once from GitHub into `_local/` and checked against its commit. Layout regions carry
 the longest text they will show; the resolver takes the largest font it fits in and judges legibility and touch targets on each board.
 
@@ -354,7 +368,8 @@ Raspberry Pi, ...) sits beside `boards/esp32/` and uses the same catalog and sch
 ## The Smoketest app
 
 One program for every board, built from the board's file. It shows that the board is what its file says and
-that each part moves:
+that each part moves. It has two pages with the same content: page 1 is drawn directly, in blocks; page 2 is drawn with LVGL
+and shows how smooth it can look. **A tap on the top changes the page.**
 
 - board check first; if it fails, nothing is driven and the reason is written to the serial console;
 - colour bars with their names, board name, Target-XS version and test status, a marker in each corner
@@ -370,12 +385,12 @@ that each part moves:
   something measures it;
 - the copyright line bottom left.
 
-The app itself is about 200 lines; everything about boards is below `tgxs.h`. On the serial console it reports the built-in parts with their state and grade (`features: ...; left out:
+The app itself is about 400 lines, half of them for the two pages; everything about boards is below `tgxs.h`. On the serial console it reports the built-in parts with their state and grade (`features: ...; left out:
 ...`) and how much of its stack was never used, at start and every 5 s.
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R9.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R10.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -395,9 +410,14 @@ Smoketest, in its own folder for any other app. A board the app does not fit is 
 release list `firmware/release_smoketest_<version>.json` (built boards with SHA-256, skipped ones with the reason). A self-built image is your own version: see NOTICE.md for name
 and version of modified builds. Images are used at your own risk.
 
-## What is tested (P1V1R9)
+## What is tested (P1V1R10)
 
-- In the tests: the resolved Smoketest layout equals, on all four boards, the layout the app computed before
+- P1V1R10, in the tests: both pages of the Smoketest on all four boards, no element fails; the copyright line in micro type on every board
+  (capitals 1.16 to 1.24 mm); the ring between the cores with two million items and a check for data races; a C++ app with a shared core, a
+  worker, a QR code and an image, built for all four boards without warnings. In QEMU on a stand-in board: the Smoketest, an LVGL app and
+  the C++ app start, run and answer `settime`; the worker counts on the second core. **On the boards: open** - page 2, the sound task,
+  several fingers, the larger app partition, code running from PSRAM on the Waveshare boards, and the micro type to the eye.
+- In the tests: the resolved layout of the Smoketest's page 1 equals, on all four boards, the layout the app computed before
   (scale, line height, bars, the row of each line); a row yields by rank when the bars get less than their
   share, a board is refused for an aspect outside the design's range or below its grid; the verdicts of the
   first result (below); the preview draws one picture per board with the app's own screen code.
@@ -406,8 +426,9 @@ and version of modified builds. Images are used at your own risk.
   synthetic values; the viewing distance is now decided at 300 mm (internal standard), where the capitals are
   20.2-20.4' and 26.8' (4.3B). Decided as approved deviations: the text below the recommendation of 22' on the
   2.8B and the Freenove boards (scale 3 and scale 2 rejected), the calibration corner marks of 3.5 mm where
-  12 mm are asked for (68 and 69 px rejected). Open: the touch line and the board name are cut off on the 240-
-  and 480-pixel-wide panels.
+  12 mm are asked for (68 and 69 px rejected). Open: on page 1 the board name is cut off on
+  the 240- and 480-pixel-wide panels (page 2 breaks it into two lines); on page 2 some lines of the 2.8 inch boards are below the
+  recommendation of 22', none below the minimum of 16'.
 - In the tests: rejected proposals are reported by id; an element worse than its frozen value makes the
   deviation lapse; another governance folder judges by its own values; a folder without its policy is refused.
 

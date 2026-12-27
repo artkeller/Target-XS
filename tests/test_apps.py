@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import json
@@ -19,6 +19,7 @@ import tgxs  # noqa: E402
 
 FAILS = []
 APP = os.path.join(HERE, "lvgl_app")
+CPP = os.path.join(HERE, "cpp_app", "app")
 
 
 def ok(cond, what):
@@ -80,6 +81,57 @@ def regions():
     ok(all(ch in fs["tgxs_text_16"]["adv16"] for ch in "\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9\u00b0\u20ac"), "the text fonts have umlauts, accents, degree and euro sign")
 
 
+RING = r'''
+#include <pthread.h>
+#include <stdio.h>
+#include "tgxs_worker.h"
+typedef struct { uint32_t n, twice; } item_t;
+TGXS_RING(ring, item_t, 8);
+#define N 2000000u
+static void* writer(void* u) {
+    (void)u;
+    for (uint32_t n = 0; n < N;) { item_t i = {n, 2 * n}; if (tgxs_put(&ring, &i)) n++; }
+    return NULL;
+}
+int main(void) {
+    item_t i = {5, 10};
+    int room = 0, bad = 0;
+    while (tgxs_put(&ring, &i)) room++;
+    while (tgxs_get(&ring, &i)) room += 100;
+    pthread_t t;
+    pthread_create(&t, NULL, writer, NULL);
+    for (uint32_t n = 0; n < N;) if (tgxs_get(&ring, &i)) { bad += i.n != n || i.twice != 2 * n; n++; }
+    pthread_join(t, NULL);
+    printf("%d %d\n", room, bad);
+    return 0;
+}
+'''
+
+
+def worker():
+    """the ring between the cores, with two threads; and sources outside main/"""
+    tmp = tempfile.mkdtemp()
+    try:
+        open(os.path.join(tmp, "t.c"), "w").write(RING)
+        b = os.path.join(ROOT, "boards", "esp32", "board")
+        tgxs.gen("ws28b", tmp, app=CPP)
+        inc = [tmp] + [os.path.join(ROOT, "boards", "esp32", x, "include") for x in ("board", "timekeep", "battery", "options", "devguard")]
+        exe = os.path.join(tmp, "t")
+        for how in ([], ["-fsanitize=thread"]):
+            subprocess.check_call(["gcc", "-O2", "-Wall", "-Wextra", "-Werror"] + how + [a for d in inc for a in ("-I", d)]
+                                  + [os.path.join(tmp, "t.c"), os.path.join(b, "ring.c"), "-lpthread", "-o", exe])
+            r = subprocess.run([exe], capture_output=True, text=True, timeout=120)
+            ok(r.stdout.split() == ["707", "0"] and "data race" not in r.stderr, "ring: seven of eight slots, two million items from one thread to another in order%s" % (", no data race" if how else ""))
+    finally:
+        shutil.rmtree(tmp)
+    ok([os.path.relpath(x, HERE) for x in tgxs.app_sources(tgxs.load_app(CPP))[0]] == ["cpp_app/core/counter.cpp"], "sources: a folder beside the app belongs to it")
+    m = tgxs.load_app(CPP)
+    ok(stops(lambda: tgxs.app_sources(dict(m, sources=["../nowhere"])), "nowhere"), "a source folder that is not there is refused")
+    f = {d: tgxs.match(m, tgxs.resolve(d, tgxs.raw_all()))["features"] for d in sorted(tgxs.raw_all())}
+    ok("multitouch" in f["ws28b"] and "multitouch" in f["ws43b"] and "multitouch" not in f["fnk0114b"] and "psram" in f["ws28b"] and "psram" not in f["fnk0114s"],
+       "several fingers and PSRAM: built in where the board has them")
+
+
 def folders():
     tmp = tempfile.mkdtemp()
     try:
@@ -96,7 +148,7 @@ def folders():
         open(f, "w", encoding="utf-8").write(s.replace("  kind: regions\n", ""))
         ok(stops(lambda: tgxs.app_info(a), "design"), "ui: lvgl without a design of regions is refused")
         i = tgxs.app_info("smoketest")
-        ok(i["home"] == ROOT and i["version"] == tgxs.VERSION and i["ui"] == "draw", "an app of this repository goes with its version")
+        ok(i["home"] == ROOT and i["version"] == tgxs.VERSION and i["ui"] == "lvgl", "an app of this repository goes with its version")
         import factory
         ok(factory._app(APP)[:2] == ("lvgl_app", "P1V1R1"), "factory flash --app takes the same folder")
     finally:
@@ -151,12 +203,13 @@ def model():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mkmodel.py"), "--check"], capture_output=True, text=True)
     ok(r.returncode == 0, "docs/target-xs-model.md is up to date %s" % (r.stdout + r.stderr).strip())
     s = open(os.path.join(ROOT, "docs", "target-xs-model.md"), encoding="utf-8").read()
-    for f in ("apps/smoketest/requires.yaml", "apps/smoketest/main/main.c", "apps/smoketest/main/screen.c", "apps/smoketest/main/screen.h", "tests/lvgl_app/main/main.c"):
+    files = ["main.c", "page_direct.c", "page_smooth.c", "pages.h"]
+    for f in ["apps/smoketest/requires.yaml"] + ["apps/smoketest/main/" + x for x in files] + ["tests/lvgl_app/main/main.c"]:
         ok(open(os.path.join(ROOT, f), encoding="utf-8").read().rstrip() in s, "the model has %s completely" % f)
-    ok(sorted(os.listdir(os.path.join(ROOT, "apps", "smoketest", "main"))) == ["main.c", "screen.c", "screen.h"], "and these are all sources of the Smoketest")
-    src = "".join(open(os.path.join(ROOT, "apps", "smoketest", "main", f), encoding="utf-8").read() for f in ("main.c", "screen.c"))
+    ok(sorted(os.listdir(os.path.join(ROOT, "apps", "smoketest", "main"))) == files, "and these are all sources of the Smoketest")
+    src = "".join(open(os.path.join(ROOT, "apps", "smoketest", "main", f), encoding="utf-8").read() for f in files)
     inc = set(re.findall(r'#include [<"]([^>"]+)[>"]', src))
-    ok(inc == {"stdio.h", "string.h", "screen.h", "tgxs.h"}, "the Smoketest uses the interface only, nothing below it: %s" % ", ".join(sorted(inc)))
+    ok(inc == {"stdio.h", "string.h", "pages.h", "tgxs_lvgl.h"}, "the Smoketest uses the interface only, nothing below it: %s" % ", ".join(sorted(inc)))
     ok("DEV_TARGET" not in src and not re.search(r"#if.*DEV_", src), "and decides nothing by board or chip")
     for f in ("app-prompt.md", "app-prompt.de.md"):
         p = open(os.path.join(ROOT, "prompt", f), encoding="utf-8").read()
@@ -189,6 +242,11 @@ def preview():
         s = open(f, encoding="utf-8").read()
         open(f, "w", encoding="utf-8").write(s.replace('"running since the start"', '"RUNNING FOR A LONG TIME SINCE THE START OF IT"'))
         ok("finding lvgl_app_ws43b: text cut off" in pv(c, "ws43b").stdout, "a label whose text is cut off is found")
+        r = pv(CPP, "ws28b", "fnk0114b", "--tap", "50,84@50", "--tap", "50,84@1000", "--after", "4000")
+        n = [int(x) for x in re.findall(r"count (\d+)", r.stdout)]
+        ok(r.returncode == 0 and max(n) > 1900 and "no worker" not in r.stdout and "two workers" not in r.stdout and "finding" not in r.stdout,
+           "a C++ app with a shared core, a worker, a QR code and an image: drawn, the worker counts")
+        ok("partition 3072 KB" in r.stdout and "partition 6144 KB" in r.stdout, "tgxs_mem() tells the size of the app's partition")
         open(f, "w", encoding="utf-8").write(s.replace("tgxs_start();", "tgxs_start(); int unused;"))
         ok("unused variable" in pv(c, "ws43b").stderr, "a warning of the compiler stops the preview, as told")
     finally:
@@ -197,6 +255,7 @@ def preview():
 
 def main():
     regions()
+    worker()
     folders()
     localtime()
     model()

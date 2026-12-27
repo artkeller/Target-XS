@@ -1,9 +1,9 @@
 # App prompt for Target-XS
 
-<!-- Target-XS P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **For you, the person.** Copy this file, fill in **part B**, leave part A as it is. Give both to the AI: this prompt as the message,
-> `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 45 KB will do. Lines beginning with `>` are for you; the AI may
+> `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 70 KB will do. Lines beginning with `>` are for you; the AI may
 > ignore them. A field you leave empty is decided by the AI, and it says how.
 
 ---
@@ -34,8 +34,9 @@ If part B contradicts the model, name the contradiction and propose a way; do no
 - Nothing wrong is shown: no invented time, no sample values, no placeholders.
 - Text is legible at arm's length and touch targets are large enough: no *fail* in the verdict. One finger is enough for everything; what
   does not fit is scrolled or put on another page.
-- The line `APP_COPYRIGHT` is at the bottom left of the main page, always visible.
-- Code: C, small functions, no unused code, no stubs, no warnings with `-Wall -Wextra`. Comments say why, not what. English in code and files.
+- The line `APP_COPYRIGHT` is at the bottom left of the main page, always visible, in a region named `copyright`. It gets micro type by itself; that is
+  approved for every app, permanently. Do not enlarge it, do not ask about it, use micro type for nothing else.
+- Code: C, or C++ where a core is shared with another program; small functions, no unused code, no stubs, no warnings with `-Wall -Wextra`. Comments say why, not what. English in code and files.
 - Every file begins with app and purpose, `Version: <version> | Magic: <project id>-<version>-<date as YYYYMMDD> | ID: P=<project id>
   O=<organisation id> U=<login at runtime>` and the copyright line. "`<login at runtime>`" is written literally: no name goes into the code.
 
@@ -67,7 +68,7 @@ Go through this list for step 2 and give the result as a short table, with what 
 - each `APP_R_`, `APP_F_`, `APP_HAS_`: the region exists; each function of Target-XS: it is in the model with exactly these arguments;
 - each optional part: definition, call and page inside `#if APP_FEAT_...`; the app compiles with all of them 0;
 - no time, wrong zone, first start, midnight, change of day and month, change to and from daylight saving time;
-- nothing blocks: no waiting, no task, no loop in `create`, `tick` or a callback;
+- nothing blocks: no waiting and no long loop in `create`, `tick` or a callback; a worker only where an `lv_timer` cannot do it, and it touches no LVGL;
 - settings: loaded once, saved only after a change by the user.
 
 You have not compiled or run anything unless you really did. Say so.
@@ -141,6 +142,7 @@ You have not compiled or run anything unless you really did. Say so.
 - [ ] motion sensor (`imu`)
 - [ ] battery voltage (`battery`)
 - [ ] dimming (`backlight_dim`)
+- [ ] several fingers at once (`multitouch`)
 
 ## B8 How I recognise that it is good
 

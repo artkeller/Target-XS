@@ -1,11 +1,14 @@
 // Target-XS - board: the start of every app, the state of its parts, its few settings
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "devoptions.h"
+#include "esp_heap_caps.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -13,6 +16,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "options.h"
+#include "tgxs_worker.h"
 
 static const char* TAG = "tgxs";
 static char s_check[112];
@@ -20,6 +24,41 @@ static bool s_touch;
 
 int64_t tgxs_ms(void) { return esp_timer_get_time() / 1000; }
 void tgxs_wait(int ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
+
+tgxs_mem_t tgxs_mem(void) {
+    static size_t size, used;
+    if (!size) {                                    // the image does not change while it runs
+        const esp_partition_t* p = esp_ota_get_running_partition();
+        const esp_partition_pos_t pos = {p->address, p->size};
+        esp_image_metadata_t m;
+        if (esp_image_get_metadata(&pos, &m) == ESP_OK) used = m.image_len;
+        size = p->size;
+    }
+    return (tgxs_mem_t){heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                        heap_caps_get_free_size(MALLOC_CAP_SPIRAM), heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM), size, used};
+}
+
+// ---- the worker: on the second core, above the idle task and below the system's own ----------------------------
+static TaskHandle_t s_worker;
+static void (*s_work)(void);
+static int s_work_stack;
+
+static void worker(void* arg) {
+    s_work();
+    ESP_LOGI(TAG, "the worker has ended; %u of %d bytes of its stack never used", (unsigned)uxTaskGetStackHighWaterMark(NULL), s_work_stack);
+    s_worker = NULL;
+    vTaskDelete(NULL);
+}
+
+bool tgxs_worker(void (*fn)(void), int stack) {
+    if (s_work) return false;
+    s_work = fn;
+    s_work_stack = stack;
+    if (xTaskCreatePinnedToCore(worker, "worker", stack, NULL, 5, &s_worker, 1) == pdPASS) return true;
+    ESP_LOGE(TAG, "not enough memory for a worker with %d bytes of stack", stack);
+    s_work = NULL;
+    return false;
+}
 
 // ---- parts a user added: the profile the analyzer made, or "options?" on the console makes anew --------
 static bool opt_read(uint8_t addr, uint8_t reg, uint16_t* v) {
@@ -82,6 +121,8 @@ static void parts_log(void) {
 static void stack_log(const char* when) {
     ESP_LOGI(TAG, "stack: %u of %d bytes never used (%s); free memory: %u, at least %u", (unsigned)uxTaskGetStackHighWaterMark(NULL),
              CONFIG_ESP_MAIN_TASK_STACK_SIZE, when, (unsigned)esp_get_free_heap_size(), (unsigned)esp_get_minimum_free_heap_size());
+    TaskHandle_t w = s_worker;
+    if (w) ESP_LOGI(TAG, "worker stack: %u of %d bytes never used", (unsigned)uxTaskGetStackHighWaterMark(w), s_work_stack);
 }
 
 #if APP_FEAT_RTC
@@ -173,6 +214,7 @@ const char* tgxs_start(void) {
     part_set("display", "ok");
     s_touch = touch_init();
     part_set("touch", s_touch ? "ok" : "no answer");
+    part_set("multitouch", s_touch ? "ok" : "no answer");
 #if DEV_TOUCH_CALIBRATE
     if (s_touch) {
         bl_set(100);
@@ -184,8 +226,16 @@ const char* tgxs_start(void) {
 #if APP_FEAT_IMU
     part_set("imu", imu_init() ? "ok" : "no answer");
 #endif
+#if APP_FEAT_PSRAM
+    // the drivers have their internal memory now; from here on everything goes into the PSRAM first
+    heap_caps_malloc_extmem_enable(0);
+#endif
+    bl_touched = false;
     parts_log();
     stack_log("after the board check and the start of every part");
+    tgxs_mem_t mem = tgxs_mem();
+    ESP_LOGI(TAG, "app: %u of %u KB of its partition; free: %u KB inside, %u KB PSRAM", (unsigned)(mem.app_used / 1024), (unsigned)(mem.app_size / 1024),
+             (unsigned)(mem.free / 1024), (unsigned)(mem.psram_free / 1024));
     return s_check;
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - factory backup, refusal, Smoketest flash and restore against an emulated ESP32 (QEMU)
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Needs qemu-system-xtensa from ESP-IDF (QEMU_XTENSA, or found under IDF_TOOLS_PATH) and a Python with
@@ -126,7 +126,7 @@ def main():
     p = qemu(q, flash, True, None, port)
     url = "socket://127.0.0.1:%d" % port
     try:
-        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R9.bin")
+        fw_b = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R10.bin")
         built = os.path.isfile(fw_b)
         if built:
             rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "fnk0114b")
@@ -141,8 +141,11 @@ def main():
         bins2 = sorted(glob.glob(os.path.join(tmp, "backups", "*.bin")))
         ok(rc == 0 and "connecting again at 115200 baud, try 2" in text and len(bins2) == 2 and open(bins2[-1], "rb").read() == bytes(img),
            "a damaged piece is read again after reconnecting; the backup is still byte for byte")
-        rc, last, _ = run(py, env, "list")
+        json.dump({"00:00:00:00:00:00": "fnk0114b"}, open(os.path.join(tmp, "backups", "boards.json"), "w"))
+        rc, last, text = run(py, env, "list")
+        os.remove(os.path.join(tmp, "backups", "boards.json"))
         ok(rc == 0 and " ok " in last[0], "list shows the backup as complete: %s" % last[0])
+        ok("BAD" not in text and "boards" not in text, "list: the record of known boards (boards.json) is not taken for a backup")
         rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "ws28b")
         ok(rc != 0 and "needs an esp32s3" in last[0], "an ESP32-S3 image is refused on an ESP32")
         rc, last, _ = run(py, env, "flash", "--port", url, "--baud", "115200", "nosuch")
@@ -198,7 +201,7 @@ def main():
         p.terminate()
         p.wait()
     # verify: a flash with a real layout (the Smoketest image), backed up, then compared with the board
-    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R9.bin")
+    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R10.bin")
     if os.path.isfile(fw):
         env2 = dict(env, TGXS_BACKUPS=os.path.join(tmp, "backups2"))
         lay = bytearray(b"\xff" * (4 << 20))
@@ -212,7 +215,7 @@ def main():
         try:
             run(py, env2, "backup", "--port", url, "--baud", "115200")
             rc, last, text = run(py, env2, "verify", "--port", url, "--baud", "115200")
-            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R9" in text and "MD5 of the table matches" in text,
+            ok(rc == 0 and "matches the board" in last[0] and "smoketest P1V1R10" in text and "MD5 of the table matches" in text,
                "verify: file, bootloader, partition table, app and every region against the chip")
         finally:
             p.terminate()
@@ -263,11 +266,11 @@ def main():
         p.wait()
         ok("board check failed" in text and "nothing is driven" in text and "panel %dx%d up" not in text,
            "Smoketest in the emulator: no panel answers, the board check stops it")
-        ok("smoketest P1V1R9 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
+        ok("smoketest P1V1R10 for fnk0114b" in text and rc == 0, "factory log reads the running app without a reset (version and board in each verdict line)")
         m = re.search(r"stack: (\d+) of \d+ bytes never used \(after the board check\)", text)
         ok(bool(m), "Smoketest: reports its measured stack after the board check (%s bytes never used)" % (m.group(1) if m else "-"))
     # the board analyzer for the ESP32, started directly: no panel answers, so "none", and no clock service
-    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R9.bin")
+    an = os.path.join(ROOT, "firmware", "analyzer_esp32_P1V1R10.bin")
     if os.path.isfile(an):
         img = bytearray(b"\xff" * (4 << 20))
         b = open(an, "rb").read()

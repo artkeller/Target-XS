@@ -5,8 +5,8 @@ domain: ergonomics
 title: Ergonomics governance
 status: example
 owner: Thomas Walloschke
-version: P1V1R9
-magic: TGXS-P1V1R9-20261226
+version: P1V1R10
+magic: TGXS-P1V1R10-20261227
 standard: ../standards/ergonomics/internal-ergonomics-standard.md
 exceptions: ../exceptions/approved-deviations/
 ---
@@ -32,7 +32,7 @@ values come from, who may deviate from them, and how a deviation is recorded.
 | Standards | cited, not copied | what ISO, ANSI/HFES, WCAG and W3C say | nobody here |
 | Internal standard | `standards/ergonomics/internal-ergonomics-standard.md` | which values the house adopts, from which standard, and the values the house sets itself | the owner |
 | Deviations from a standard | `standards/ergonomics/deviations/<standard>-deviations.md` | where the internal standard knowingly departs from a standard, with the reason | the owner |
-| Approved deviations | `exceptions/approved-deviations/<app>-<board>-<element>.md` | one app, one or more boards, one element below the internal standard, accepted on purpose | the owner, per app |
+| Approved deviations | `exceptions/approved-deviations/<app>-<board>-<element>.md` | one app, one or more boards, one element below the internal standard, accepted on purpose | the owner, per app; `app: all` and `boards: all` for a decision that holds everywhere |
 
 The texts of the standards are not reproduced. The internal standard names the standard, its edition and the
 value; where a value was taken from a secondary source, that source is named.
@@ -52,7 +52,9 @@ value; where a value was taken from a secondary source, that source is named.
    finding again, and the report says which deviation lapsed and why.
 5. Open findings stay visible: a finding without a decision does not stop the build (mode `report`), but it is
    listed as open in the report, the release list and the start line of the device.
-6. A deviation may carry a review date. After it, the deviation still holds, and the report marks it as due.
+6. One deviation holds for every app and every board, without an end date: the copyright line is set in micro type
+   (`all-copyright-micro`). It is there to be found, not to be read at arm's length. No other text may use it.
+7. A deviation may carry a review date. After it, the deviation still holds, and the report marks it as due.
 
 ## Where the result is seen
 

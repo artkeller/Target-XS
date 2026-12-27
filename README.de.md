@@ -1,11 +1,16 @@
 # Target-XS
 
-<!-- Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
+
+<!-- Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
 erzeugt für jedes passende Board die Konfiguration der App, prüft beim Start, dass es das richtige Board ist,
 und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein eigenes Boardwissen.
+
+Was die Displays oben zeigen, ist nicht für das Bild gezeichnet: Es ist die Ausgabe von Seite 2 des Smoketests, aus einem Satz Quellen, die Boards
+in ihrer echten Größe zueinander (`tools/preview.py`, `tools/mkhero.py`).
 
 ## Wegweiser
 
@@ -69,7 +74,7 @@ factory.cmd list                        die Sicherungen; "ok" = vollständig, SH
 factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, Bereich für Bereich mit dem Board verglichen
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R9.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R10.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -123,7 +128,7 @@ winget installiert.
 
 ## Eigene App, selbst oder mit einer KI
 
-Eine App ist ein eigener Ordner - und ein eigenes Repository - mit `requires.yaml` und ihren C-Quellen in `main/`. Keine Build-Dateien, keine Pins,
+Eine App ist ein eigener Ordner - und ein eigenes Repository - mit `requires.yaml` und ihren C- oder C++-Quellen in `main/`. Keine Build-Dateien, keine Pins,
 keine Größen: Das Manifest sagt, was die App braucht und wie ihr Bildschirm aufgeteilt ist, in Prozent; den Rest bringt Target-XS.
 
 | was | wo |
@@ -144,6 +149,11 @@ Dateien. Leg sie in einen Ordner neben diesen, dann:
 und gib der KI zurück, was sie sagen. Die Vorschau braucht gcc und Linux oder WSL; alles andere holen sich die Werkzeuge selbst
 nach `_local/`.
 
+**Was eine App außer LVGL nutzen kann (P1V1R10):** Quellen, die sie mit einem anderen Programm teilt (`sources: [../core]`), einen Worker-Task neben
+dem Bildschirm mit Ringpuffern zur Übergabe (`tgxs_worker.h`), Tonmuster, die nie warten (`snd_pattern`), mehrere Finger (`touch_points`), einen
+Filter für die erste Berührung eines dunklen Bildschirms, QR-Codes, Bilder als C-Arrays und 3 MB (Freenove) oder 6 MB (Waveshare) für das Image.
+`tgxs_mem()` sagt, was frei ist.
+
 **LVGL.** Eine App mit `ui: lvgl` bekommt LVGL 9.4.0, einmal von GitHub nach `_local/` geholt und gegen seinen Commit geprüft. Jede Region des Layouts
 nennt ihren längsten Text; der Resolver nimmt die größte Schrift, in die er passt, und beurteilt Lesbarkeit und Berührflächen auf jedem Board.
 
@@ -152,6 +162,9 @@ Ein Projekt, das nur die Board-Daten will (MCS4-Twin), erzeugt sie wie bisher au
 Board-Datei unter `apps:`. Die genutzte Version von Target-XS wird in der App festgehalten.
 
 ## Smoketest-App
+
+Zwei Seiten mit demselben Inhalt: Seite 1 direkt gezeichnet, in Klötzchenschrift; Seite 2 mit LVGL, um zu zeigen, wie glatt es geht. **Ein Tipp
+auf den Kopf wechselt die Seite.**
 
 Ein Programm für alle Boards: erst die Boardprüfung (schlägt sie fehl, wird nichts getrieben und der Grund
 auf die serielle Konsole geschrieben), dann Farbbalken mit Namen, Boardname, Version und Teststatus, Marken
@@ -231,8 +244,13 @@ außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit W
 byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
 
-## Was getestet ist (P1V1R9)
+## Was getestet ist (P1V1R10)
 
+- P1V1R10, in den Tests: beide Seiten des Smoketests auf allen vier Boards, kein Element fällt durch; die Copyright-Zeile überall in Mikroschrift
+  (Großbuchstaben 1,16 bis 1,24 mm); der Ringpuffer zwischen den Kernen mit zwei Millionen Einträgen und einer Prüfung auf Data Races; eine C++-App
+  mit geteiltem Kern, Worker, QR-Code und Bild, für alle vier Boards ohne Warnungen gebaut. In QEMU auf einem Ersatz-Board: Smoketest, eine LVGL-App
+  und die C++-App starten, laufen und beantworten `settime`; der Worker zählt auf dem zweiten Kern. **An den Boards: offen** - Seite 2, der Ton-Task,
+  mehrere Finger, die größere App-Partition, Code aus dem PSRAM auf den Waveshare-Boards und die Mikroschrift fürs Auge.
 - Apps (P1V1R9), in den Tests: Regionen auf allen vier Boards, Ortszeit für 20006 Zeitpunkte in 598 Zonen, das Modell-Dokument gegen
   seine Quellen, die Vorschau mit Antippen. In QEMU auf einem Ersatz-Board: Smoketest und eine LVGL-App starten, laufen und
   beantworten `settime`; ohne PSRAM lässt die LVGL-Test-App rund 250 KB Speicher frei. Die Bilder des Smoketests sind die von P1V1R8, bis
@@ -250,7 +268,8 @@ eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigene
   300 mm entschieden (Hausstandard): dort 20,2-20,4′ und 26,8′ (4.3B). Als genehmigte Abweichungen
   entschieden: die Schrift unter der Empfehlung 22′ auf der 2.8B und den Freenove-Boards (Skalierung 3 und 2
   abgelehnt), die Eckmarken der Kalibrierung mit 3,5 mm statt 12 mm (68 und 69 px abgelehnt). Offen:
-  Touch-Zeile und Boardname auf 240 und 480 Pixel breiten Panels abgeschnitten.
+  Auf Seite 1 ist der Boardname auf 240 und 480 Pixel breiten Panels abgeschnitten (Seite 2 bricht ihn um); auf Seite 2 liegen einige Zeilen der
+  2,8″-Boards unter der Empfehlung von 22′, keine unter dem Minimum von 16′.
 - In den Tests: abgelehnte Vorschläge werden mit Kennung gemeldet; ein Element, das schlechter als der
   eingefrorene Wert wird, lässt die Freigabe erlöschen; ein anderer Governance-Ordner urteilt nach seinen
   Werten; ein Ordner ohne Policy wird abgelehnt.
@@ -333,6 +352,10 @@ Bericht, in der Freigabeliste und in der Startzeile des Geräts.
 seine Boards. Jeder kann sie ändern oder einen eigenen Ordner gleicher Struktur angeben
 (`python tools/resolve.py smoketest --governance <ordner>`, `TGXS_GOVERNANCE=<ordner> ./build.sh --all`).
 Wer mit Target-XS ein Produkt baut, verantwortet die gewählten Werte selbst.
+
+**Die Copyright-Zeile** steht in jeder App in Mikroschrift: eine Zeile, die kleinste Schrift mit Großbuchstaben ab 1,15 mm, also auf jedem Board gleich
+groß. Sie liegt bewusst unter dem Lesbarkeitsminimum; die Abweichung ist für alle Apps und Boards dauerhaft freigegeben
+(`governance/exceptions/approved-deviations/all-copyright-micro.md`). Eine Region namens `copyright` bekommt sie von selbst.
 
 ```
 python tools/resolve.py smoketest              Bericht für alle Boards

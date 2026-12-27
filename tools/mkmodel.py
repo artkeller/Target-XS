@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - makes docs/target-xs-model.md, the description of Target-XS for whoever writes an app without the repository
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkmodel.py [--check]     tools/target-xs-model.template.md + the sources of this release -> docs/target-xs-model.md
@@ -22,8 +22,8 @@ ROOT = tgxs.ROOT
 OUT = os.path.join(ROOT, "docs", "target-xs-model.md")
 IFACE = {  # the capability as an app uses it; anything not here has no interface yet
     "display": "LVGL, or `disp_fill`, `disp_text`", "backlight": "`bl_set`", "backlight_dim": "`bl_set` with values between; `bl_dimmable()`",
-    "touch": "LVGL's events, or `touch_read`", "sound": "`snd_beep`, `snd_default_on`", "led": "`led_set`", "imu": "`imu_read`",
-    "rtc": "`tk_local`; the time survives a restart", "rtc_battery": "`tk_battery`, `tk_battery_text`", "psram": "nothing to call: more memory for `malloc`",
+    "touch": "LVGL's events, or `touch_read`", "multitouch": "`touch_points`; LVGL itself follows one finger", "sound": "`snd_beep`, `snd_pattern`, `snd_default_on`", "led": "`led_set`", "imu": "`imu_read`",
+    "rtc": "`tk_local`; the time survives a restart", "rtc_battery": "`tk_battery`, `tk_battery_text`", "psram": "`heap_caps_malloc(n, MALLOC_CAP_SPIRAM)` from `esp_heap_caps.h`; `tgxs_mem()`",
     "battery": "`bat_text`"}
 
 
@@ -55,7 +55,7 @@ def make():
         w, h = d["display"]["width"], d["display"]["height"]
         boards.append(["`%s`" % d["id"], d["name"], "%d x %d, %s" % (w, h, "landscape" if w > h else "portrait"), "%.1f in, %.0f ppi" % (p["display.diag_in"], p["display.ppi"]),
                        "%s, %d point%s" % (p["touch.kind"], p["touch.points"], "" if p["touch.points"] == 1 else "s"),
-                       "%s, %d MB flash, %s" % (d["chip"]["target"], d["chip"]["flash_mb"], "%d MB PSRAM" % d["chip"]["psram_mb"] if d["chip"]["psram_mb"] else "no PSRAM")])
+                       "%s, %d MB flash, app up to %d MB, %s" % (d["chip"]["target"], d["chip"]["flash_mb"], d["chip"]["app_mb"], "%d MB PSRAM" % d["chip"]["psram_mb"] if d["chip"]["psram_mb"] else "no PSRAM")])
         c = tgxs.capabilities(d)
         caps.append(["`%s`" % d["id"]] + ["yes" if c[n]["has"] else "-" for n in IFACE])
     fs = resolve.fonts()
@@ -76,7 +76,11 @@ def make():
                                clock[clock.index("// The RTC, read now"):]]),
         "ZONES": str(len(tz["zones"])), "IANA": tz["iana"],
         "SMOKE_REQ": _read("apps", "smoketest", "requires.yaml"), "SMOKE_MAIN": _read("apps", "smoketest", "main", "main.c"),
-        "SMOKE_SCREEN_H": _read("apps", "smoketest", "main", "screen.h"), "SMOKE_SCREEN_C": _read("apps", "smoketest", "main", "screen.c"),
+        "SMOKE_PAGES_H": _read("apps", "smoketest", "main", "pages.h"), "SMOKE_DIRECT": _read("apps", "smoketest", "main", "page_direct.c"),
+        "SMOKE_SMOOTH": _read("apps", "smoketest", "main", "page_smooth.c"),
+        "WORKER_H": _read("boards", "esp32", "board", "include", "tgxs_worker.h"), "MICRO": "%g" % prof["micro_mm"]["value"],
+        "CPP_REQ": _read("tests", "cpp_app", "app", "requires.yaml"), "CPP_MAIN": _read("tests", "cpp_app", "app", "main", "app.cpp"),
+        "CPP_CORE": _read("tests", "cpp_app", "core", "counter.h"), "CPP_PIC": _read("tests", "cpp_app", "app", "main", "picture.c"),
         "LV_REQ": _read("tests", "lvgl_app", "requires.yaml"), "LV_MAIN": _read("tests", "lvgl_app", "main", "main.c")}
     t = _read("tools", "target-xs-model.template.md") + "\n"
     names = set(re.findall(r"\{\{([A-Z_]+)\}\}", t))

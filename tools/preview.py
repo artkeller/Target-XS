@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.
@@ -8,12 +8,12 @@ screen code is built for the PC, and the picture it draws is saved.
     python tools/preview.py <app> [board ...] [--out <folder>] [--governance <folder>]
                             [--after <ms>] [--tap <x>,<y>@<ms>] ... [--shot <name>@<ms>] ... [--no-time]
 
-<app>: smoketest, or the folder of an app with "ui: lvgl". Writes, per board, <app>_<board>.png in the panel's own
+<app>: smoketest, or the folder of any other app. Writes, per board, <app>_<board>.png in the panel's own
 pixels, <app>_sheet.png (all boards side by side at their true size, 10 pixels per mm, a millimetre grid, each with
 its ergonomic verdict) and <app>_report.md, the resolver's report. Default folder: docs/preview for the Smoketest,
 <folder of the app>/preview for any other.
 
-An app with "ui: lvgl" runs unchanged, app_main() included, in simulated time (tools/preview/host_lvgl.c): the picture
+The app runs unchanged, app_main() included, in simulated time (tools/preview/host.c): the picture
 is taken 1000 ms after the start, or after --after. --tap touches the screen (x and y in percent, at a time), --shot takes
 a further picture <app>_<board>_<name>.png at a time, --no-time shows the app on a board whose clock is not set. A
 label whose text is cut off is reported as a finding. LVGL is fetched once into _local/ and built once (a minute or two).
@@ -31,8 +31,6 @@ import resolve  # noqa: E402
 import tgxs  # noqa: E402
 
 ROOT = tgxs.ROOT
-APPS = {"smoketest": {"src": ["apps/smoketest/main/screen.c", "boards/esp32/board/font8x16.c", "boards/esp32/board/cal_screen.c",
-                              "tools/preview/smoketest_main.c"], "inc": ["apps/smoketest/main"]}}
 INC = ["boards/esp32/board/include", "boards/esp32/board", "boards/esp32/timekeep/include", "boards/esp32/timekeep", "boards/esp32/battery/include"]
 PX_PER_MM = 10
 
@@ -99,32 +97,41 @@ def render(app, dev_id, out, opt):
     try:
         gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "preview")
         tgxs.gen(dev_id, gen, app=app)
-        cmd = ["gcc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations", "-I", gen]
-        for x in INC:
-            cmd += ["-I", os.path.join(ROOT, x)]
-        shots = {"main": os.path.join(tmp, "%s_%s.raw" % (name, dev_id))}
+        flags = ["-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations", "-Werror",
+                 "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-I", gen, "-I", os.path.join(i["dir"], "main")]
+        files, dirs = tgxs.app_sources(tgxs.load_app(app))
+        for x in dirs + [os.path.join(ROOT, x) for x in INC]:
+            flags += ["-I", x]
+        libs = ["-lm"]
         if i["ui"] == "lvgl":
             inc, lib = lvgl_lib()
-            keep = os.path.join(ROOT, "boards", "esp32", "timekeep")
-            cmd += inc + ["-I", os.path.join(ROOT, "boards", "esp32", "lvgl_port", "include"), "-I", os.path.join(i["dir"], "main"), "-Werror",
-                          "-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
-            cmd += sorted(glob.glob(os.path.join(i["dir"], "main", "*.c"))) + [os.path.join(HERE, "preview", "host_lvgl.c")]
-            cmd += [os.path.join(keep, f) for f in ("tz.c", "tz_data.c", "localtime.c")] + [lib, "-lm", "-Wl,--gc-sections", "-o", exe]
-            ev = [(opt["after"], "shot:%d:%s" % (opt["after"], shots["main"]))]
-            for n, ms in opt["shots"]:
-                shots[n] = os.path.join(tmp, "%s_%s_%s.raw" % (name, dev_id, n))
-                ev.append((ms, "shot:%d:%s" % (ms, shots[n])))
-            ev += [(ms, "tap:%d:%d:%d" % (ms, x, y)) for x, y, ms in opt["taps"]]
-            args = [e for _, e in sorted(ev, key=lambda x: x[0])] + (["notime:0"] if opt["notime"] else [])
-        else:
-            if name not in APPS:
-                sys.exit("preview: %s draws without LVGL - there is a preview only for the Smoketest and for apps with ui: lvgl" % name)
-            cmd += ["-Werror"] + [x for p in APPS[name]["inc"] for x in ("-I", os.path.join(ROOT, p))]
-            cmd += [os.path.join(ROOT, f) for f in APPS[name]["src"]] + [os.path.join(HERE, "preview", "host_disp.c"), "-o", exe]
-            shots["calibration"] = os.path.join(tmp, "cal.raw")
-            args = [shots["main"], shots["calibration"]]
-        _run(cmd, "building %s for the PC" % name)
-        said = subprocess.run([exe] + args, capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+            flags += inc + ["-I", os.path.join(ROOT, "boards", "esp32", "lvgl_port", "include")]
+            libs = [lib] + libs
+        esp = os.path.join(ROOT, "boards", "esp32")
+        src = sorted(glob.glob(os.path.join(i["dir"], "main", "*.c")) + glob.glob(os.path.join(i["dir"], "main", "*.cpp"))) + files
+        src += [os.path.join(HERE, "preview", "host.c")] + [os.path.join(esp, "timekeep", f) for f in ("tz.c", "tz_data.c", "localtime.c")]
+        src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
+        cpp, objs = any(f.endswith(".cpp") for f in src), []
+        if cpp and not shutil.which("g++"):
+            sys.exit("preview: g++ is missing - %s has C++ sources" % name)
+        for n, f in enumerate(src):
+            objs.append(os.path.join(tmp, "%d.o" % n))
+            _run((["g++", "-std=gnu++17"] if f.endswith(".cpp") else ["gcc", "-std=gnu11"]) + flags + ["-c", f, "-o", objs[-1]], "building %s for the PC" % name)
+        cmd = ["g++" if cpp else "gcc", "-fsanitize=address,undefined"] + objs + libs + ["-Wl,--gc-sections", "-o", exe]
+        shots = {"main": os.path.join(tmp, "%s_%s.raw" % (name, dev_id))}
+        ev = [(opt["after"], "shot:%d:%s" % (opt["after"], shots["main"]))]
+        for n, ms in opt["shots"]:
+            shots[n] = os.path.join(tmp, "%s_%s_%s.raw" % (name, dev_id, n))
+            ev.append((ms, "shot:%d:%s" % (ms, shots[n])))
+        ev += [(ms, "tap:%d:%d:%d" % (ms, x, y)) for x, y, ms in opt["taps"]]
+        args = [e for _, e in sorted(ev, key=lambda x: x[0])]
+        if opt["cal"] and d["touch"].get("calibrate"):
+            shots["calibration"] = os.path.join(tmp, "%s_%s_calibration.raw" % (name, dev_id))
+            args.insert(0, "cal:0:" + shots["calibration"])
+        if opt["notime"]:
+            args.append("notime:0")
+        _run(cmd, "linking %s" % name)
+        said = subprocess.run([exe] + args, capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0:detect_stack_use_after_return=0"))
         for line in sorted(set(said.stdout.splitlines())):
             print("preview: %s" % line.replace(".raw", ""))
         if said.returncode:
@@ -159,12 +166,12 @@ def sheet(app, items, out):
     for dev_id, img, r in sized:
         can.paste(img, (x, pad))
         p, lay = r["properties"], r["layout"]
-        text = min((e for e in r["elements"] if "arcmin" in e), key=lambda e: e["arcmin"])
+        text = min((e for e in r["elements"] if "arcmin" in e and e["id"] != "text-copyright"), key=lambda e: e["arcmin"])
         lay_text = "%s layout, %d regions" % (lay["side"], len(lay["regions"])) if lay.get("kind") == "regions" else "scale %d, bars %.0f %%" % (lay["scale"], 100 * lay["flex_share"])
         y = pad + img.height + 12
         lines = ["%s  %.1f in, %d x %d px, %.0f ppi" % (dev_id, p["display.diag_in"], r["w"], r["h"], p["display.ppi"]),
                  lay_text,
-                 "smallest capitals %.2f mm = %.1f' (min %d', rec %d')" % (text["mm"], text["arcmin"], text["min"], text["rec"]),
+                 "smallest text but the copyright: %.2f mm = %.1f' (min %d', rec %d')" % (text["mm"], text["arcmin"], text["min"], text["rec"]),
                  "verdict: %s (%s), %d approved, %d open" % (r["verdict"].upper(), r["mode"], len(r["approved"]), len(r["open"]))]
         for i, t in enumerate(lines):
             dr.text((x, y + 18 * i), t, fill=(30, 30, 30) if i != 3 else
@@ -186,7 +193,11 @@ def main(argv):
     app, args, boards = argv[1], argv[2:], []
     info = tgxs.app_info(app)
     out = os.path.join(ROOT, "docs", "preview") if info["home"] == ROOT else os.path.join(info["dir"], "preview")
-    opt = {"after": 1000, "taps": [], "shots": [], "notime": False}
+    # the Smoketest: page 1 when its light is up, then a tap on the top and page 2, with a dot on both
+    smoke = info["app"] == "smoketest" and info["home"] == ROOT and not any(a.startswith("--") and a not in ("--out", "--governance") for a in args)
+    opt = {"after": 1000, "taps": [], "shots": [], "notime": False, "cal": smoke}
+    if smoke:
+        opt.update(after=2600, taps=[(62, 40, 2200), (50, 5, 2800), (62, 45, 3400)], shots=[("page2", 3900)])
     try:
         while args:
             a = args.pop(0)
@@ -221,7 +232,7 @@ def main(argv):
             print("preview: %s skipped on %s: %s" % (name, b, "; ".join(r["reasons"]) if r else "no design"))
             continue
         pics = render(app, b, out, opt)
-        items.append((b, pics["main"], r))
+        items.append((b, pics["page2"] if smoke else pics["main"], r))
         print("preview: %s_%s.png%s" % (name, b, "".join(" (+ %s)" % n for n in pics if n != "main")))
 
     def rel(p):

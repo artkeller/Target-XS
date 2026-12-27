@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - runs every test; the QEMU test skips itself where QEMU or esptool are missing
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

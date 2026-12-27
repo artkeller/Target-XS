@@ -5,8 +5,8 @@ domain: ergonomics
 title: Internal ergonomics standard
 status: example
 owner: Thomas Walloschke
-version: P1V1R9
-magic: TGXS-P1V1R9-20261226
+version: P1V1R10
+magic: TGXS-P1V1R10-20261227
 policy: ../../policies/ergonomics-governance.md
 # Each value: status adopted (taken from a standard, named in `standard`, with the secondary source in `via`
 # where the value was taken from one), decided (set by the house, with name, date and reason) or provisional
@@ -34,6 +34,12 @@ profiles:
       center: {value: 7, status: adopted, standard: "S. Hoober, touch target sizes", via: "IxDF, How to use tappability affordances"}
       edge:   {value: 9, status: adopted, standard: "S. Hoober, touch target sizes; W3C mobile technique M002 (9 x 9 mm)", via: "IxDF"}
       corner: {value: 12, status: adopted, standard: "S. Hoober, touch target sizes", via: "IxDF"}
+    micro_mm:
+      value: 1.15
+      status: decided
+      by: Thomas Walloschke
+      date: 2026-12-27
+      reason: "the copyright line in micro type, on one line, of the same size on the glass of every board; below the minimum on purpose, approved for all apps (all-copyright-micro)"
     resistive_factor:
       value: 1.0
       status: provisional
@@ -61,6 +67,7 @@ The size of one pixel comes from the board file: the pixels and the visible diag
 | Viewing distance | 300 mm | decided, Thomas Walloschke, 2026-12-26 | the house |
 | Text, minimum | 16' | adopted | ANSI/HFES 100-2007, via the ACORN HSI style guide |
 | Text, recommended | 22' | adopted | ISO 9241-303:2011, via Ophthalmic Physiol Opt 2023 |
+| Micro type, capital, copyright line only | 1.15 mm (13') | decided, Thomas Walloschke, 2026-12-27 | the house |
 | Touch target, centre | 7 mm | adopted | S. Hoober, via IxDF |
 | Touch target, edge | 9 mm | adopted | S. Hoober; W3C M002 |
 | Touch target, corner | 12 mm | adopted | S. Hoober, via IxDF |

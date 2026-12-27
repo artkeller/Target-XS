@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - makes the fonts of LVGL apps (ui/fonts/) from Montserrat Medium; needed only to change them
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkuifont.py <Montserrat-Medium.ttf>      (needs node: npx lv_font_conv, pinned below)
@@ -18,7 +18,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "ui", "fonts")
 CONV = "lv_font_conv@1.5.3"
-TEXT = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48]
+TEXT = [9, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48]
 NUM = [56, 64, 72, 80, 96, 112, 128, 144, 160]
 TEXT_CP = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + [0x2013, 0x2022, 0x2026, 0x20AC]
 NUM_CP = sorted(ord(c) for c in " %+,-./0123456789:\u00b0")
@@ -45,9 +45,9 @@ def make(ttf, name, size, cps):
         return m.group(0) if x is None else "{.bitmap_index = %d, .adv_w = %d, .box_w = %d, .box_h = %d, .ofs_x = %d, .ofs_y = %d}" % tuple(x)
     s = DSC.sub(put, s)
     if name.startswith("tgxs_text_"):       # signs of LVGL's widgets (LV_SYMBOL_...) come from LVGL's own font of that size
-        s = s.replace(".fallback = NULL", ".fallback = &lv_font_montserrat_%d" % size)
+        s = s.replace(".fallback = NULL", ".fallback = &lv_font_montserrat_%d" % max(size, 10))
     s = re.sub(r"/\*{5,}.*?\*{5,}/", "// Target-XS - UI font %s, made by tools/mkuifont.py from Montserrat Medium (SIL Open Font License 1.1, see OFL.txt)\n"
-               "// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>" % name, s, count=1, flags=re.S)
+               "// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>" % name, s, count=1, flags=re.S)
     open(path, "w", encoding="utf-8").write(s)
     return {"name": name, "size": size, "line_h": int(re.search(r"\.line_height = (\d+)", s).group(1)),
             "cap_px": g[ix[ord("H")]][3] if ord("H") in ix else g[ix[ord("0")]][3],
@@ -61,12 +61,12 @@ def main(argv):
     os.makedirs(OUT, exist_ok=True)
     ms = [make(argv[1], "tgxs_text_%d" % s, s, TEXT_CP) for s in TEXT] + [make(argv[1], "tgxs_num_%d" % s, s, NUM_CP) for s in NUM]
     head = "// Target-XS - the fonts of LVGL apps: tgxs_text_<px> (Latin-1), tgxs_num_<px> (digits, for large numbers)\n" \
-           "// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>\n" \
+           "// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>\n" \
            "// (C) 2026 Thomas Walloschke, secon trust consult; the glyphs: Montserrat, SIL Open Font License 1.1 (OFL.txt)\n"
     with open(os.path.join(OUT, "tgxs_fonts.h"), "w") as f:
         f.write(head + "#pragma once\n#include \"lvgl.h\"\n" + "".join("LV_FONT_DECLARE(%s)\n" % m["name"] for m in ms))
     with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as f:
-        json.dump({"$note": "made by tools/mkuifont.py; Target-XS P1V1R9 | Magic: TGXS-P1V1R9-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
+        json.dump({"$note": "made by tools/mkuifont.py; Target-XS P1V1R10 | Magic: TGXS-P1V1R10-20261227 | (C) 2026 Thomas Walloschke, secon trust consult",
                    "unit": "adv16: width in 1/16 pixel", "fonts": ms}, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     print("mkuifont: %d fonts in ui/fonts" % len(ms))

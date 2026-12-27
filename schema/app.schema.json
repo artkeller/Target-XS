@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "app",
@@ -17,6 +17,7 @@
         "backlight",
         "backlight_dim",
         "touch",
+        "multitouch",
         "sound",
         "led",
         "imu",
@@ -680,6 +681,18 @@
       "else": {
         "$ref": "#/$defs/rows"
       }
+    },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "C and C++ sources outside main/, relative to the app's folder: a folder (every .c and .cpp in it) or a single file; their folders are searched for headers"
+    },
+    "design_rows": {
+      "description": "besides the design in regions: one page drawn directly with disp_fill and disp_text (the first page of the Smoketest)",
+      "$ref": "#/$defs/rows"
     }
   },
   "if": {

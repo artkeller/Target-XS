@@ -1,9 +1,9 @@
 # App-Prompt für Target-XS
 
-<!-- Target-XS P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **Für dich, den Menschen.** Kopiere diese Datei, fülle **Teil B** aus, Teil A bleibt, wie er ist. Gib der KI beides: diesen Prompt als
-> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 45 KB liest. Zeilen mit `>` sind für dich, die
+> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 70 KB liest. Zeilen mit `>` sind für dich, die
 > KI darf sie übergehen. Was du leer lässt, entscheidet die KI und sagt, wie.
 
 ---
@@ -35,8 +35,9 @@ Widerspricht Teil B dem Modell, benenne den Widerspruch und schlage einen Weg vo
 - Nichts Falsches wird gezeigt: keine erfundene Uhrzeit, keine Beispielwerte, keine Platzhalter.
 - Text ist auf Armlänge lesbar, Berührflächen sind groß genug: kein *fail* im Urteil. Ein Finger genügt für alles; was nicht passt, wird gescrollt oder
   kommt auf eine andere Seite.
-- Die Zeile `APP_COPYRIGHT` steht unten links auf der Hauptseite, immer sichtbar.
-- Code: C, kleine Funktionen, kein ungenutzter Code, keine Stubs, keine Warnungen mit `-Wall -Wextra`. Kommentare sagen warum, nicht was. Code und Dateien
+- Die Zeile `APP_COPYRIGHT` steht unten links auf der Hauptseite, immer sichtbar, in einer Region namens `copyright`. Sie bekommt von selbst die
+  Mikroschrift; das ist für jede App dauerhaft freigegeben. Nicht vergrößern, nicht danach fragen, Mikroschrift für nichts anderes verwenden.
+- Code: C, oder C++, wenn ein Kern mit einem anderen Programm geteilt wird; kleine Funktionen, kein ungenutzter Code, keine Stubs, keine Warnungen mit `-Wall -Wextra`. Kommentare sagen warum, nicht was. Code und Dateien
   auf Englisch.
 - Jede Datei beginnt mit App und Zweck, `Version: <Version> | Magic: <Projekt-ID>-<Version>-<Datum als JJJJMMTT> | ID: P=<Projekt-ID>
   O=<Organisations-ID> U=<login at runtime>` und der Copyright-Zeile. „`<login at runtime>`“ steht wörtlich so da: Kein Name kommt in den Code.
@@ -69,7 +70,8 @@ Geh diese Liste in Schritt 2 durch und gib das Ergebnis als kurze Tabelle, auch 
 - jedes `APP_R_`, `APP_F_`, `APP_HAS_`: Die Region gibt es; jede Funktion von Target-XS: Sie steht im Modell, genau mit diesen Argumenten;
 - jedes optionale Teil: Definition, Aufruf und Seite in `#if APP_FEAT_...`; die App kompiliert, wenn alle 0 sind;
 - keine Uhrzeit, andere Zone, erster Start, Mitternacht, Tages- und Monatswechsel, Wechsel in die Sommerzeit und zurück;
-- nichts blockiert: kein Warten, kein Task, keine Schleife in `create`, `tick` oder einem Callback;
+- nichts blockiert: kein Warten und keine lange Schleife in `create`, `tick` oder einem Callback; ein Worker nur, wo ein `lv_timer` nicht reicht, und
+  er fasst LVGL nicht an;
 - Einstellungen: einmal geladen, nur nach einer Änderung durch den Nutzer gespeichert.
 
 Du hast nichts kompiliert oder ausgeführt, wenn du es nicht wirklich getan hast. Sag das.
@@ -143,6 +145,7 @@ Du hast nichts kompiliert oder ausgeführt, wenn du es nicht wirklich getan hast
 - [ ] Bewegungssensor (`imu`)
 - [ ] Akkuspannung (`battery`)
 - [ ] Dimmen (`backlight_dim`)
+- [ ] mehrere Finger zugleich (`multitouch`)
 
 ## B8 Woran ich erkenne, dass sie gut ist
 

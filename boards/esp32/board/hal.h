@@ -1,5 +1,5 @@
 // Target-XS - board: inside the board layer - buses, expander, starting the parts (apps use tgxs.h)
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs.h"
@@ -47,6 +47,9 @@
 #if !DEV_TOUCH_GT911 && !DEV_TOUCH_XPT2046
 #error "touch is built in, but the board names no touch controller there is a driver for"
 #endif
+#if APP_FEAT_MULTITOUCH && !DEV_TOUCH_GT911
+#error "multitouch built in for a board whose touch driver gives one point"
+#endif
 #if APP_FEAT_SOUND && DEV_SOUND_NONE
 #error "sound built in for a board without sound"
 #endif
@@ -86,6 +89,7 @@ void hal_exp_set(int bit, bool high);
 bool disp_init(void);
 void disp_blit(int x, int y, int w, int h, const uint16_t* px);     // RGB565 in the chip's byte order, for LVGL
 void bl_init(void);
+extern bool bl_touched;               // the app has set the backlight itself
 #if APP_FEAT_SOUND
 void snd_init(void);
 #endif

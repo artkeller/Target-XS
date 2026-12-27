@@ -1,8 +1,10 @@
 // Target-XS - the fonts of LVGL apps: tgxs_text_<px> (Latin-1), tgxs_num_<px> (digits, for large numbers)
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult; the glyphs: Montserrat, SIL Open Font License 1.1 (OFL.txt)
 #pragma once
 #include "lvgl.h"
+LV_FONT_DECLARE(tgxs_text_9)
+LV_FONT_DECLARE(tgxs_text_10)
 LV_FONT_DECLARE(tgxs_text_12)
 LV_FONT_DECLARE(tgxs_text_14)
 LV_FONT_DECLARE(tgxs_text_16)

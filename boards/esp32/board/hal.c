@@ -1,5 +1,5 @@
 // Target-XS - board: I2C, expander, backlight, sound, LED and the read-only sensors
-// Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <string.h>
@@ -12,9 +12,6 @@
 #if DEV_I2C
 #include "driver/i2c_master.h"
 #include "freertos/semphr.h"
-#endif
-#if APP_FEAT_SOUND && DEV_SOUND_DAC
-#include "driver/dac_cosine.h"
 #endif
 
 
@@ -94,7 +91,11 @@ bool hal_spi_bus(int max_transfer) { (void)max_transfer; return false; }
 
 // ---- expander -------------------------------------------------------------------------------------
 #if DEV_EXP_TCA9554 || DEV_EXP_CH422G
+#include "freertos/semphr.h"
 static uint8_t s_exio;
+static SemaphoreHandle_t s_exio_lock;       // the sound task switches the buzzer while the app switches the backlight
+
+static void exio(int bit, bool high) { s_exio = high ? (uint8_t)(s_exio | (1 << bit)) : (uint8_t)(s_exio & ~(1 << bit)); }
 #endif
 
 #if DEV_EXP_TCA9554
@@ -104,27 +105,33 @@ bool hal_exp_cold(void) {
     return hal_i2c_read(DEV_EXP_ADDR, 3, &c, 1) && c == 0xFF;       // all pins inputs: nobody has set it up
 }
 bool hal_exp_init(void) {
+    s_exio_lock = xSemaphoreCreateMutex();
     s_exio = DEV_EXP_IDLE;
     uint8_t a[2] = {1, s_exio}, b[2] = {3, (uint8_t)~DEV_EXP_OUT_MASK};
     return hal_i2c_write(DEV_EXP_ADDR, a, 2) && hal_i2c_write(DEV_EXP_ADDR, b, 2);
 }
 void hal_exp_set(int bit, bool high) {
-    s_exio = high ? (uint8_t)(s_exio | (1 << bit)) : (uint8_t)(s_exio & ~(1 << bit));
+    xSemaphoreTake(s_exio_lock, portMAX_DELAY);
+    exio(bit, high);
     uint8_t a[2] = {1, s_exio};
     hal_i2c_write(DEV_EXP_ADDR, a, 2);
+    xSemaphoreGive(s_exio_lock);
 }
 #elif DEV_EXP_CH422G
 // CH422G: its "registers" are I2C addresses. 0x24 system (bit 0: EXIO0-7 are outputs), 0x38 EXIO levels.
 // The open-drain register (0x23, OD0-OD3 = DO0/DO1 of the 4.3B) is never written.
 static bool ch422g_io(void) { uint8_t v = s_exio; return hal_i2c_write(0x38, &v, 1); }
 bool hal_exp_init(void) {
+    s_exio_lock = xSemaphoreCreateMutex();
     s_exio = DEV_EXP_IDLE;
     uint8_t sys = 0x01;
     return hal_i2c_write(0x24, &sys, 1) && ch422g_io();
 }
 void hal_exp_set(int bit, bool high) {
-    s_exio = high ? (uint8_t)(s_exio | (1 << bit)) : (uint8_t)(s_exio & ~(1 << bit));
+    xSemaphoreTake(s_exio_lock, portMAX_DELAY);
+    exio(bit, high);
     ch422g_io();
+    xSemaphoreGive(s_exio_lock);
 }
 #else
 bool hal_exp_init(void) { return true; }
@@ -143,7 +150,10 @@ void bl_init(void) {
 #endif
 }
 
+bool bl_touched;
+
 void bl_set(int percent) {
+    bl_touched = true;
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
 #if DEV_BL_GPIO_PWM
@@ -155,44 +165,6 @@ void bl_set(int percent) {
 }
 
 bool bl_dimmable(void) { return DEV_BL_GPIO_PWM; }
-
-// ---- sound (built in only where the board has it) ------------------------------------------------
-#if APP_FEAT_SOUND
-#if DEV_SOUND_DAC
-static void amp(bool on) { gpio_set_level(DEV_SOUND_AMP_PIN, DEV_SOUND_AMP_ACTIVE_LOW ? !on : on); }
-#endif
-
-void snd_init(void) {
-#if DEV_SOUND_DAC
-    gpio_config_t c = {.pin_bit_mask = 1ULL << DEV_SOUND_AMP_PIN, .mode = GPIO_MODE_OUTPUT};
-    gpio_set_level(DEV_SOUND_AMP_PIN, DEV_SOUND_AMP_ACTIVE_LOW ? 1 : 0);    // amplifier off first
-    gpio_config(&c);
-    amp(false);
-#endif
-}
-
-bool snd_default_on(void) { return DEV_SOUND_DEFAULT_ON; }
-
-void snd_beep(int ms) {
-#if DEV_SOUND_BUZZER_EXPANDER
-    hal_exp_set(DEV_SOUND_EXP_BIT, true);
-    vTaskDelay(pdMS_TO_TICKS(ms));
-    hal_exp_set(DEV_SOUND_EXP_BIT, false);
-#elif DEV_SOUND_DAC
-    dac_cosine_handle_t h;
-    dac_cosine_config_t cfg = {.chan_id = DEV_SOUND_DAC_GPIO == 25 ? DAC_CHAN_0 : DAC_CHAN_1, .freq_hz = 2000,
-                               .clk_src = DAC_COSINE_CLK_SRC_DEFAULT, .offset = 0, .phase = DAC_COSINE_PHASE_0,
-                               .atten = DAC_COSINE_ATTEN_DB_6, .flags.force_set_freq = false};
-    if (dac_cosine_new_channel(&cfg, &h) != ESP_OK) return;
-    amp(true);
-    dac_cosine_start(h);
-    vTaskDelay(pdMS_TO_TICKS(ms));
-    dac_cosine_stop(h);
-    amp(false);
-    dac_cosine_del_channel(h);
-#endif
-}
-#endif
 
 // ---- LED (built in only where the board has one) ---------------------------------------------------
 #if APP_FEAT_LED

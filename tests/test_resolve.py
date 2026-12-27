@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the resolver: the design mapped to each board, the verdict, the preview
-# Version: P1V1R9 | Magic: TGXS-P1V1R9-20261226 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import os
@@ -39,7 +39,9 @@ def legacy(d, built):
 
 
 def main():
-    m = tgxs.load_app("smoketest")
+    whole = tgxs.load_app("smoketest")
+    m = {k: v for k, v in whole.items() if k != "design_rows"}
+    m["design"] = whole["design_rows"]              # page 1 of the Smoketest, the one in rows
     raws = tgxs.raw_all()
     ids = sorted(raws)
     res = {}
@@ -54,6 +56,17 @@ def main():
                "flex_y0": lay["flex_y0"], "flex_y1": lay["flex_y1"], "rows": {b["name"]: b["row"] for b in lay["bottom"]}}
         ok(got == lg, "%s: the resolved layout is the one main.c computed up to P1V1R3 (%s)" % (i, got))
         ok(r["dropped"] == [], "%s: no row had to yield" % i)
+
+    # both pages of the Smoketest: the result carries the page in rows beside the one in regions, and one verdict for both
+    for i in ids:
+        d = tgxs.resolve(i, raws)
+        r = resolve.resolve(whole, d, set(tgxs.match(whole, d)["features"]))
+        c = next(o for o in r["layout"]["regions"] if o["name"] == "copyright")
+        mm = c["font"]["cap_px"] * r["properties"]["display.pitch_mm"]
+        ok(r["fits"] and r["layout"]["kind"] == "regions" and r["rows"]["layout"]["scale"] == res[i]["layout"]["scale"] and r["verdict"] != "fail",
+           "%s: both pages resolved, nothing fails" % i)
+        ok(1.05 <= mm <= 1.30 and resolve.text_width(c["font"], whole["copyright"]) <= c["w"] and "all-copyright-micro" in r["approved"],
+           "%s: the copyright line on one line in micro type, capitals %.2f mm, approved for every app" % (i, mm))
 
     # the properties and the verdict (sizes from the stated diagonals)
     p = res["ws28b"]["properties"]
@@ -71,7 +84,7 @@ def main():
     ok(pr.get("ws28b/text/scale-3") == "rejected" and pr.get("fnk0114b/text/scale-2") == "rejected"
        and pr.get("fnk0114s/text/scale-2") == "rejected" and pr.get("fnk0114b/touch-calibration_corner/68px") == "rejected"
        and pr.get("fnk0114s/touch-calibration_corner/69px") == "rejected", "the rejected proposals are reported as rejected, by id")
-    ok(pr.get("ws28b/line-touch/shorten-30") == "open" and res["ws28b"]["open"] == ["line-header", "line-touch"]
+    ok(res["ws28b"]["open"] == ["line-header"]
        and res["ws28b"]["verdict"] == "warn", "a finding without a decision stays open and sets the verdict")
     ok(res["fnk0114s"]["verdict"] == "ok" and len(res["fnk0114s"]["approved"]) == 2, "fnk0114s: ok, with two approved deviations")
 
@@ -107,8 +120,13 @@ def main():
         shutil.rmtree(tmpg)
     ok(not [e for e in res["ws28b"]["elements"] if "calibration_corner" in e["element"]],
        "ws28b: no corner calibration, no corner target judged")
-    cut = [e for e in res["ws28b"]["elements"] if e["element"] == "line touch"]
-    ok(cut and cut[0]["verdict"] == "warn" and cut[0]["cols"] == 30, "ws28b: the 31-character touch line is found cut off at 30")
+    long = copy.deepcopy(m)
+    next(b for b in long["design"]["bottom"] if b["name"] == "touch")["chars"] = 31
+    mt = tgxs.match(long, tgxs.resolve("ws28b", raws))
+    r = resolve.resolve(long, tgxs.resolve("ws28b", raws), set(mt["features"]))
+    cut = [e for e in r["elements"] if e["element"] == "line touch"]
+    ok(cut and cut[0]["verdict"] == "warn" and cut[0]["cols"] == 30 and "ws28b/line-touch/shorten-30" in [p["id"] for p in r["proposal"]],
+       "ws28b: a line of 31 characters is found cut off at 30")
     ok(all(r["mode"] == "report" for r in res.values()), "mode report: layouts are built as designed")
     ok("view_mm" not in res["ws28b"]["provisional"] and "resistive_factor" in res["ws28b"]["provisional"]
        and "design.flex.min_share" in res["ws28b"]["provisional"], "provisional values are named in the result (view_mm is decided)")
@@ -146,8 +164,8 @@ def main():
            and re.search(r"APP_ROW_RTC\s+3\b", h), "ws43b devapp.h: scale 2, bars to 338, no IMU row, RTC row 3")
         ok('APP_COPYRIGHT                "(C) 2026 Thomas Walloschke, secon trust consult"' in h,
            "the copyright text comes from the design, once")
-        ok(re.search(r"APP_ERGO_APPROVED\s+0\b", h) and re.search(r"APP_ERGO_OPEN\s+0\b", h)
-           and 'APP_ERGO_GOVERNANCE          "TGXS-STD-ERG (example)"' in h, "ws43b devapp.h: no deviation, nothing open, the governance named")
+        ok(re.search(r"APP_ERGO_APPROVED\s+1\b", h) and re.search(r"APP_ERGO_OPEN\s+0\b", h)
+           and 'APP_ERGO_GOVERNANCE          "TGXS-STD-ERG (example)"' in h, "ws43b devapp.h: one deviation (the copyright line), nothing open, the governance named")
         # the preview: the app's own screen code built for the PC
         if shutil.which("gcc"):
             try:
@@ -165,6 +183,9 @@ def main():
                 img = Image.open(os.path.join(out, "smoketest_ws28b.png")).convert("RGB")
                 ok(img.getpixel((30, 200)) == (255, 255, 255) and img.getpixel((450, 200)) == (0, 0, 0)
                    and img.getpixel((240, 107)) != img.getpixel((240, 108)), "preview ws28b: white and black bars, bars start at row 108")
+                two = [Image.open(os.path.join(out, "smoketest_%s_page2.png" % i)).convert("RGB") for i in ids]
+                ok([t.size for t in two] == [sizes[i] for i in ids] and all(len(t.getcolors(1 << 20)) > 60 for t in two),
+                   "preview: page 2 of each board, after a tap on the top, with smooth type")
             except ImportError:
                 print("skip  preview: Pillow not installed")
         else:
