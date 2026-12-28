@@ -1,5 +1,5 @@
 // Target-XS - devguard: recognise a board from its device-file guard, before anything is driven
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One board's guard as data (written by tools/tgxs.py from the device file). dg_check() runs it:
@@ -49,6 +49,9 @@ typedef struct {
 // Runs the guard of one board and writes the result into *r, which the caller provides (about 800 bytes:
 // keep it static or in a task with a measured stack, not on a small stack). Returns r->ok.
 bool dg_check(const dg_board_t* b, dg_result_t* r);
+
+// One identity register of the display controller, as it reads at 1 MHz (raw: with the dummy bits). For the fingerprint.
+bool dg_panel_id(const dg_board_t* b, uint8_t cmd, uint8_t* rx, int n);
 
 // Does anybody answer at this address?
 bool dg_i2c_probe(const dg_board_t* b, uint8_t addr);

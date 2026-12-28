@@ -1,0 +1,25 @@
+# Target-XS - a released variant of a board (rules: governance/policies/board-variants.md)
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+kind: board-variant
+board: fnk0114s
+variant: first
+evidence: tested
+seen: "1 device, 3 recordings"
+by: "Thomas Walloschke"
+date: "2026-12-28"
+reason: "the board Target-XS was developed and tested on"
+marks:                             # pins: u held up, d held down, o open, l low, 0 and 1 as read
+  chip: "esp32"
+  chip.package: "1"
+  chip.revision: "3.1"
+  flash.id: "C46016"
+  flash.kb: "4096"
+  panel: "00 77 96"
+  panel.04: "FF FF FF FF FF"
+  panel.D3: "00 3B CB 00 00"
+  panel.DA: "FF FF FF FF FF"
+  panel.DB: "FF FF FF FF FF"
+  panel.DC: "FF FF FF FF FF"
+  usb: "1A86:7523"
+  pins: "0:u 2:o 4:u 5:u 12:o 13:o 14:o 15:o 16:o 17:o 18:o 19:u 20:o 21:o 22:o 23:u 25:u 27:d 32:u 33:u 34:1 35:0 36:1 37:0 38:0 39:0"

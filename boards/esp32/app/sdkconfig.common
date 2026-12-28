@@ -1,5 +1,5 @@
 # Target-XS - settings of every app (the board's own follow in sdkconfig.tgxs, then with LVGL sdkconfig.lvgl)
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
@@ -9,7 +9,7 @@ CONFIG_SECURE_BOOT=n
 CONFIG_SECURE_FLASH_ENC_ENABLED=n
 # the same sources give the same image: no build paths or build time in the binary
 CONFIG_APP_REPRODUCIBLE_BUILD=y
-# main task stack, set from measurement ("stack: <n> of 8192 bytes never used", running, 2026-12-25):
-# the Smoketest used 2240 bytes on fnk0114b/fnk0114s, 2432 on ws43b, 2456 on ws28b (the board check with its I2C step
-# included). 4096 leaves about 1.6 KB (40 %) above the highest value; the app keeps logging it.
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+# the main task's stack: measured, see stacks.yaml; the app keeps logging what is left
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=5120
+# a task that runs over its stack is stopped at the moment it does, not at the next task switch
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y

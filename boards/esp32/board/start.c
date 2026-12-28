@@ -1,5 +1,5 @@
 // Target-XS - board: the start of every app, the state of its parts, its few settings
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -123,6 +123,9 @@ static void stack_log(const char* when) {
              CONFIG_ESP_MAIN_TASK_STACK_SIZE, when, (unsigned)esp_get_free_heap_size(), (unsigned)esp_get_minimum_free_heap_size());
     TaskHandle_t w = s_worker;
     if (w) ESP_LOGI(TAG, "worker stack: %u of %d bytes never used", (unsigned)uxTaskGetStackHighWaterMark(w), s_work_stack);
+#if APP_FEAT_SOUND
+    snd_stack_log(TAG);
+#endif
 }
 
 #if APP_FEAT_RTC

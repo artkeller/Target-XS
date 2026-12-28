@@ -2,7 +2,7 @@
 
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
@@ -70,11 +70,12 @@ Ein Board mit Datenkabel anstecken, dann (Windows: `factory.cmd`, Linux/macOS: `
 ```
 factory.cmd ports                       die seriellen Ports; das Board ist mit "board?" markiert
 factory.cmd backup                      liest das eine gefundene Board (bei mehreren: --port COM5 dazu)
-factory.cmd list                        die Sicherungen; "ok" = vollständig, SHA-256 stimmt
+factory.cmd list                        die Sicherungen; "ok" = vollständig, SHA-256 stimmt; in Klammern die App, die darin startet
 factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, Bereich für Bereich mit dem Board verglichen
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
+factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R10.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R13.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -85,7 +86,7 @@ factory.cmd options                     sucht Teile, die du angesteckt hast, und
 factory.cmd recal                       löscht das NVS des Boards (dort liegen Touch-Kalibrierung und Zeitzone), nach
                                         Eingabe von RECAL; das Board startet neu und kalibriert erneut. Nur bei einem Board,
                                         das laut Board-Datei kalibriert (die Freenove-Boards); die laufende App nennt das Board
-factory.cmd restore                     die neueste Sicherung des angesteckten Boards, nach Eingabe der letzten 4 MAC-Ziffern
+factory.cmd restore                     die Sicherung des angesteckten Boards, nach Eingabe der letzten 4 MAC-Ziffern; bei mehreren fragt es, welche
 factory.cmd log                         der serielle Log des Boards, ohne Reset (Strg+C beendet);
                                         mit --reset startet das Board neu und der Log beginnt beim Start
 ```
@@ -149,10 +150,19 @@ Dateien. Leg sie in einen Ordner neben diesen, dann:
 und gib der KI zurück, was sie sagen. Die Vorschau braucht gcc und Linux oder WSL; alles andere holen sich die Werkzeuge selbst
 nach `_local/`.
 
-**Was eine App außer LVGL nutzen kann (P1V1R10):** Quellen, die sie mit einem anderen Programm teilt (`sources: [../core]`), einen Worker-Task neben
+**Was eine App außer LVGL nutzen kann:** Quellen, die sie mit einem anderen Programm teilt (`sources: [../core]`), einen Worker-Task neben
 dem Bildschirm mit Ringpuffern zur Übergabe (`tgxs_worker.h`), Tonmuster, die nie warten (`snd_pattern`), mehrere Finger (`touch_points`), einen
 Filter für die erste Berührung eines dunklen Bildschirms, QR-Codes, Bilder als C-Arrays und 3 MB (Freenove) oder 6 MB (Waveshare) für das Image.
 `tgxs_mem()` sagt, was frei ist.
+
+**Für größere Apps:** ein Tastenfeld (`keys: {cols: 4, rows: 5}`), in dem jede Taste einzeln als Berührungsziel beurteilt wird; Fließtext
+(`flow`), der unter einem Finger scrollt, mit Zoomstufen ab dem ergonomischen Minimum; eigene Schriften der App (`fonts:`, erzeugt mit
+`tools/mkuifont.py --own`); und Sonderfreigaben, die nur zu einer App gehören, in `approved-deviations/` neben ihrem Manifest.
+
+**Was eine App belegt:** Jeder Build schreibt einen Bericht neben das Image, `firmware/<app>_<board>_<version>.size.md`: Flash je Teil und Schrift,
+fester Speicher, Stacks. Die Symbole von LVGL (`LV_SYMBOL_...`) kommen nur ins Image, wenn die App welche zeichnet (`signs:` im Manifest sagt es, wo die
+Quellen es nicht zeigen). Die Stacks sind nach Messung bemessen (`boards/esp32/app/stacks.yaml`: höchster Verbrauch auf einem Board plus die Hälfte,
+mindestens 2 KB Reserve); braucht eine App mehr, fordert sie es mit `stack: 10240` an.
 
 **LVGL.** Eine App mit `ui: lvgl` bekommt LVGL 9.4.0, einmal von GitHub nach `_local/` geholt und gegen seinen Commit geprüft. Jede Region des Layouts
 nennt ihren längsten Text; der Resolver nimmt die größte Schrift, in die er passt, und beurteilt Lesbarkeit und Berührflächen auf jedem Board.
@@ -244,13 +254,23 @@ außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit W
 byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
 
-## Was getestet ist (P1V1R10)
+## Was getestet ist (P1V1R13)
 
-- P1V1R10, in den Tests: beide Seiten des Smoketests auf allen vier Boards, kein Element fällt durch; die Copyright-Zeile überall in Mikroschrift
+- P1V1R13, in QEMU: Die Probe wird in den RAM eines emulierten ESP32 und ESP32-S3 geladen, meldet sich in allen drei Arten zu fragen, und jedes Byte des
+  Flashs ist wie zuvor. In den Tests: Bei allen vier Boards sagen schon die Pins allein, welches es ist, kalt und warm; weicht ein Pin ab, wird nichts gefragt.
+  **An den Boards: offen** - vor allem, ob der ESP32-S3 seine eigene USB-Verbindung beim Start des Programms hält und ob die Marker denen des Analyzers gleichen.
+- P1V1R12: 19 Fingerabdrücke unserer vier Boards, am 28.12.2026 mit P1V1R11 aufgenommen, werden alle als die freigegebenen Varianten erkannt, ob vorher
+  der Smoketest lief oder nicht. In den Tests: Ein anderer Flash-Hersteller, Pin, Panel oder Teil am Bus geht zum Arzt; erst wird ein Gerät freigegeben, dann alle
+  seiner Art; kein Board und keine Variante ist mit einer anderen verwechselbar; Symbole und Stacks. Die Stackgrößen stammen aus den Logs der vier
+  Boards vom selben Tag. **An den Boards: offen** - der Analyzer mit dem korrigierten Lesen, der Smoketest mit kleinerem Stack, der Stack der Ton-Task.
+- P1V1R11 läuft auf den Boards (28.12.2026; Fließtext und eigene Tasten dort nicht probiert). In den Tests: Das Tastenfeld wird Taste für Taste beurteilt und auf allen vier Boards lückenlos geteilt; eine Sonderfreigabe der App deckt ihre
+  Tasten und verfällt, wenn sie kleiner werden; die Zoomstufen beginnen beim Minimum; eine App mit Tasten, Fließtext und eigener Schrift ist in der Vorschau
+  bedient, für alle vier Boards gebaut und in QEMU gelaufen. Der Analyzer nimmt in QEMU den Fingerabdruck eines ihm unbekannten Boards auf. `list` findet
+  Sicherungen, deren MAC Buchstaben enthält.
+- P1V1R10 läuft auf den Boards (27.12.2026; mehrere Finger nicht probiert). In den Tests: beide Seiten des Smoketests auf allen vier Boards, kein Element fällt durch; die Copyright-Zeile überall in Mikroschrift
   (Großbuchstaben 1,16 bis 1,24 mm); der Ringpuffer zwischen den Kernen mit zwei Millionen Einträgen und einer Prüfung auf Data Races; eine C++-App
   mit geteiltem Kern, Worker, QR-Code und Bild, für alle vier Boards ohne Warnungen gebaut. In QEMU auf einem Ersatz-Board: Smoketest, eine LVGL-App
-  und die C++-App starten, laufen und beantworten `settime`; der Worker zählt auf dem zweiten Kern. **An den Boards: offen** - Seite 2, der Ton-Task,
-  mehrere Finger, die größere App-Partition, Code aus dem PSRAM auf den Waveshare-Boards und die Mikroschrift fürs Auge.
+  und die C++-App starten, laufen und beantworten `settime`; der Worker zählt auf dem zweiten Kern.
 - Apps (P1V1R9), in den Tests: Regionen auf allen vier Boards, Ortszeit für 20006 Zeitpunkte in 598 Zonen, das Modell-Dokument gegen
   seine Quellen, die Vorschau mit Antippen. In QEMU auf einem Ersatz-Board: Smoketest und eine LVGL-App starten, laufen und
   beantworten `settime`; ohne PSRAM lässt die LVGL-Test-App rund 250 KB Speicher frei. Die Bilder des Smoketests sind die von P1V1R8, bis
@@ -368,6 +388,53 @@ Welches Image auf ein Board passt, entscheidet das Board selbst: Der Analyzer (e
 ESP32-Boards von Target-XS für seinen Chip, mit demselben Code wie die Smoketest-App, und steuert dabei nichts an. Er
 meldet das passende Board, keines oder mehrere. Dem gefundenen Board stellt er die Uhr. `factory flash` ohne Kennung analysiert zuerst und flasht dann
 die passende Smoketest-App. Passt keines, bleibt der Analyzer drauf, und `restore` holt die Werks-Firmware zurück.
+
+### Der Fingerabdruck eines Boards
+
+Der Guard fragt, ob die erwarteten Teile da sind. Eine spätere Revision oder ein anderes Produkt mit denselben Teilen fällt ihm nicht auf. Deshalb schreibt
+der Analyzer zusätzlich alles auf, was sich messen lässt, ohne etwas anzusteuern, ob eine App es nutzt oder nicht: jeden Pin (hochgezogen,
+heruntergezogen, offen), jede I2C-Adresse (auch die fehlenden), ID-Register, Chip, Flash und PSRAM, den USB-Chip und aus der ältesten Sicherung die
+Partitionstabelle und die mitgelieferte App. „Nicht da“ und „nicht angesehen“ sind zwei verschiedene Ergebnisse. Auch ein unbekanntes Board wird
+aufgenommen.
+
+Jedes `analyze` legt eine Datei in `backups/fingerprints/` ab; `factory.cmd marks` vergleicht alle. Die MAC steht nicht in der Datei, aber in ihrem Namen.
+
+### Die Probe: dasselbe, ohne etwas zu schreiben
+
+`factory.cmd probe` stellt ohne Sicherung und ohne Flashen fest, welches Board es ist. Der Analyzer läuft als Programm im RAM des Chips, geladen über dessen
+Bootloader; er hat keinen Treiber für den Flash. Nach einem Reset läuft auf dem Board wieder seine eigene Firmware, unverändert.
+
+Das geht in zwei Schritten. Zuerst wird nur geschaut: jeder Pin mit den schwachen Pull-Widerständen des Chips, dazu Chip, Flash und PSRAM. Nur wenn die Pins
+zu einem bekannten Board passen, wird erneut geladen und nach dessen Teilen gefragt. Auf jedem anderen Board wird nichts angesprochen, denn manche Teile
+verstehen schon eine Adresse auf dem Bus als Befehl, und es könnte etwas angeschlossen sein, das schaltet. Ist nichts angeschlossen, geht es weiter mit:
+
+```
+factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
+factory.cmd probe --board ws28b         führt die Boardprüfung der ws28b aus, egal was die Pins sagen
+factory.cmd probe --ask                 fragt auf den sichtbaren I2C-Bussen herum
+```
+
+Der Fingerabdruck liegt in derselben Datei wie bei `analyze`. Nur der Analyzer stellt die Uhr und sucht nach angesteckten Teilen.
+
+### Bekannt, zum Arzt oder fremd
+
+Der Fingerabdruck wird mit den freigegebenen Varianten des Boards verglichen (`governance/variants/`):
+
+- **bekannt:** Apps werden geflasht;
+- **zum Arzt:** Die Boardprüfung ist bestanden, aber etwas weicht von jeder freigegebenen Variante ab. Es wird keine App geflasht;
+- **fremd:** keines unserer Boards. Es wird keine App geflasht, das Board braucht eine Gerätedatei.
+
+```
+factory.cmd doctor                      jedes gesehene Gerät: worin es abweicht und was als Nächstes zu tun ist
+factory.cmd release CD24                gibt ein Gerät frei, benannt mit dem Ende seiner MAC; fragt nach Namen und Begründung
+factory.cmd release CD24 --for-all      wenn der Smoketest dort gut läuft: eine Datei in governance/variants, für alle dieser Art
+```
+
+Unbekanntes wird nie von selbst akzeptiert. Andere Verdrahtung, anderes Panel oder anderer Speicher sprechen für ein eigenes Board, ein anderer
+Flash-Hersteller oder Sensor für eine Variante; du entscheidest. Zweierlei wird notiert, aber nicht beurteilt: Adresse und Interrupt-Leitung eines
+Touch-Controllers (sie hängen davon ab, was vorher lief) und analoge Pins. Am besten ohne angesteckte Teile analysieren. Die Regeln:
+[governance/policies/board-variants.md](governance/policies/board-variants.md). `tgxs.py check` stellt sicher, dass kein Board und keine Variante mit
+einer anderen verwechselt werden kann.
 
 ## Lizenz und Marken
 

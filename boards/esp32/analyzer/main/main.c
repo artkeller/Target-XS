@@ -1,5 +1,5 @@
 // Target-XS - board analyzer: which board of the database is this? Sets its RTC if it has one.
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One image per chip target, holding the guards of every board of that target (devboards.h, written by
@@ -14,6 +14,9 @@
 // It also looks for the parts a user can add (catalog/options), only at addresses the board leaves free, and
 // keeps the result as the board's profile for the apps:
 //   TGXS options: board=<id> <part>=<state>[@<address>] ...   (options.h)
+// It records the board's fingerprint (fingerprint.h), known board or not: every pin, every address that answers, identity
+// registers. The PC judges it, not the analyzer:
+//   TGXS mark <name> <value> ...   and   TGXS marks <number>
 // The result lines are repeated every 2 s, so a PC that connects late still reads them. Apart from the
 // guard reads and the clock, nothing is driven: no display, no backlight, no sound.
 #include <stdio.h>
@@ -22,6 +25,7 @@
 #include "devboards.h"
 #include "devguard.h"
 #include "esp_log.h"
+#include "fingerprint.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
@@ -52,8 +56,9 @@ static void options(void) {
 }
 
 void app_main(void) {
-    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R10",
-           "TGXS-P1V1R10-20261227", DG_BOARDS_N);
+    fp_pins(FP_NEVER_PULL, FP_SLOW);                       // before anything else has touched them
+    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R13",
+           "TGXS-P1V1R13-20261228", DG_BOARDS_N);
     printf("(C) 2026 Thomas Walloschke, secon trust consult\n");
     const dg_board_t* found[DG_BOARDS_N];
     int n_found = 0;
@@ -80,6 +85,8 @@ void app_main(void) {
         }
     }
     printf("%s\n", result);
+    fp_run(n_found == 1 ? found[0] : NULL, FP_BUSES, FP_BUSES_N);
+    fp_print();
     // the main task's stack: what was never used (the size in sdkconfig.base is set from this, not estimated)
     char stack[80];
     snprintf(stack, sizeof stack, "TGXS stack: %u of %d bytes never used", (unsigned)uxTaskGetStackHighWaterMark(NULL),
@@ -93,12 +100,13 @@ void app_main(void) {
         options();
         tk_command("options?", options);
         static const tk_rtc_t rtc = {rtc_read, rtc_write};
-        tk_start(s_board->id, "analyzer-P1V1R10", s_board->rtc_pcf85063 ? &rtc : NULL, TK_POWER_UNKNOWN);
+        tk_start(s_board->id, "analyzer-P1V1R13", s_board->rtc_pcf85063 ? &rtc : NULL, TK_POWER_UNKNOWN);
     }
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(2000));
         for (int i = 0; i < DG_BOARDS_N; i++) printf("%s\n", lines[i]);
         printf("%s\n%s\n", result, stack);
+        fp_print();
         if (s_options[0]) printf("%s\n", s_options);
     }
 }

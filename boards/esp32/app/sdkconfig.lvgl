@@ -1,5 +1,5 @@
 # Target-XS - settings of apps with ui: lvgl
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_LV_CONF_SKIP=y
 CONFIG_LV_COLOR_DEPTH_16=y
@@ -15,7 +15,8 @@ CONFIG_LV_USE_QRCODE=y
 CONFIG_LV_TXT_BREAK_CHARS=" -_/"
 # a picture up to 60 times a second, and touch as often
 CONFIG_LV_DEF_REFR_PERIOD=16
-# LVGL's own fonts only give the signs of its widgets (LV_SYMBOL_...); an unused size is not linked
+# LVGL's own fonts, for an app that names one; an unused size is not linked. The text fonts of ui/fonts have LVGL's signs
+# (LV_SYMBOL_...) from tgxs_sym_<px> and need none of these
 CONFIG_LV_FONT_MONTSERRAT_10=y
 CONFIG_LV_FONT_MONTSERRAT_12=y
 CONFIG_LV_FONT_MONTSERRAT_14=y
@@ -27,5 +28,5 @@ CONFIG_LV_FONT_MONTSERRAT_28=y
 CONFIG_LV_FONT_MONTSERRAT_32=y
 CONFIG_LV_FONT_MONTSERRAT_40=y
 CONFIG_LV_FONT_MONTSERRAT_48=y
-# LVGL runs in the main task; its unused part is in the log ("stack: ... never used")
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
+# LVGL runs in the main task; measured, see stacks.yaml
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=7168

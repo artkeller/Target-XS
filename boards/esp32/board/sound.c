@@ -1,5 +1,5 @@
 // Target-XS - board: sound - patterns, played by a task so that nobody waits for them
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <string.h>
 #include "esp_log.h"
@@ -15,11 +15,16 @@
 #endif
 
 #define STEPS 64
+#define SOUND_STACK 3072    // boards/esp32/app/stacks.yaml
 static snd_step_t s_next[STEPS];            // the pattern to play next
 static int s_next_n;
 static bool s_playing;
 static SemaphoreHandle_t s_lock;            // around the three above
 static TaskHandle_t s_task;
+
+void snd_stack_log(const char* tag) {
+    if (s_task) ESP_LOGI(tag, "sound stack: %u of %d bytes never used", (unsigned)uxTaskGetStackHighWaterMark(s_task), SOUND_STACK);
+}
 
 bool snd_default_on(void) { return DEV_SOUND_DEFAULT_ON; }
 
@@ -98,7 +103,7 @@ void snd_init(void) {
     amp(false);
 #endif
     s_lock = xSemaphoreCreateMutex();
-    if (xTaskCreate(sound_task, "sound", 3072, NULL, 6, &s_task) != pdPASS) ESP_LOGE("sound", "not enough memory for the sound task");
+    if (xTaskCreate(sound_task, "sound", SOUND_STACK, NULL, 6, &s_task) != pdPASS) ESP_LOGE("sound", "not enough memory for the sound task");
 }
 
 bool snd_pattern(const snd_step_t* steps, int n, bool urgent) {

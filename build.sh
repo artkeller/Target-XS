@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -11,7 +11,8 @@
 # An app is a folder with requires.yaml and its C sources in main/ - no build files; the project around it is
 # boards/esp32/app. For each board: tgxs.py writes devcfg.h, devapp.h (with the layout) and sdkconfig.tgxs into
 # <app>/out/<id>/gen, the app is built in <app>/out/<id>/build. One merged image per board goes to the firmware/ of
-# the app's home - this folder for the apps in apps/, the app's own folder for any other - with its SHA-256 and address.
+# the app's home - this folder for the apps in apps/, the app's own folder for any other - with its SHA-256 and
+# address, and a report of what it takes: flash, fixed memory, stacks (<image>.size.md, tools/sizes.py).
 # An app with "ui: lvgl" gets LVGL, fetched once into _local/ (tools/lvgl.py).
 # A board that lacks what the app requires is skipped, with the reason, and has no image; --all writes the release
 # list firmware/release_<app>_<version>.json.
@@ -25,7 +26,7 @@
 #   ./build.sh --all                          both analyzers and the Smoketest for every board
 #   ./build.sh --app ../my-app ws28b          an app in its own folder, for one board
 #   ./build.sh --app ../my-app --all          and for every board it fits
-#   ./build.sh --analyzers                    the board analyzers only (one image per chip target)
+#   ./build.sh --analyzers                    the board analyzers and the probes only (one image each per chip target)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VB="${TGXS_VERBOSITY:-normal}"
@@ -49,7 +50,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R10"
+VERSION="P1V1R13"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -126,13 +127,14 @@ build_one() {
     "$PY" "$HERE/tools/tgxs.py" gen "$id" "$out/gen" --app "$APP_DIR/" >/dev/null || rc=$?
     if [ $rc -eq 3 ]; then
         # the app does not fit this board (tgxs said why): no image, not in the release
-        rm -f "$img"*
+        rm -f "$img"* "${img%.bin}".size.*
         return 3
     fi
     [ $rc -eq 0 ] || return $rc
-    # the settings: every app's, LVGL's, the board's, then the app's own where it has some (a later file wins)
+    # the settings: every app's, the board's, LVGL's, what the manifest asks for, then the app's own where it has some (a later file wins)
     local cfg="$common/sdkconfig.common;$out/gen/sdkconfig.tgxs"
     [ -n "$LVGL" ] && cfg="$cfg;$common/sdkconfig.lvgl"
+    cfg="$cfg;$out/gen/sdkconfig.needs"
     [ -f "$APP_DIR/sdkconfig.app" ] && cfg="$cfg;$APP_DIR/sdkconfig.app"
     # a changed one must reach the build: the generated sdkconfig is made anew
     if [ -f "$out/sdkconfig" ]; then
@@ -154,6 +156,8 @@ build_one() {
     printf '{"app": "%s", "device": "%s", "target": "%s", "version": "%s", "target_xs": "%s", "address": "%s", "file": "%s"}\n' \
         "$APP_NAME" "$id" "$target" "$APP_VERSION" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
     say "$id: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, write at $boot)"
+    local took
+    took="$(python "$HERE/tools/sizes.py" "$out/build" "$out/gen" "$out/sdkconfig" "$APP_NAME" "$id" "$APP_VERSION" "${img%.bin}")" && say "$took"
 }
 
 # the board analyzer: one image per chip target with the guards of all boards of that target
@@ -179,18 +183,39 @@ build_analyzer() {
     say "analyzer $target: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, write at $boot)"
 }
 
+# the probe: the analyzer as a program for the RAM, one image per chip target; loaded by "factory probe", never flashed
+build_probe() {
+    local target="$1" dir="$HERE/boards/esp32/probe" out="$HERE/boards/esp32/probe/out/$1"
+    mkdir -p "$out"
+    "$PY" "$HERE/tools/tgxs.py" boards "$target" "$out/gen" >/dev/null
+    if [ -f "$out/sdkconfig" ] && { [ "$dir/sdkconfig.base" -nt "$out/sdkconfig" ] || [ "$dir/sdkconfig.$target" -nt "$out/sdkconfig" ]; }; then
+        rm -f "$out/sdkconfig"
+    fi
+    local args=(-C "$dir" -B "$out/build" -D SDKCONFIG="$out/sdkconfig" -D SDKCONFIG_DEFAULTS="$dir/sdkconfig.base;$dir/sdkconfig.$target" -D TGXS_GEN="$out/gen")
+    [ -f "$out/sdkconfig" ] || logrun "$out/set-target.log" idf.py "${args[@]}" set-target "$target" || { tail -20 "$out/set-target.log" >&2; return 1; }
+    logrun "$out/build.log" idf.py "${args[@]}" build || { grep -E "error:|undefined ref|overflowed" "$out/build.log" | sort -u | head -40 >&2 || true; echo >&2 "build of the $target probe failed (log: $out/build.log)"; return 1; }
+    mkdir -p "$HERE/firmware"
+    local img="$HERE/firmware/probe_${target}_${VERSION}.bin"
+    cp "$out/build/probe.bin" "$img"
+    ( cd "$HERE/firmware" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
+    printf '{"probe": true, "target": "%s", "version": "%s", "address": "ram", "boards": [%s], "file": "%s"}\n' "$target" "$VERSION" \
+        "$(grep -o '/\*id\*/ "[^"]*"' "$out/gen/probeboards.h" | cut -d' ' -f2 | paste -sd, | sed 's/,/, /g')" "$(basename "$img")" > "$img.json"
+    say "probe $target: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, for the RAM)"
+}
+
 # the release list: every board in turn, built or skipped with the reason
 release_list() {
     local f="$FW/release_${APP_NAME}_${APP_VERSION}.json" first=1 id
     mkdir -p "$FW"
     {
-        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261227",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
+        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261228",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             [ $first -eq 1 ] || printf ',\n'
             first=0
             if [ -f "$FW/${APP_NAME}_${id}_${APP_VERSION}.bin" ]; then
-                printf '    {"board": "%s", "built": true, "file": "%s_%s_%s.bin", "sha256": "%s", "layout": %s}' "$id" "$APP_NAME" "$id" "$APP_VERSION" \
+                printf '    {"board": "%s", "built": true, "file": "%s_%s_%s.bin", "sha256": "%s", "size": {"flash": %s, "ram": %s}, "layout": %s}' "$id" "$APP_NAME" "$id" "$APP_VERSION" \
                     "$(cut -d' ' -f1 "$FW/${APP_NAME}_${id}_${APP_VERSION}.bin.sha256")" \
+                    $("$PY" -c 'import json, sys; r = json.load(open(sys.argv[1])); print(r["image"], r["ram"])' "$FW/${APP_NAME}_${id}_${APP_VERSION}.size.json") \
                     "$("$PY" "$HERE/tools/resolve.py" "$APP_DIR/" --summary "$id")"
             else
                 printf '    {"board": "%s", "built": false, "reason": "%s"}' "$id" \
@@ -204,7 +229,7 @@ release_list() {
 
 case "$1" in
     --all)
-        [ "$APP_HOME" != "$HERE" ] || for t in esp32 esp32s3; do build_analyzer "$t"; done
+        [ "$APP_HOME" != "$HERE" ] || for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             rc=0
             build_one "$id" || rc=$?
@@ -212,7 +237,7 @@ case "$1" in
         done
         release_list ;;
     --analyzers)
-        for t in esp32 esp32s3; do build_analyzer "$t"; done ;;
+        for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done ;;
     *)
         rc=0
         build_one "$1" || rc=$?

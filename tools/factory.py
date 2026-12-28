@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
     python tools/factory.py backup  [--port P]             read the whole flash into backups/ (read only)
-    python tools/factory.py list                           the backups, one line each
+    python tools/factory.py list                           the backups, one line each, with the app that starts in it
     python tools/factory.py verify  [--port P] [file.bin]  check a backup (default: the newest): its SHA-256, what is
                                                            inside (bootloader, partition table, apps), and - with the
                                                            board attached - region by region against the MD5s the
                                                            chip computes over its flash (reads no flash data: seconds)
     python tools/factory.py restore [--port P] [file.bin]  write a backup back (asks, the same board only); without
-                                                           a file the newest backup of the attached board
+                                                           a file the backup of the attached board, and where there
+                                                           are several, it shows what is in them and asks which
     python tools/factory.py settime [--port P] [--zone Z]  set the clock of the board from this PC and say how it was
                                                            found (difference, RTC battery); writes no firmware, needs
                                                            no backup, no restart. Z: an IANA name (Europe/Berlin) fixes
@@ -24,6 +25,22 @@
                                                            with a clock gets the time on the way
     python tools/factory.py analyze [--port P] [--zone Z]  flash the board analyzer, report which board this is, set
                                                            its clock and time zone - with a backup only
+                                                           It also records the board's fingerprint in
+                                                           backups/fingerprints and compares it with the released
+                                                           variants of that board: one that differs goes to the
+                                                           doctor, no app is flashed. Best with nothing plugged in
+    python tools/factory.py probe   [--port P]             which board is this? Without writing anything: the analyzer runs in
+                                                           the board's RAM, after a reset its own firmware runs again;
+                                                           no backup needed. It looks at the pins, and asks the parts
+                                                           only when the pins fit a board we know. --board <id> or --ask
+                                                           ask them nevertheless
+    python tools/factory.py marks                          no board needed: the recorded fingerprints, and where they differ
+    python tools/factory.py doctor  [device]               no board needed: every device seen - known, to the doctor (in
+                                                           what it differs, and what next) or foreign. device: the
+                                                           last 4 or more digits of its MAC
+    python tools/factory.py release <device> [--for-all]   let a device from the doctor go: first for itself, and when
+                                                           the Smoketest runs well there, --for-all: as a file in
+                                                           governance/variants. Asks for a name and your reason
     python tools/factory.py flash   [--port P] [--zone Z] [id]  without id: analyze first, then the Smoketest app for the board
                                                            found; with id: flash firmware/smoketest_<id>_<version>.bin
                                                            --app <name or folder>: another app than the Smoketest, built
@@ -71,8 +88,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R10"
-MAGIC = "TGXS-P1V1R10-20261227"
+VERSION = "P1V1R13"
+MAGIC = "TGXS-P1V1R13-20261228"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -241,7 +258,7 @@ def _backups():
     import re
     out = []
     for j in sorted(glob.glob(os.path.join(BACKUPS, "*.json"))):
-        if not re.match(r"[a-z0-9]+_[0-9a-f]{12}_\d{8}T\d{6}Z\.json$", os.path.basename(j)):
+        if not re.match(r"[a-z0-9]+_[0-9A-Fa-f]{12}_\d{8}T\d{6}Z\.json$", os.path.basename(j)):
             continue
         try:
             with open(j, encoding="utf-8") as f:
@@ -399,15 +416,51 @@ def backup(port, baud):
     return base
 
 
+def _inside(b):
+    """which app starts in a backup, in a few words"""
+    if b.get("blank"):
+        return "empty flash"
+    sys.path.insert(0, HERE)
+    import imagecheck
+    try:
+        with open(b["_bin"], "rb") as f:
+            rep = imagecheck.check(f.read(), b.get("chip", ""))
+    except OSError:
+        return "file missing"
+    d = next(((e["image"]["desc"] or {}) for e in rep["partitions"] if e["type"] == 0 and e.get("boots") and e["image"]["ok"]), None)
+    if d is None:
+        return "no app that starts"
+    name = "%s %s" % (d.get("project") or "an app without a name", d.get("version") or "")
+    return name.strip() + (", built %s" % d["date"] if d.get("date") else "")
+
+
+def _complete(b):
+    return os.path.isfile(b["_bin"]) and _sha256(b["_bin"]) == b.get("sha256")
+
+
 def list_backups():
     bs = _backups()
     if not bs:
         print("factory: no backups yet in %s" % BACKUPS)
     for b in bs:
-        ok = os.path.isfile(b["_bin"]) and _sha256(b["_bin"]) == b.get("sha256")
-        print("%-20s %-17s %-5s %s  %s" % (b.get("read_utc", "?"), b.get("mac", "?"), b.get("flash_size", "?"),
-                                          "ok " if ok else "BAD", os.path.basename(b["_bin"])))
+        ok = _complete(b)
+        print("%-20s %-17s %-5s %s  %s  [%s]" % (b.get("read_utc", "?"), b.get("mac", "?"), b.get("flash_size", "?"),
+                                                "ok " if ok else "BAD", os.path.basename(b["_bin"]), _inside(b) if ok else "damaged"))
     return 0
+
+
+def _choose(mine, mac):
+    """one of several backups of a board: the person says which; no answer, no restore"""
+    print("factory: %d backups of %s:" % (len(mine), mac))
+    for i, b in enumerate(mine, 1):
+        print("  %d  %s  %s%s" % (i, b.get("read_utc", "?"), _inside(b), "  (the oldest)" if i == 1 else "  (the newest)" if i == len(mine) else ""))
+    try:
+        n = input("Which one? Type its number: ").strip()
+    except EOFError:
+        n = ""
+    if not n.isdigit() or not 1 <= int(n) <= len(mine):
+        sys.exit("factory: not restored")
+    return mine[int(n) - 1]
 
 
 def _confirm(text, expect):
@@ -427,16 +480,17 @@ def _find_backup(path):
 
 def restore(port, baud, path):
     if path is None:
-        # the newest complete backup of the board that is attached
+        # a complete backup of the board that is attached
         esptool, cmds, esp = _connect(port, baud)
         mac = _mac(esp)
         cmds.reset_chip(esp)
         esp._port.close()
-        mine = [b for b in _backups() if b.get("mac") == mac]
+        mine = sorted((b for b in _backups() if b.get("mac") == mac and _complete(b)), key=lambda b: b.get("read_utc", ""))
         if not mine:
-            sys.exit("factory: no backup of board %s in %s - nothing to restore" % (mac, BACKUPS))
-        path = mine[-1]["_bin"]
-        say("factory: newest backup of %s: %s" % (mac, os.path.basename(path)))
+            sys.exit("factory: no complete backup of board %s in %s - nothing to restore" % (mac, BACKUPS))
+        b = mine[0] if len(mine) == 1 else _choose(mine, mac)
+        path = b["_bin"]
+        say("factory: backup of %s: %s [%s]" % (mac, os.path.basename(path), _inside(b)))
     path = _find_backup(path)
     meta_path = path[:-4] + ".json" if path.endswith(".bin") else path + ".json"
     try:
@@ -739,16 +793,17 @@ def options(port, max_s=12):
 
 def _analyzer_session(port, choice, max_s=40):
     """Read the analyzer's report after its start and set the board's clock, if exactly one board was found.
-    Returns (result id or None, board lines, panel lines, the clock talk, stack line, options line)."""
+    Returns (result id or None, board lines, panel lines, the clock talk, stack line, options line, fingerprint marks)."""
     import time
     talk = _Clock(choice)
     ser = _open_quiet(port, 8)
     if ser is None:
-        return None, {}, {}, talk, None, None
+        return None, {}, {}, talk, None, None, {}
     boards, panels, result, stack, opts, closing = {}, {}, None, None, None, False
+    marks, part, whole = {}, {}, False
     buf, t_end, t_ask = b"", time.time() + max_s, 0
     try:
-        while time.time() < t_end and (talk.done is None or opts is None):
+        while time.time() < t_end and (talk.done is None or opts is None or not whole):
             if talk.done is not None and not closing:
                 closing, t_end = True, min(t_end, time.time() + 3)      # the added parts are said every 2 s
             buf += ser.read(512)
@@ -765,6 +820,13 @@ def _analyzer_session(port, choice, max_s=40):
                     if result is None:
                         t_end = min(t_end, time.time() + 12)
                     result = line[len("TGXS result: "):]
+                elif line.startswith("TGXS mark "):
+                    k, _, v = line[len("TGXS mark "):].partition(" ")
+                    part[k] = v
+                elif line.startswith("TGXS marks "):        # the number of lines: only a whole set counts
+                    if line.split()[-1] == str(len(part)):
+                        marks, whole = part, True
+                    part = {}
                 elif line.startswith("TGXS options: "):
                     opts = line[len("TGXS options: "):]
                 elif line.startswith("TGXS stack: ") and stack is None:
@@ -772,14 +834,14 @@ def _analyzer_session(port, choice, max_s=40):
                 talk.feed(ser, line)
             if result is not None:
                 if result == "none" or result.startswith("ambiguous"):
-                    if stack:
+                    if stack and whole:
                         break                   # not known which board: no clock service there
                 elif talk.found is None and time.time() - t_ask > 1.5:
                     t_ask = time.time()
                     talk.ask(ser)
     finally:
         ser.close()
-    return result, boards, panels, talk, stack, opts
+    return result, boards, panels, talk, stack, opts, marks
 
 
 PT_OFF, PT_LEN = 0x8000, 0xC00
@@ -880,6 +942,464 @@ def recal(port, baud):
     return 0
 
 
+MARKS = os.path.join(BACKUPS, "fingerprints")
+
+
+def _recordings():
+    """the recorded fingerprints, oldest first; the MAC comes from the file's name, it is not in the file"""
+    import re
+    out = []
+    for j in sorted(glob.glob(os.path.join(MARKS, "*.json"))):
+        m = re.match(r"([a-z0-9]+)_([0-9A-F]{12})_(\d{8}T\d{6}Z)\.json$", os.path.basename(j))
+        try:
+            with open(j, encoding="utf-8") as f:
+                r = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if m and isinstance(r.get("marks"), dict):
+            r.update(_file=os.path.basename(j), _device=m.group(2), _utc=m.group(3))
+            out.append(r)
+    return sorted(out, key=lambda r: r["_utc"])
+
+
+def _apart(a, b):
+    """where two fingerprints differ: [(mark, in a, in b)]; of the pins only those that differ. Of the same board only what can
+    be judged there (tools/variants.py): a touch controller's address after a power cycle is no difference"""
+    d = _board_file(a["board"]) if a.get("board") and a.get("board") == b.get("board") else None
+    if d:
+        V, _ = _variants()
+        x, y = V.marks(a, d), V.marks(b, d)
+        gone = {k: "not there" for k in set(x) - set(y)}
+        return [(k, x.get(k, "not there"), now) for k, _, now, _ in V.differences(x, dict(y, **gone))] + \
+               [(k, "not there", y[k]) for k in sorted(set(y) - set(x))]
+    out = []
+    for k in sorted(set(a["marks"]) | set(b["marks"])):
+        x, y = a["marks"].get(k, "not there"), b["marks"].get(k, "not there")
+        if x == y:
+            continue
+        if k == "pins":
+            p, q = (dict(t.split(":") for t in z.split() if ":" in t) for z in (x, y))
+            out += [("pin %s" % n, p.get(n, "?"), q.get(n, "?")) for n in sorted(set(p) | set(q), key=int) if p.get(n) != q.get(n)]
+        else:
+            out.append((k, x, y))
+    return out
+
+
+def _words(d):
+    return "; ".join("%s: %s -> %s" % x for x in d[:6]) + ("; and %d more" % (len(d) - 6) if len(d) > 6 else "")
+
+
+# ---- the probe: the board looked at by a program in its RAM; nothing on the board is written ----------------------
+ASK_NOTHING, ASK_BUSES, ASK_BOARD = 0, 1, 0x100     # boards/esp32/probe/main/main.c
+
+
+def _probe_image(chip, ask):
+    """(image with the wish written into it, the ids of its boards) for a chip"""
+    path = os.path.join(ROOT, "firmware", "probe_%s_%s.bin" % (chip, VERSION))
+    try:
+        with open(path, "rb") as f:
+            img = bytearray(f.read())
+        with open(path + ".json", encoding="utf-8") as f:
+            meta = json.load(f)
+        with open(path + ".sha256", encoding="utf-8") as f:
+            want = f.read().split()[0]
+    except (OSError, ValueError, IndexError):
+        sys.exit("factory: no probe for the %s in firmware/" % chip)
+    if hashlib.sha256(img).hexdigest() != want:
+        sys.exit("factory: %s does not match its SHA-256 - not loaded" % os.path.basename(path))
+    mark = b"TGXS-PROBE-1"
+    if img.count(mark) != 1:
+        sys.exit("factory: %s has no place for what it may ask - not loaded" % os.path.basename(path))
+    at = img.index(mark) + len(mark)
+    img[at:at + 4] = ask.to_bytes(4, "little")
+    return bytes(img), meta["boards"]
+
+
+def _probe_connect(port, baud):
+    """the boot loader in the chip's ROM only: no helper program, so all of the RAM is free for the probe"""
+    esptool, cmds = _esptool()
+    try:
+        esp = cmds.detect_chip(port, baud=115200)
+    except Exception as e:
+        msg = str(e)
+        if "PermissionError" in msg or "Access is denied" in msg or "busy" in msg.lower():
+            sys.exit("factory: %s is in use by another program (serial monitor, Arduino IDE, browser tab?) - close it and try again" % port)
+        sys.exit("factory: no ESP32 answered on %s (%s). Hold BOOT, press RESET, release BOOT, then try again." % (port, msg.splitlines()[-1] if msg else e))
+    if not _native_usb(port) and baud and baud != 115200:
+        try:
+            esp.change_baud(baud)
+        except Exception as e:
+            say("factory: staying at 115200 baud (%s)" % e)
+    return esptool, cmds, esp
+
+
+def _probe_pc_marks(cmds, esp, features):
+    """flash and PSRAM as the analyzer writes them down; here the PC asks the boot loader and the chip's eFuses (read only)"""
+    import re
+    out = {"psram": "not looked for"}
+    try:
+        cmds.attach_flash(esp)
+        i = esp.flash_id()                                  # maker, type, size as 2^n bytes, lowest byte first
+        m, t, c = i & 0xFF, i >> 8 & 0xFF, i >> 16 & 0xFF
+        if 0 < m < 0xFF and 16 <= c <= 27:
+            out["flash"] = "id %06X, %d KB" % (m << 16 | t << 8 | c, (1 << c) >> 10)
+    except Exception as e:
+        err("factory: the flash did not say its id (%s)" % str(e).splitlines()[0])
+    x = re.search(r"Embedded PSRAM (\d+)MB", ", ".join(features))
+    if x:
+        mb = int(x.group(1))
+        out["psram"] = "%s %d KB" % ("octal" if mb >= 8 else "quad", mb * 1024)
+    return out
+
+
+def _probe_run(cmds, esp, img, secs=12):
+    """load the program into the RAM, start it and read one whole report from the same open port: opening it anew could
+    reset the board. Returns (result, boards, panels, marks, stack)"""
+    import time
+    from esptool.cmds import load_ram
+    load_ram(esp, img)
+    ser = esp._port
+    ser.baudrate = 115200
+    ser.timeout = 0.2
+    boards, panels, part, result, stack, buf, t_end = {}, {}, {}, None, None, b"", time.time() + secs
+    while time.time() < t_end:
+        buf += ser.read(512)
+        while b"\n" in buf:
+            raw, buf = buf.split(b"\n", 1)
+            line = raw.decode("utf-8", "replace").strip()
+            if line.startswith("TGXS probe: "):             # a report begins
+                boards, panels, part, result, stack = {}, {}, {}, None, None
+            elif line.startswith("TGXS board "):
+                k, _, v = line[len("TGXS board "):].partition(": ")
+                boards[k] = v
+            elif line.startswith("TGXS panel "):
+                k, _, v = line[len("TGXS panel "):].partition(": ")
+                panels[k] = v
+            elif line.startswith("TGXS result: "):
+                result = line[len("TGXS result: "):]
+            elif line.startswith("TGXS stack: "):
+                stack = line[len("TGXS stack: "):]
+            elif line.startswith("TGXS mark "):
+                k, _, v = line[len("TGXS mark "):].partition(" ")
+                part[k] = v
+            elif line.startswith("TGXS marks ") and result is not None and line.split()[-1] == str(len(part)):
+                return result, boards, panels, part, stack
+    return None, {}, {}, {}, None
+
+
+def _pins_fit(marks, ids, device):
+    """[(number of marks that differ, board, words)] by what can be seen without asking anything, the best first"""
+    V, vs = _variants()
+    out = []
+    for i in ids:
+        d = _board_file(i)
+        now = V.marks({"marks": marks, "tool": ""}, d)
+        best = None
+        for v in vs:
+            if v["board"] != i or v.get("device") not in (None, device):
+                continue
+            seen = {k: x for k, x in V.unpack(v["marks"]).items() if k in now and V.kind(k) == "board"}
+            f = V.differences(seen, now)
+            if len([k for k in seen if k.startswith("pin ")]) >= 10 and (best is None or len(f) < len(best)):
+                best = f
+        if best is not None:
+            out.append((len(best), i, [V.words(f, d) for f in best]))
+    return sorted(out)
+
+
+def probe(port, baud, board=None, ask=False):
+    """what is on this board? By a program in its RAM: writes nothing, needs no backup; a reset ends it. Two steps: first it
+    only looks at the pins; the parts are asked when the pins fit a board we know - or when the person says so"""
+    esptool, cmds, esp = _probe_connect(port, baud)
+    mac, chip = _mac(esp), esp.CHIP_NAME.replace("-", "").lower()
+    info = {"chip": esp.CHIP_NAME, "description": esp.get_chip_description(), "features": list(esp.get_chip_features())}
+    if chip not in ("esp32", "esp32s3"):
+        cmds.reset_chip(esp)
+        sys.exit("factory: there is no probe for the %s yet" % esp.CHIP_NAME)
+    wish, (_, ids) = ASK_NOTHING, _probe_image(chip, ASK_NOTHING)
+    if board:
+        if board not in ids:
+            cmds.reset_chip(esp)
+            sys.exit("factory: %s is no board with an %s (there are: %s)" % (board, esp.CHIP_NAME, ", ".join(ids)))
+        wish = ASK_BOARD + ids.index(board)
+    elif ask:
+        wish = ASK_BUSES
+    pc = _probe_pc_marks(cmds, esp, info["features"])
+    say("factory: %s, MAC %s - loading the probe into its RAM; nothing on the board is written" % (info["description"], mac))
+    result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish)[0])
+    fits = _pins_fit(dict(marks, **pc), ids, mac.replace(":", "")) if marks else []
+    if marks and wish == ASK_NOTHING and fits and fits[0][0] == 0 and [f[0] for f in fits].count(0) == 1:
+        say("factory: the pins fit %s - asking its parts" % fits[0][1])
+        esp._port.close()
+        esptool, cmds, esp = _probe_connect(port, baud)
+        wish = ASK_BOARD + ids.index(fits[0][1])
+        result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish)[0])
+    cmds.reset_chip(esp)                                    # the board runs its own firmware again
+    try:
+        esp._port.close()
+    except Exception:
+        pass
+    if not marks:
+        err("factory: the probe was loaded, but did not report. The board is reset; nothing on it was changed.")
+        return 1
+    for k in sorted(boards):
+        say("  %-10s %s" % (k, boards[k]))
+    if stack:
+        say("factory: probe stack: %s" % stack)
+    mine = [b for b in _backups() if b.get("mac") == mac and os.path.isfile(b["_bin"])]
+    rec = _keep_marks(mac, info, port, result, boards, panels, None, dict(marks, **pc), mine[0] if mine else None, how="probe")
+    say("factory: the board is reset and runs its own firmware again")
+    d, j = _verdict(rec)
+    if j is None:
+        if wish == ASK_NOTHING:
+            err("factory: the pins fit none of our boards%s" % (", nearest is %s: %s" % (fits[0][1], "; ".join(fits[0][2][:4]) + (
+                "; and %d more" % (len(fits[0][2]) - 4) if len(fits[0][2]) > 4 else "")) if fits and fits[0][0] <= 12 else ""))
+            err("         Nothing on it was asked, only looked at. To go on, with nothing connected that could switch:")
+            if fits and fits[0][0] <= 12:
+                err("         factory probe --board %-9s runs the board check of %s" % (fits[0][1], fits[0][1]))
+            err("         factory probe --ask             asks around on the I2C buses it can see")
+        else:
+            err("factory: none of our boards. 'factory doctor' says what next")
+        return 1
+    if j["verdict"] != "known":
+        err("factory: board check passed as %s, but it is not one we know - TO THE DOCTOR:" % result)
+        for l in _why(d, j, 8):
+            err("         " + l)
+        return 1
+    _remember_board(mac, result)
+    say("factory: the board is a %s, %s" % (result, _name(j["variant"])))
+    return 0
+
+
+def _firmware_marks(b):
+    """what the oldest backup tells about the board's origin: its partition table and the apps in it"""
+    sys.path.insert(0, HERE)
+    import imagecheck
+    with open(b["_bin"], "rb") as f:
+        rep = imagecheck.check(f.read(), b.get("chip", ""))
+    return {"read_utc": b.get("read_utc"), "starts": _inside(b),
+            "partitions": ["%s %s 0x%X 0x%X" % (e["label"], e["kind"], e["offset"], e["size"]) for e in rep["partitions"]]}
+
+
+def _keep_marks(mac, info, port, result, boards, panels, opts, marks, oldest, how="analyzer"):
+    if not marks:
+        err("factory: the board's fingerprint did not arrive - 'factory analyze' tries again")
+        return
+    marks = dict(marks, **{"panel.%s.raw" % k: v for k, v in panels.items() if not boards.get(k, "").startswith("passed")})
+    marks["esptool"] = "%s; %s" % (info["description"], ", ".join(info["features"]))
+    marks["mac_maker"] = mac[:8]
+    try:
+        u = next((p for p in _ports() if p.device == port), None)
+    except SystemExit:
+        u = None
+    if u is not None and u.vid:
+        marks["usb"] = "%04X:%04X %s" % (u.vid, u.pid or 0, u.product or "")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    rec = {"tool": "Target-XS %s" % VERSION, "how": how, "recorded_utc": stamp, "board": result if result in boards else None, "result": result,
+           "added_parts": opts, "marks": marks, "firmware": _firmware_marks(oldest) if oldest else None}
+    before = _recordings()
+    name = "%s_%s_%s.json" % (info["chip"].replace("-", "").lower(), mac.replace(":", ""), stamp)
+    os.makedirs(MARKS, exist_ok=True)
+    with open(os.path.join(MARKS, name), "w", encoding="utf-8") as f:
+        json.dump(rec, f, indent=2)
+    say("factory: fingerprint recorded, %d marks: fingerprints/%s" % (len(marks), name))
+    rec.update(_file=name, _device=mac.replace(":", ""), _utc=stamp)
+    same = [r for r in before if r["_device"] == mac.replace(":", "")]
+    if same:
+        d = _apart(same[-1], rec)
+        say("         %s" % ("the same as at the last time" if not d else "differs from the last time in %d: %s" % (len(d), _words(d))))
+    else:
+        like = [r for r in before if rec["board"] and r.get("board") == rec["board"]]
+        if like:
+            d = _apart(like[-1], rec)
+            say("         against another %s: %s" % (rec["board"], "no difference" if not d else "%d differences: %s" % (len(d), _words(d))))
+    return rec
+
+
+# ---- known, to the doctor, or foreign (tools/variants.py; rules: governance/policies/board-variants.md) -----
+RELEASED = os.path.join(BACKUPS, "released")        # released for one device: names it by its MAC, so it stays on this PC
+
+
+def _variants():
+    sys.path.insert(0, HERE)
+    import variants
+    return variants, variants.released() + [variants.load(p) for p in sorted(glob.glob(os.path.join(RELEASED, "*.yaml")))]
+
+
+def _verdict(rec):
+    """(board file, variants.judge()) of a recording whose board check named one board; (None, None) for a foreign one"""
+    d = _board_file(rec["board"]) if rec.get("board") else None
+    if d is None:
+        return None, None
+    V, vs = _variants()
+    return d, V.judge(rec, d, [v for v in vs if v.get("device") in (None, rec["_device"])])
+
+
+def _name(v):
+    return "variant %s (%s%s)" % (v["variant"], v["evidence"], ", released for this device only" if v.get("device") else "")
+
+
+def _why(d, j, most=99):
+    """the findings in lines, first what speaks for a board of its own"""
+    V, _ = _variants()
+    if j["variant"] is None:
+        return ["no variant of %s is released yet: every device of it is new" % d["id"]]
+    if j["verdict"] == "documented":
+        return ["no difference to %s, but that one is known from papers only: this is the first device seen" % _name(j["variant"])]
+    out = []
+    for k, head in (("board", "speaks for a board of its own"), ("variant", "speaks for a variant")):
+        out += ["%s: %s" % (head, V.words(f, d)) for f in j["findings"] if f[3] == k]
+    return out[:most] + (["and %d more" % (len(out) - most)] if len(out) > most else [])
+
+
+def _latest(device):
+    return next((r for r in reversed(_recordings()) if r["_device"] == device), None)
+
+
+def _stop_unknown(mac, dev_id):
+    """None, or why nothing is flashed: the last fingerprint of this device is foreign or waits for the doctor"""
+    rec = _latest(mac.replace(":", ""))
+    if rec is None:
+        return None                         # never looked at: the image's own board check decides, as before
+    d, j = _verdict(rec)
+    if j is None:
+        return "it is none of our boards, as far as its last fingerprint says (%s)" % rec["_utc"] if rec.get("result") else None
+    return None if j["verdict"] == "known" else "it differs from every released %s - 'factory doctor' says in what" % d["id"]
+
+
+def doctor(device=None):
+    """no board needed: the last fingerprint of each device, judged; with what to do where it is not known"""
+    last = {}
+    for r in _recordings():
+        last[r["_device"]] = r
+    if device:
+        last = {k: r for k, r in last.items() if k.endswith(device.replace(":", "").upper())}
+    if not last:
+        print("factory: no fingerprint%s in %s - 'factory analyze' records one" % (" of a device ...%s" % device if device else "", MARKS))
+        return 1 if device else 0
+    waits = 0
+    for r in sorted(last.values(), key=lambda z: z["_utc"]):
+        d, j = _verdict(r)
+        head = "%s  %-9s %s  " % (r["_device"], r.get("board") or "-", r["_utc"])
+        if j is None:
+            waits += 1
+            print(head + "FOREIGN: none of our boards" + (" by its pins; its parts were not asked" if r.get("result") == "not asked" else
+                                                          " (%s)" % r["result"] if (r.get("result") or "none") != "none" else ""))
+            if r["marks"].get("resembles"):
+                print("    resembles the planned board %s" % r["marks"]["resembles"])
+            print("    Nothing of ours is flashed to it. It needs a board file: boards/esp32/devices, or first a note in planned/.")
+        elif j["verdict"] == "known":
+            print(head + "known: " + _name(j["variant"]))
+        else:
+            waits += 1
+            print(head + "TO THE DOCTOR" + (", nearest is %s" % _name(j["variant"]) if j["variant"] else ""))
+            for l in _why(d, j):
+                print("    " + l)
+            own = any(f[3] == "board" for f in j["findings"])
+            tail = r["_device"][-6:]
+            print("    What next: unplug what is not the board's (cards, cables, added parts), run 'factory analyze' again: is it still there?")
+            print("    Look at the board: name, revision, print beside the plugs. %s" % (
+                "Other wiring, panel or memory is by the rule a board of its own: it gets a board file." if own else
+                "Only parts differ: that is by the rule a variant."))
+            print("    If it is one: factory release %s   for this device; when the Smoketest runs well there: factory release %s --for-all" % (tail, tail))
+    return 1 if waits else 0
+
+
+def _ask(text):
+    try:
+        return input(text).strip()
+    except EOFError:
+        return ""
+
+
+def release(device, for_all=False):
+    """a person lets a device from the doctor go: first for itself, then for all of its kind. Nothing is asked of the board"""
+    import getpass
+    V, vs = _variants()
+    import tgxs
+    ends = device.replace(":", "").upper()
+    devs = sorted({r["_device"] for r in _recordings() if r["_device"].endswith(ends)})
+    if len(devs) != 1 or len(ends) < 4:
+        sys.exit("factory: %s - name one device by the last 4 or more digits of its MAC ('factory doctor' lists them)" % (
+            "%d devices end in %s" % (len(devs), ends) if len(ends) >= 4 else "%r is too short" % device))
+    rec = _latest(devs[0])
+    d, j = _verdict(rec)
+    if j is None:
+        sys.exit("factory: %s is none of our boards: it needs a board file, not a release" % devs[0])
+    if for_all:
+        v = j["variant"]
+        if j["verdict"] != "known" or not v.get("device"):
+            sys.exit("factory: %s" % ("%s is released for all already (%s)" % (devs[0], _name(v)) if j["verdict"] == "known" else
+                                      "first for the one device: factory release %s - then try the Smoketest there" % ends))
+        new = {k: x for k, x in v.items() if k not in ("device", "_file")}
+        to = os.path.join(V.folders()[-1], "%s-%s.yaml" % (v["board"], v["variant"]))
+        text = "Variant %s of %s for every device of this kind, as %s. Did the Smoketest run well on it, picture and touch? Type ALL to go on: " % (
+            v["variant"], v["board"], os.path.relpath(to, ROOT))
+        word = "ALL"
+    else:
+        if j["verdict"] == "known":
+            sys.exit("factory: %s is known already: %s" % (devs[0], _name(j["variant"])))
+        print("factory: %s, board check passed as %s:" % (devs[0], d["id"]))
+        for l in _why(d, j):
+            print("  " + l)
+        own = any(f[3] == "board" for f in j["findings"])
+        if own:
+            print("  By the rule this is a board of its own, not a variant. You decide; your reason goes into the file.")
+        paper = j["verdict"] == "documented"            # known from papers: this device is the proof, the name stays
+        name = j["variant"]["variant"] if paper else _ask("Name of the variant (small letters, digits, -): ")
+        if not __import__("re").fullmatch(r"[a-z0-9][a-z0-9-]{0,23}", name) or not paper and any(v["board"] == d["id"] and v["variant"] == name for v in vs):
+            sys.exit("factory: not released - %s" % ("there is a variant %s already" % name if name else "it needs a name"))
+        why = _ask("Your reason, one line: ")
+        if not why:
+            sys.exit("factory: not released - it needs a reason")
+        n = len([r for r in _recordings() if r["_device"] == devs[0]])
+        new = {"board": d["id"], "variant": name, "evidence": "tested", "seen": "1 device, %d recordings" % n, "by": getpass.getuser(),
+               "date": datetime.date.today().isoformat(), "reason": why, "marks": V.pack(j["marks"]), "device": devs[0]}
+        to = os.path.join(RELEASED, "%s-%s_%s.yaml" % (d["id"], name, devs[0]))
+        text, word = "Release it for this one device? Type RELEASE to go on: ", "RELEASE"
+    raws = tgxs.raw_all()
+    others = [v for v in vs if not v.get("device") and not (
+        v["evidence"] == "documented" and (v["board"], v["variant"]) == (new["board"], new["variant"]))]
+    bad = V.confusions([tgxs.resolve(i, raws) for i in sorted(raws)], others + [new])
+    if bad:
+        for b in bad:
+            err("factory: " + b)
+        sys.exit("factory: not released - it could be taken for something else")
+    if not _confirm(text, word):
+        sys.exit("factory: not released")
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    with open(to, "w", encoding="utf-8") as f:
+        f.write(V.dump(new))
+    if for_all:
+        os.remove(v["_file"])
+        say("factory: variant %s of %s is released for all: %s (tgxs.py check looks at it with every check)" % (new["variant"], new["board"], to))
+    else:
+        say("factory: released for %s only: %s. Now flash the Smoketest there and look at picture and touch" % (devs[0], os.path.basename(to)))
+    return 0
+
+
+def marks_cmd():
+    """the recorded fingerprints: each device against its own first one, then the devices of one board against each other"""
+    rs = _recordings()
+    if not rs:
+        print("factory: no fingerprints yet in %s - 'factory analyze' records one" % MARKS)
+        return 0
+    first = {}
+    for r in rs:
+        f = first.setdefault(r["_device"], r)
+        d = _apart(f, r)
+        print("%s  %s  %-10s %3d marks  %s" % (r["_utc"], r["_device"], r.get("board") or "unknown", len(r["marks"]),
+                                             "first of this device" if f is r else "as the first" if not d else "differs from the first: " + _words(d)))
+    print("(states that depend on what ran before - the address of a touch controller, an analog pin - are left out; the files hold everything)")
+    seen = {}
+    for r in first.values():
+        o = seen.setdefault(r.get("board"), r)
+        if o is not r and r.get("board"):
+            d = _apart(o, r)
+            print("%s: %s against %s: %s" % (r["board"], o["_device"], r["_device"], "no difference" if not d else "%d differences: %s" % (len(d), _words(d))))
+    return 0
+
+
 def analyze(port, baud, zone=None):
     """Flash the board analyzer for the chip found (only with a backup of exactly this board), let it tell
     which board of the database this is, and set the board's clock and time zone (zone: see settime).
@@ -887,6 +1407,7 @@ def analyze(port, baud, zone=None):
     choice = _zone_choice(zone)
     esptool, cmds, esp = _connect(port, baud)
     mac = _mac(esp)
+    info = _info(esptool, cmds, esp, port)
     chip = esp.CHIP_NAME.replace("-", "").lower()
     img = os.path.join(ROOT, "firmware", "analyzer_%s_%s.bin" % (chip, VERSION))
     try:
@@ -912,7 +1433,7 @@ def analyze(port, baud, zone=None):
     except Exception:
         pass
     say("factory: board analyzer %s started - which board is this?" % VERSION)
-    result, boards, panels, talk, stack, opts = _analyzer_session(port, choice)
+    result, boards, panels, talk, stack, opts, marks = _analyzer_session(port, choice)
     for k in sorted(boards):
         say("  %-10s %s" % (k, boards[k]))
         if k in panels and not boards[k].startswith("passed"):
@@ -926,6 +1447,7 @@ def analyze(port, baud, zone=None):
         err("factory: the board's clock did not answer")
     if stack:
         say("factory: analyzer stack: %s" % stack)
+    rec = _keep_marks(mac, info, port, result, boards, panels, opts, marks, mine[0])
     if result == "none":
         err("factory: none of the boards in the database fits. The analyzer drives nothing; bring the factory")
         err("         firmware back with 'factory restore', or describe the board in devices/.")
@@ -935,8 +1457,18 @@ def analyze(port, baud, zone=None):
         return None
     if opts:
         _options_report(opts)
+    if rec is None:
+        err("factory: board check passed as %s, but without a fingerprint nobody can say whether it is one we know - run it again" % result)
+        return None
+    d, j = _verdict(rec)
+    if j["verdict"] != "known":
+        err("factory: board check passed as %s, but it is not one we know - TO THE DOCTOR:" % result)
+        for l in _why(d, j, 8):
+            err("         " + l)
+        err("         No app is flashed until you have looked: 'factory doctor' says what next, 'factory release' lets it go.")
+        return None
     _remember_board(mac, result)
-    say("factory: the board is a %s" % result)
+    say("factory: the board is a %s, %s" % (result, _name(j["variant"])))
     return result
 
 
@@ -984,6 +1516,10 @@ def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
         cmds.reset_chip(esp)
         sys.exit("factory: no complete backup of board %s yet - run 'factory backup --port %s' first. Not flashed." % (mac, port))
     say("factory: backup of %s found (%s)" % (mac, os.path.basename(mine[-1]["_bin"])))
+    stop = _stop_unknown(mac, dev_id)
+    if stop:
+        cmds.reset_chip(esp)
+        sys.exit("factory: %s is not released: %s. Not flashed." % (mac, stop))
     known = _boards().get(mac)
     if known and known != dev_id:
         if not _confirm("Board %s passed the board check as %s before. Flash the image for %s anyway? Type %s to go on: "
@@ -1168,18 +1704,28 @@ def main(argv=None):
         return resolve.main(argv)
     ap = argparse.ArgumentParser(description="factory backup, restore and flashing of apps (Target-XS %s)" % VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("backup", "restore", "flash", "analyze", "recal"):
+    for name in ("backup", "restore", "flash", "analyze", "recal", "probe"):
         p = sub.add_parser(name)
         p.add_argument("--port", help="serial port, e.g. COM5 or /dev/ttyUSB0; without it the one board found is used")
         p.add_argument("--baud", type=int, default=FAST)
         if name in ("flash", "analyze"):
             p.add_argument("--zone", help="time zone of the board: an IANA name fixes it there, auto takes the PC's again")
+        if name == "probe":
+            g = p.add_mutually_exclusive_group()
+            g.add_argument("--board", help="run the board check of this board, whatever the pins say")
+            g.add_argument("--ask", action="store_true", help="ask around on the I2C buses that can be seen")
         if name == "restore":
-            p.add_argument("file", nargs="?", help="a backup (name or path); default: the newest of the attached board")
+            p.add_argument("file", nargs="?", help="a backup (name or path); default: that of the attached board, asked for where there are several")
         if name == "flash":
             p.add_argument("--app", default="smoketest", help="another app: its name in apps/, or its folder (built with build.sh --app)")
             p.add_argument("device", nargs="?", help="board id; default: the one the board analyzer finds")
     sub.add_parser("list")
+    sub.add_parser("marks", help="the recorded fingerprints, and where they differ")
+    pd = sub.add_parser("doctor", help="every device seen: known, to the doctor, or foreign")
+    pd.add_argument("device", nargs="?", help="the last 4 or more digits of a MAC")
+    pr = sub.add_parser("release", help="let a device from the doctor go")
+    pr.add_argument("device", help="the last 4 or more digits of its MAC")
+    pr.add_argument("--for-all", action="store_true", help="for every device of this kind, once it is released for the one")
     sub.add_parser("ports")
     pt = sub.add_parser("settime", help="set the board's clock from this PC")
     pt.add_argument("--port")
@@ -1209,8 +1755,10 @@ def main(argv=None):
         return verify(a.port, a.baud, a.file, board=not a.no_board)
     if a.cmd == "flash":
         _app(a.app)             # a wrong --app stops here, before the port is opened
-    if a.cmd in ("backup", "restore", "flash", "analyze", "recal"):
+    if a.cmd in ("backup", "restore", "flash", "analyze", "recal", "probe"):
         a.port = _pick_port(a.port)
+    if a.cmd == "probe":
+        return probe(a.port, a.baud, a.board, a.ask)
     if a.cmd == "recal":
         return recal(a.port, a.baud)
     if a.cmd == "backup":
@@ -1218,6 +1766,12 @@ def main(argv=None):
         return 0
     if a.cmd == "list":
         return list_backups()
+    if a.cmd == "marks":
+        return marks_cmd()
+    if a.cmd == "doctor":
+        return doctor(a.device)
+    if a.cmd == "release":
+        return release(a.device, a.for_all)
     if a.cmd == "restore":
         return restore(a.port, a.baud, a.file)
     if a.cmd == "analyze":

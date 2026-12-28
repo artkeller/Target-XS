@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -51,8 +51,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R10"
-MAGIC = "TGXS-P1V1R10-20261227"
+VERSION = "P1V1R13"
+MAGIC = "TGXS-P1V1R13-20261228"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -662,7 +662,80 @@ def app_sources(m):
         files += [f for f in fs if f not in files]
         d = os.path.dirname(fs[0])
         dirs += [d] if d not in dirs else []
+    if m.get("fonts"):
+        files += [os.path.join(fonts_dir(m), f["name"] + ".c") for f in own_fonts(m)]
     return files, dirs
+
+
+# what draws one of LVGL's signs: an app that names one, or a widget of LVGL that does so by itself
+SIGNS = re.compile("LV_SYMBOL_|lv_(?:keyboard|dropdown|checkbox|msgbox|menu|calendar|file_explorer|ime|textarea|list|win)_"
+                   "|\\\\x[eE][fF]|\\\\[uU](?:0000)?[fF][0-8]|[\uf000-\uf8ff]")
+
+
+def uses_signs(m):
+    """whether the app draws signs, from its sources; signs: yes in the manifest says so where they do not show it"""
+    if m.get("ui") != "lvgl":
+        return False
+    if "signs" in m:
+        return m["signs"]
+    _, dirs = app_sources(m)
+    top = [os.path.join(os.path.dirname(m["_path"]), "main")] + dirs
+    for f in sorted({f for d in top for e in ("c", "cpp", "h", "hpp") for f in glob.glob(os.path.join(d, "**", "*." + e), recursive=True)}):
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            if SIGNS.search(fh.read()):
+                return True
+    return False
+
+
+def stacks(root=ROOT):
+    """boards/<platform>/app/stacks.yaml, each with the size its rule gives and the one in the source; ([task], [error])"""
+    t = _yaml(os.path.join(root, "boards", PLATFORM, "app", "stacks.yaml"))
+    r, errs = t["rule"], []
+    for x in t["tasks"]:
+        with open(os.path.join(root, x["where"]["file"]), encoding="utf-8") as f:
+            m = re.search(x["where"]["find"], f.read())
+        x["source"] = int(m.group(1)) if m else None
+        if x["source"] != x["size"]:
+            errs.append("stack %s: %s in %s, %d in stacks.yaml" % (x["id"], x["source"], x["where"]["file"], x["size"]))
+        x["peak"] = max(x["used"].values()) if x["used"] else None
+        if x["peak"]:
+            need = max(x["peak"] * (1 + r["reserve"]), x["peak"] + r["least"])
+            x["rule"] = int(-(-need // r["step"]) * r["step"])
+            if x["size"] < x["rule"]:
+                errs.append("stack %s: %d bytes, but %d were used on %s: the rule asks for %d" % (
+                    x["id"], x["size"], x["peak"], max(x["used"], key=x["used"].get), x["rule"]))
+    return t["tasks"], errs
+
+
+def gen_needs(m, root=ROOT):
+    """the settings an app asks for in its manifest (stack:), after those of every app"""
+    L = ["# Target-XS - settings from the manifest of app %s (written by tools/tgxs.py, do not edit)" % m["app"], "# " + HEADER.replace("\n", "\n# ")]
+    if m.get("stack"):
+        std = next(x["size"] for x in stacks(root)[0] if x["id"] == ("main_lvgl" if m.get("ui") == "lvgl" else "main"))
+        if m["stack"] < std:
+            raise SystemExit("tgxs: %s: stack: %d is below the %d every app gets" % (m["_path"], m["stack"], std))
+        L.append("CONFIG_ESP_MAIN_TASK_STACK_SIZE=%d" % m["stack"])
+    return "\n".join(L) + "\n"
+
+
+def fonts_dir(m):
+    return os.path.normpath(os.path.join(os.path.dirname(m["_path"]), m["fonts"]))
+
+
+def own_fonts(m):
+    """the fonts an app brings itself (fonts: <folder>, made by tools/mkuifont.py --own): entries as in ui/fonts/metrics.json"""
+    if not m.get("fonts"):
+        return []
+    d = fonts_dir(m)
+    try:
+        with open(os.path.join(d, "metrics.json"), encoding="utf-8") as fh:
+            fs = json.load(fh)["fonts"]
+    except (OSError, ValueError, KeyError):
+        raise SystemExit("tgxs: %s: fonts: %s has no readable metrics.json - tools/mkuifont.py --own makes such a folder" % (m["_path"], m["fonts"]))
+    for f in fs:
+        if not f.get("family") or f["name"].startswith("tgxs_") or not os.path.isfile(os.path.join(d, f["name"] + ".c")):
+            raise SystemExit("tgxs: %s: font %s: no %s.c, no family, or a name that belongs to ui/fonts" % (m["_path"], f.get("name"), f.get("name")))
+    return fs
 
 
 def app_info(app, root=ROOT):
@@ -774,6 +847,30 @@ def gen_guard(d):
     return _guard_header("the guard of board %s" % d["id"], [arr, "static const dg_board_t DEV_BOARD = %s;" % init])
 
 
+def markers_c(ds, target, root=ROOT):
+    """C: where the analyzer looks for a fingerprint: the buses of the known boards, then those of planned ones"""
+    L, inits, never = ["#include \"fingerprint.h\""], [], 0
+    rows = [(d["id"], d["i2c"], d.get("markers") or {}, None) for d in ds if "i2c" in d]
+    rows += [(b["id"], b["markers"]["i2c"], b["markers"], b["markers"]["first"]) for b in planned(root) if (b.get("markers") or {}).get("target") == target]
+    for i, bus, m, first in rows:
+        sym = "FP_READS_" + re.sub(r"[^A-Za-z0-9]", "_", i).upper()
+        rs = m.get("reads", [])
+        L.append("static const fp_read_t %s[] = {%s};" % (sym, ", ".join("{0x%02X, 0x%04X, %d, %d, %s}" % (
+            r["addr"], r["reg"], r.get("reg_bytes", 1), r["bytes"], _c_str(r["what"])) for r in rs) or "{0}"))
+        mask = sum(1 << a for a in m.get("never_ask", []))
+        inits.append("    {%s, %s, %d, %d, {0x%016XULL, 0x%016XULL}, %s, %d, %s}," % (
+            _c_str(i), "true" if first else "false", bus["sda"], bus["scl"], mask & (1 << 64) - 1, mask >> 64, sym, len(rs),
+            "{0x%02X, 0x%04X, 1, 1, %s}, 0x%02X" % (first["addr"], first["reg"], _c_str(first["what"]), first["value"]) if first else "{0}, 0"))
+    slow = 0
+    for d in ds:
+        for pin in d.get("safety", {}).get("never_drive", []):
+            never |= 1 << pin
+        slow |= 1 << d["sound"]["dac_gpio"] if d["sound"]["kind"] == "dac" else 0
+    return L + ["static const fp_bus_t FP_BUSES[] = {"] + (inits or ["    {0},"]) + ["};", "#define FP_BUSES_N %d" % len(inits),
+                "#define FP_NEVER_PULL 0x%016XULL     // the pins no board of ours may ever drive: not pulled up either" % never,
+                "#define FP_SLOW 0x%016XULL           // analog pins: more time to settle" % slow]
+
+
 def gen_boards(target, out, root=ROOT):
     """devboards.h: the guards of every board for one target, for the analyzer."""
     raws = raw_all(root)
@@ -793,7 +890,12 @@ def gen_boards(target, out, root=ROOT):
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(_guard_header("the guards of all %s boards in the database" % target,
                                arrs + ["static const dg_board_t DG_BOARDS[] = {", ",\n".join(inits), "};",
-                                       "#define DG_BOARDS_N %d" % len(inits)] + options_c(ds, False, root)))
+                                       "#define DG_BOARDS_N %d" % len(inits)] + options_c(ds, False, root) + markers_c(ds, target, root)))
+    # the same without the parts a user can add, for the probe, which does not look for them
+    with open(os.path.join(out, "probeboards.h"), "w", encoding="utf-8") as fh:
+        fh.write(_guard_header("the guards of all %s boards in the database, for the probe" % target,
+                               arrs + ["static const dg_board_t DG_BOARDS[] = {", ",\n".join(inits), "};",
+                                       "#define DG_BOARDS_N %d" % len(inits)] + markers_c(ds, target, root)))
     return path, len(inits)
 
 
@@ -863,6 +965,12 @@ def gen(dev_id, out, root=ROOT, app=None):
             f.write("# Target-XS - sources of app %s outside its main/ (written by tools/tgxs.py, do not edit)\n" % m["app"])
             for n, xs in (("TGXS_APP_SOURCES", files), ("TGXS_APP_INCLUDES", dirs)):
                 f.write("set(%s%s)\n" % (n, "".join(' "%s"' % x.replace("\\", "/") for x in xs)))
+            f.write("set(TGXS_APP_SIGNS %d)\n" % uses_signs(m))
+        with _put(os.path.join(out, "sdkconfig.needs")) as f:
+            f.write(gen_needs(m, root))
+        with _put(os.path.join(out, "app_fonts.h")) as f:
+            f.write("// Target-XS - the fonts app %s brings itself (written by tools/tgxs.py, do not edit)\n// %s\n#pragma once\n" % (m["app"], HEADER.replace("\n", "\n// ")))
+            f.write("".join("LV_FONT_DECLARE(%s)\n" % x["name"] for x in own_fonts(m)))
     if r:
         with _put(os.path.join(out, "devapp.h")) as f:
             f.write(gen_app(r))
@@ -1031,6 +1139,18 @@ def main(argv):
             for e in errs:
                 print("    " + e)
             bad += bool(errs)
+        for e in stacks()[1]:
+            print("stacks     FAIL\n    " + e)
+            bad += 1
+        if not bad:                     # nobody is taken for somebody else: every board and variant against every other
+            import variants
+            raws = raw_all()
+            vs = variants.released()
+            wrong = variants.confusions([resolve(i, raws) for i in sorted(raws)], vs)
+            print("%-10s %s" % ("variants", "ok, %d released" % len(vs) if not wrong else "FAIL"))
+            for e in wrong:
+                print("    " + e)
+            bad += len(wrong)
         print("tgxs: %d boards, %s" % (len(rep), "all pass" if not bad else "%d FAIL" % bad))
         return 1 if bad else 0
     if cmd == "list":

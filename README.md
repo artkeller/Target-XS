@@ -2,7 +2,7 @@
 
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
@@ -40,7 +40,7 @@ Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R10:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R13:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -56,7 +56,7 @@ catalog/capabilities.yaml     the capability names apps and boards share
 catalog/options/              parts a user can add to a board, one file each (battery gauge, ...)
 catalog/connectors.yaml       the plugs: what they are called, what fits what
 catalog/properties.yaml       the quantities a board has (pixels, size, touch), with units
-governance/                   an example governance: policy, internal standard, deviations, approved deviations
+governance/                   an example governance: policies, internal standard, deviations, approved deviations, released board variants
 catalog/timezones.json        the time zones of the world, made from the IANA database by tools/mktz.py
 schema/app.schema.json        what an app manifest may contain (strict)
 schema/option.schema.json     what the file of an added part may contain (strict)
@@ -71,13 +71,14 @@ boards/esp32/battery/         the lithium battery: voltage and tendency
 boards/esp32/board/           the board layer: start, display, touch, sound, ...; its interface for apps is include/tgxs.h
 boards/esp32/lvgl_port/       LVGL on the boards: tgxs_lvgl.h
 boards/esp32/app/             the ESP-IDF project around any app
+boards/esp32/probe/           the analyzer as a program for the RAM: looks at a board and writes nothing
 boards/esp32/devguard/        the board check, shared by the analyzer and the apps
 boards/esp32/timekeep/        the clock service: UTC in the RTC, local time by zone, battery judgement, settime
 boards/esp32/analyzer/        the board analyzer (ESP-IDF), one image per chip target
 tools/tgxs.py                 check, list, show, caps, match, app, options, release, gen, boards, target, docs
 tools/resolve.py              the resolver: an app's design mapped to each board, with an ergonomic verdict
 tools/preview.py              the app's screen on every board as pictures, before anything is flashed
-tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log (factory.cmd / factory.sh)
+tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log, probe, marks, doctor, release (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
 docs/settime.html             sets a board's clock from the browser (Web Serial)
 tools/mkhero.py               makes docs/hero.png, the picture at the top, from the preview
@@ -133,11 +134,12 @@ Plug in one board with a data cable, then (Windows: `factory.cmd`, Linux/macOS: 
 ```
 factory.cmd ports                       the serial ports; the board is marked "board?"
 factory.cmd backup                      reads the one board found (several: add --port COM5)
-factory.cmd list                        the backups; "ok" = complete and its SHA-256 matches
+factory.cmd list                        the backups; "ok" = complete and its SHA-256 matches; in brackets the app that starts in it
 factory.cmd verify                      the newest backup: what is inside, and region by region against the board
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
+factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R10.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R13.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -148,7 +150,7 @@ factory.cmd options                     looks for parts you added to the board a
 factory.cmd recal                       erases the board's NVS (touch calibration and time zone are kept there), after
                                         typing RECAL; the board restarts and calibrates again. Only on a board whose
                                         file says it calibrates (the Freenove boards); the running app names the board
-factory.cmd restore                     the newest backup of the attached board, after typing the last 4 MAC digits
+factory.cmd restore                     the backup of the attached board, after typing the last 4 MAC digits; of several it asks which
 factory.cmd log                         the board's serial log, without a reset (Ctrl+C ends);
                                         with --reset the board restarts and the log begins at its boot
 ```
@@ -259,6 +261,59 @@ eFuses, and nothing needs Secure Boot. The tools stay in this folder (`_local/`,
 the folder you name in TGXS_ENV): no autostart, no sudo; the serial port is open only while a command runs. `factory.cmd` asks before it
 installs Python with winget.
 
+### The fingerprint of a board
+
+The guard asks whether the parts we expect are there. That does not notice a later revision, or another product that happens to have
+the same parts. So the analyzer also writes down what it can measure without driving anything, used by an app or not:
+
+- every pin: held up or down from outside, or open;
+- every I2C address on the board's bus: the ones that answer, and by that the ones that do not;
+- identity registers of known parts, the display controller's ID registers, chip revision and package, flash and PSRAM;
+- from the PC: the USB chip; from the oldest backup: the partition table and the app that came with the board.
+
+"Not there" and "not looked at" are two results: pins of flash, PSRAM and console are not touched, pins that no board of ours may drive are
+not even pulled up, and the addresses the CH422G on `ws43b` takes as commands are never addressed. A board that fits none is recorded as well, with the
+buses of known and planned boards that are pulled up on it.
+
+Each `analyze` (and each `flash` without a board id) keeps one file in `backups/fingerprints/`; `factory.cmd marks` compares all of them. The file does
+not contain the MAC, its name does.
+
+### The probe: the same without writing anything
+
+`factory.cmd probe` finds out which board it is without a backup and without flashing. The analyzer runs as a program in the RAM of the chip, loaded through
+its boot loader; it has no driver for the flash. After a reset the board runs its own firmware again, unchanged.
+
+It goes in two steps. First it only looks: each pin with the weak pulls of the chip, chip, flash and PSRAM. Only when the pins fit a board we know does it
+load again and ask that board's parts. On any other board nothing is addressed, because some parts take an address on the bus as a command, and
+something may be connected that switches. With nothing connected you can go on:
+
+```
+factory.cmd probe                       which board is this? writes nothing, needs no backup
+factory.cmd probe --board ws28b         runs the board check of ws28b, whatever the pins say
+factory.cmd probe --ask                 asks around on the I2C buses that can be seen
+```
+
+It keeps the same fingerprint file as `analyze`. What only the analyzer does: set the clock and look for parts you added.
+
+### Known, to the doctor, or foreign
+
+The fingerprint is compared with the released variants of the board (`governance/variants/`):
+
+- **known:** apps are flashed;
+- **to the doctor:** the board check passes, but something differs from every released variant. No app is flashed;
+- **foreign:** none of our boards. No app is flashed; it needs a board file.
+
+```
+factory.cmd doctor                      every device seen; in what it differs, and what to do next
+factory.cmd release CD24                lets one device go, named by the end of its MAC; asks for a name and your reason
+factory.cmd release CD24 --for-all      when the Smoketest runs well there: a file in governance/variants, for all of its kind
+```
+
+Nothing unknown is accepted by itself. Other wiring, panel or memory speaks for a board of its own, another flash maker or sensor for a variant; you
+decide. Two kinds of marks are recorded but not judged: the address and interrupt line of a touch controller, which depend on what ran before, and
+analog pins. Analyze with nothing plugged in. The rules: [governance/policies/board-variants.md](governance/policies/board-variants.md).
+`tgxs.py check` makes sure that no board and no variant can be taken for another.
+
 ## The clock
 
 **The RTC holds UTC. Local time is worked out from the time zone each time it is shown**, so daylight saving time
@@ -348,9 +403,18 @@ files. Put them into a folder beside this one, then:
 and give what they say back to the AI. The preview needs gcc, and Linux or WSL; everything else the tools need they fetch into
 `_local/` themselves.
 
-**What an app can use besides LVGL (P1V1R10):** sources shared with another program (`sources: [../core]`), one worker task beside the screen
+**What an app can use besides LVGL:** sources shared with another program (`sources: [../core]`), one worker task beside the screen
 with rings to hand data over (`tgxs_worker.h`), sound patterns that never wait (`snd_pattern`), several fingers (`touch_points`), a filter for the
 first touch of a dark screen, QR codes, images as C arrays, and 3 MB (Freenove) or 6 MB (Waveshare) for the image. `tgxs_mem()` says what is free.
+
+**For larger apps:** a field of keys (`keys: {cols: 4, rows: 5}`) in which every key is judged as a touch target; running text (`flow`) that
+scrolls under one finger, with zoom steps from the ergonomic minimum up; fonts of the app's own (`fonts:`, made by `tools/mkuifont.py --own`);
+and approved deviations that belong to one app, in `approved-deviations/` beside its manifest.
+
+**What an app takes:** every build writes a report beside the image, `firmware/<app>_<board>_<version>.size.md`: flash by part and font, fixed memory,
+stacks. LVGL's signs (`LV_SYMBOL_...`) are linked only when the app draws any (`signs:` in the manifest says so where the sources do not show it). The stacks
+are set from measurement (`boards/esp32/app/stacks.yaml`: the highest use on any board plus half, at least 2 KB more); an app that needs more asks for it
+with `stack: 10240`.
 
 **LVGL.** An app with `ui: lvgl` gets LVGL 9.4.0, fetched once from GitHub into `_local/` and checked against its commit. Layout regions carry
 the longest text they will show; the resolver takes the largest font it fits in and judges legibility and touch targets on each board.
@@ -390,7 +454,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R10.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R13.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -410,13 +474,23 @@ Smoketest, in its own folder for any other app. A board the app does not fit is 
 release list `firmware/release_smoketest_<version>.json` (built boards with SHA-256, skipped ones with the reason). A self-built image is your own version: see NOTICE.md for name
 and version of modified builds. Images are used at your own risk.
 
-## What is tested (P1V1R10)
+## What is tested (P1V1R13)
 
-- P1V1R10, in the tests: both pages of the Smoketest on all four boards, no element fails; the copyright line in micro type on every board
+- P1V1R13, in QEMU: the probe is loaded into the RAM of an emulated ESP32 and ESP32-S3, reports in all three ways of asking, and every byte of the flash is as
+  before. In the tests: on all four boards the pins alone tell which board it is, cold and warm; one pin apart, and nothing is asked. **On the boards: open** -
+  above all whether the ESP32-S3 keeps its own USB connection when the program starts, and whether the marks equal those of the analyzer.
+- P1V1R12: 19 fingerprints of our four boards, recorded with P1V1R11 on 2026-12-28, are all recognised as the released variants, whether the
+  Smoketest had run before or not. In the tests: another flash maker, pin, panel or part on the bus goes to the doctor; one device is released, then all of its
+  kind; no board or variant can be taken for another; signs and stacks. The stack sizes come from the logs of the four boards of the same day.
+  **On the boards: open** - the analyzer with its corrected reading, the Smoketest with the smaller stack, the sound task's stack.
+- P1V1R11 runs on the boards (2026-12-28; running text and an app's own keys not tried there). In the tests: a field of keys is judged key by key and cut without gaps on all four boards; an app's own deviation covers its
+  keys and lapses when they get smaller; the zoom steps of running text start at the minimum and hold the line length asked for; an app with keys, running text
+  and a font of its own is drawn and operated in the preview, built for all four boards and run in QEMU. The analyzer records a fingerprint in QEMU, of a
+  board it does not know. `list` finds backups whose MAC has letters.
+- P1V1R10 runs on the boards (2026-12-27; several fingers at once not tried). In the tests: both pages of the Smoketest on all four boards, no element fails; the copyright line in micro type on every board
   (capitals 1.16 to 1.24 mm); the ring between the cores with two million items and a check for data races; a C++ app with a shared core, a
   worker, a QR code and an image, built for all four boards without warnings. In QEMU on a stand-in board: the Smoketest, an LVGL app and
-  the C++ app start, run and answer `settime`; the worker counts on the second core. **On the boards: open** - page 2, the sound task,
-  several fingers, the larger app partition, code running from PSRAM on the Waveshare boards, and the micro type to the eye.
+  the C++ app start, run and answer `settime`; the worker counts on the second core.
 - In the tests: the resolved layout of the Smoketest's page 1 equals, on all four boards, the layout the app computed before
   (scale, line height, bars, the row of each line); a row yields by rank when the bars get less than their
   share, a board is refused for an aspect outside the design's range or below its grid; the verdicts of the
@@ -459,8 +533,8 @@ Measured means: seen on our boards or in the emulator, on the date named; everyt
   image was written), read with `factory log`:
   - (P1V1R1, before the clock service) the start report matches the static decision, every built-in part `ok` or `not readable`, none `no
     answer`; both Waveshare RTCs were set and read back;
-  - stack while running: 2240 bytes used on the Freenove boards, 2432 on the 4.3B, 2456 on the 2.8B; the
-    Smoketest app has 4096 bytes from these numbers, the analyzer keeps 8192 until its own number on the S3
+  - stack while running, drawing directly: 2240 bytes used on the Freenove boards, 2432 on the 4.3B, 2456 on the 2.8B. With LVGL (P1V1R11,
+    2026-12-28): 3424 and 3440 on the Freenove boards, 3656 on the 2.8B, 4240 on the 4.3B. The analyzer keeps 8192 until its own number on the S3
     boards is in;
   - 4.3B: picture, touch (GT911 "911" at 0x5D), on/off backlight, RTC. The panel reset is EXIO3 of the CH422G;
     held low, the picture stays black;

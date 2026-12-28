@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.
@@ -111,6 +111,7 @@ def render(app, dev_id, out, opt):
         src = sorted(glob.glob(os.path.join(i["dir"], "main", "*.c")) + glob.glob(os.path.join(i["dir"], "main", "*.cpp"))) + files
         src += [os.path.join(HERE, "preview", "host.c")] + [os.path.join(esp, "timekeep", f) for f in ("tz.c", "tz_data.c", "localtime.c")]
         src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
+        src += [os.path.join(esp, "lvgl_port", "flow.c")] if i["ui"] == "lvgl" else []
         cpp, objs = any(f.endswith(".cpp") for f in src), []
         if cpp and not shutil.which("g++"):
             sys.exit("preview: g++ is missing - %s has C++ sources" % name)

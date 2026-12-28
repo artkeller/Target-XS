@@ -1,5 +1,5 @@
 // Target-XS - devguard: recognise a board from its device-file guard, before anything is driven
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "devguard.h"
 #include <stdio.h>
@@ -8,7 +8,9 @@
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "esp_chip_info.h"
+#if !CONFIG_APP_BUILD_TYPE_PURE_RAM_APP
 #include "esp_flash.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "panel_match.h"
@@ -131,6 +133,19 @@ static bool panel_check(const dg_board_t* b, dg_result_t* r, uint8_t* first) {
     return ok;
 }
 
+bool dg_panel_id(const dg_board_t* b, uint8_t cmd, uint8_t* rx, int n) {
+    spi_bus_config_t bc = {.mosi_io_num = b->mosi, .miso_io_num = b->miso, .sclk_io_num = b->sclk,
+                           .quadwp_io_num = -1, .quadhd_io_num = -1, .max_transfer_sz = 64};
+    if (!b->panel || spi_bus_initialize(b->spi_host, &bc, SPI_DMA_CH_AUTO) != ESP_OK) return false;
+    bool ok = panel_read(b, cmd, rx, n, 1000000, 0);
+    spi_bus_free(b->spi_host);
+    gpio_reset_pin(b->mosi);
+    gpio_reset_pin(b->sclk);
+    gpio_reset_pin(b->cs);
+    gpio_reset_pin(b->dc);
+    return ok;
+}
+
 bool dg_check(const dg_board_t* b, dg_result_t* r) {
     memset(r, 0, sizeof *r);
     esp_chip_info_t ci;
@@ -139,6 +154,7 @@ bool dg_check(const dg_board_t* b, dg_result_t* r) {
         snprintf(r->reason, sizeof r->reason, "not an %s", b->target_s3 ? "ESP32-S3" : "ESP32");
         return false;
     }
+#if !CONFIG_APP_BUILD_TYPE_PURE_RAM_APP      // a program in the RAM has no driver for them: the PC asks (tools/factory.py)
     // the chip's real size from its JEDEC ID: esp_flash_get_size() gives the size in the image header,
     // which is 4 MB in the analyzer for every board (it would refuse the 16 MB Waveshare boards)
     uint32_t flash = 0;
@@ -158,6 +174,7 @@ bool dg_check(const dg_board_t* b, dg_result_t* r) {
             return false;
         }
     }
+#endif
     for (int i = 0; i < b->n_up; i++)
         if (!pulled_up(b->up[i])) {
             snprintf(r->reason, sizeof r->reason, "GPIO %d not pulled up (no bus there)", b->up[i]);

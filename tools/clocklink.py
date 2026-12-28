@@ -1,5 +1,5 @@
 # Target-XS - the PC's side of the clock line (boards/esp32/timekeep/include/timelink.h): zone, line, findings
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Used by tools/factory.py; without a board in it, so it can be tested alone."""
 import json

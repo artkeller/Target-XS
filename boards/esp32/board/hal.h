@@ -1,5 +1,5 @@
 // Target-XS - board: inside the board layer - buses, expander, starting the parts (apps use tgxs.h)
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs.h"
@@ -38,6 +38,8 @@
 #ifndef DEV_TOUCH_XPT2046
 #define DEV_TOUCH_XPT2046 0
 #endif
+
+void snd_stack_log(const char* tag);     // how much of the sound task's stack was never used
 
 // The static decision is tgxs's (the app's requires.yaml against the board file). These only make sure
 // a hand-made or stale devapp.h cannot build a feature the board does not have.

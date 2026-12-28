@@ -1,4 +1,5 @@
 Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+The signs in tgxs_sym_*.c: Font Awesome Free 5 by Fonticons, Inc. (https://fontawesome.com), as shipped with LVGL 9.4.0
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -1,8 +1,8 @@
 # The Target-XS model
 
-<!-- Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
-**What this file is.** The complete description of Target-XS P1V1R10 for someone - a person or an AI - who writes an app for
+**What this file is.** The complete description of Target-XS P1V1R13 for someone - a person or an AI - who writes an app for
 it without having the repository at hand. It is made by `tools/mkmodel.py` from the sources of this release: the interfaces, the
 tables and the example below are the real files, not a retelling. Where this file and your general knowledge of ESP32 boards
 disagree, this file is right. What is not in it does not exist: do not invent functions, macros, fonts or capabilities.
@@ -63,6 +63,7 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
 | `note` | no | text |
 | `design` | for LVGL | the basic design, section 6 |
+| `fonts` | no | a folder with fonts of the app's own, made by `tools/mkuifont.py --own`, e.g. `fonts`. Without need, use the fonts of section 7 |
 | `design_rows` | no | a second design of kind rows, for a page drawn directly beside LVGL; only the Smoketest needs it |
 
 Put into `requires` only what the app is pointless without: each entry costs boards. A clock without an RTC is still a clock, so `rtc`
@@ -112,8 +113,11 @@ What each board has (`-`: does not have it):
 
 `fnk0114b` and `fnk0114s` have 4 MB flash and no PSRAM: about 250 KB of free memory while a small LVGL app runs. Images and canvases of
 the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 3 MB on these two and 6 MB
-on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 1 MB. `tgxs_mem()` tells what is
-free at run time.
+on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 0.7 MB. Every build writes a
+report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks. `tgxs_mem()` tells what is free at run time.
+
+The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
+asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.
 
 On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `#if APP_FEAT_PSRAM`.
 
@@ -144,6 +148,9 @@ design:
 | `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
 | `text.max_px` | no larger font than this |
+| `text.font` | a font family of the app's own (`fonts:` in the manifest); without it the fonts of section 7 |
+| `keys` | `{cols: 4, rows: 5, gap: 1}`: a field of equal keys instead of one region per key; needs `touch`. `text.longest` is then the widest label of a key; `gap` is in percent of the screen's shorter side |
+| `flow` | `{chars: 24}`: running text that scrolls, instead of `text`; `chars` is what a line holds at least, also in the largest size |
 | `touch` | `center`, `edge` or `corner`: a touch target and where it lies; at least 7 mm (center), 9 mm (edge), 12 mm (corner) in its smaller dimension |
 
 A region is refused when it reaches beyond the screen, overlaps another of its page, or holds a text that does not fit even in the
@@ -183,6 +190,17 @@ What the app gets (example: `ws43b`, the app of section 12):
 
 `APP_F_BASE` is the font of everything without a region of its own (lists, dialogs, settings): the smallest that is easy to read on that
 board. The LVGL theme already uses it.
+
+**A field of keys** gives `APP_K_<NAME>`, and `tgxs_key(APP_K_PAD, column, row, columns, rows)` is the place of one key; the last two are over 1 for a key
+that covers several. Each key is judged by its smaller side: at least 7 mm (center), 9 mm (edge), 12 mm (corner). On a 2.8 inch panel that is four columns and four rows on most
+of an upright screen; more keys need a second page or a decision of the owner.
+
+**Running text** (`flow`) gives `APP_Z_<NAME>`: the sizes the text can have on this board. The smallest is still legible, the first one shown is easy
+to read. `tgxs_flow(screen, APP_Z_HELP, TEXT)` makes it, `tgxs_flow_zoom(flow, +1)` and `(flow, -1)` change the size. One finger is enough: it scrolls,
+and two keys do the zooming. Use it for every text that is longer than its place, instead of a smaller font.
+
+**Approved deviations of an app.** The owner of an app can accept one finding for this app: a file in the folder `approved-deviations` beside
+`requires.yaml`, with the frozen value, reason, name and date. An AI may write it only when the owner has decided it; it never approves by itself.
 
 **The copyright line** is the one region with a name of its own: `copyright`. It is one line at the bottom left of the main page and gets micro
 type by itself - the smallest font with capitals of 1.15 mm or more, so it looks equally small on every board. It needs no `text`; its width has to hold
@@ -230,13 +248,14 @@ app names one directly only in a style without a region (`&tgxs_text_20`).
 `tgxs_text_*` have: ASCII, Latin-1 (so also `Ä Ö Ü ä ö ü ß é ñ °`), and `– • … €`. `tgxs_num_*` have only `%+,-./0123456789:°` and the blank: a region whose
 `longest` text has only these gets a number font where it is large enough. No other characters: no arrows, no emoji, no Greek or
 Cyrillic. The signs of LVGL (`LV_SYMBOL_SETTINGS`, `LV_SYMBOL_BELL`, `LV_SYMBOL_LEFT`, ...) work in every `tgxs_text_*`; in the
-resolver count such a sign as `W`.
+resolver count such a sign as `W`. Their fonts are linked only where the sources show that the app draws a sign: `LV_SYMBOL_...`, or a widget that draws some
+itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a sign comes from elsewhere, write `signs: true` in the manifest.
 
 ## 8 Interface of the board: `tgxs.h`
 
 ```c
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -341,7 +360,7 @@ Work beside the screen, `tgxs_worker.h`:
 
 ```c
 // Target-XS - work beside the screen: one task on the other core, and rings to hand things over
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // For what cannot wait for the screen or would hold it up: an emulation in real time, a long calculation. The worker runs
@@ -378,7 +397,7 @@ bool tgxs_get(tgxs_ring_t* r, void* item);              // false: empty
 
 ```c
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -390,12 +409,16 @@ bool tgxs_get(tgxs_ring_t* r, void* item);              // false: empty
 #include "lvgl.h"
 #include "tgxs.h"
 #include "tgxs_fonts.h"
+#include "app_fonts.h"          // the app's own (fonts: in its manifest)
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 typedef struct { int x, y, w, h; } tgxs_rect_t;                 // a region of the layout: APP_R_<REGION>
+
+typedef struct { tgxs_rect_t at; int cols, rows, gap; } tgxs_keys_t;              // a field of keys: APP_K_<REGION>
+typedef struct { tgxs_rect_t at; const lv_font_t* font[16]; int n, start, pad; } tgxs_flow_t;    // running text: APP_Z_<REGION>
 
 // Starts LVGL (dark theme, base font APP_F_BASE), calls create, shows the first picture, then turns the backlight
 // on - unless create has called bl_set() itself, for a light of its own - and runs. Never returns.
@@ -427,6 +450,20 @@ static inline lv_obj_t* tgxs_label(lv_obj_t* parent, tgxs_rect_t r, const lv_fon
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
     return l;
 }
+
+// The place of one key, column and row from 0; cols or rows over 1 for a key that covers several.
+static inline tgxs_rect_t tgxs_key(tgxs_keys_t k, int col, int row, int cols, int rows) {
+    int x = col * (k.at.w + k.gap) / k.cols, y = row * (k.at.h + k.gap) / k.rows;
+    tgxs_rect_t r = {k.at.x + x, k.at.y + y, (col + cols) * (k.at.w + k.gap) / k.cols - k.gap - x, (row + rows) * (k.at.h + k.gap) / k.rows - k.gap - y};
+    return r;
+}
+
+// Running text on its region: it breaks at the edge and scrolls under a finger. It starts in a size that is easy to read.
+// The text is not copied: it has to stay (a string constant does).
+lv_obj_t* tgxs_flow(lv_obj_t* parent, tgxs_flow_t f, const char* text);
+// One step larger (+1) or smaller (-1); what is at the top of the region stays there. False at either end. The smallest step
+// is still legible, so this needs no second finger: two keys are enough.
+bool tgxs_flow_zoom(lv_obj_t* flow, int by);
 
 #ifdef __cplusplus
 }
@@ -514,7 +551,7 @@ page 2; page 1 is there to compare, and for boards on which LVGL itself is in do
 
 ```yaml
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -534,7 +571,7 @@ design:
   min_px: {short: 240, long: 320}
   portrait:
     - {name: name,      x: 4, y: 0.5,  w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}
-    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R10 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 18.8, w: 94, h: 5.8,  text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 25,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 3, y: 68,   w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
@@ -544,7 +581,7 @@ design:
     - {name: copyright, x: 3, y: 95.4, w: 95.5, h: 4.4}
   landscape:
     - {name: name,      x: 3, y: 0.5,  w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}
-    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R10 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 19.5, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 27,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 2, y: 70,   w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
@@ -585,7 +622,7 @@ design_rows:
 
 ```c
 // Target-XS - Smoketest app: shows that a board is what its board file says, and that each part moves
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board, and the example of how an app uses Target-XS. It knows no pin, no chip and no size:
@@ -751,7 +788,7 @@ void app_main(void) {
 
 ```c
 // Target-XS - Smoketest: the two pages with the same content - one drawn directly, one with LVGL
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs_lvgl.h"
@@ -784,7 +821,7 @@ lv_obj_t* smooth_screen(void);
 
 ```c
 // Target-XS - Smoketest, page 2: the same content with LVGL
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout.
@@ -890,7 +927,7 @@ const page_t SMOOTH = {draw, line, dot};
 
 ```c
 // Target-XS - Smoketest, page 1: drawn directly, from the resolved layout (devapp.h)
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Every size and position comes from devapp.h, which tools/resolve.py wrote from the design in rows (requires.yaml,
@@ -1049,7 +1086,7 @@ tests of this release.
 
 ```yaml
 # Target-XS - test app with ui: lvgl: what the emulator, the preview and the build are tried with
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: lvgl_app
 name: LVGL test app
@@ -1080,7 +1117,7 @@ design:
 
 ```c
 // Target-XS - test app with ui: lvgl: a value that changes, a button that counts, both kept over a restart
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"
@@ -1135,7 +1172,7 @@ void app_main(void) {
 
 ```yaml
 # Target-XS - test app in C++: a shared core outside main/, a worker, a ring, sound patterns, a QR code, an image
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: cpp_app
 name: C++ test app
@@ -1169,7 +1206,7 @@ design:
 
 ```cpp
 // Target-XS - C++ test app: the shared core, without any board or screen in it
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include <cstdint>
@@ -1188,7 +1225,7 @@ class Counter {
 
 ```cpp
 // Target-XS - C++ test app: a worker counts every millisecond on the other core; the screen shows it
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <cstdio>
 #include "counter.h"
@@ -1281,7 +1318,7 @@ extern "C" void app_main(void) {
 
 ```c
 // Target-XS - C++ test app: a picture as an array in the flash, 8 x 8 points in RGB565
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 
@@ -1295,6 +1332,135 @@ const lv_image_dsc_t picture = {.header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf =
 
 Larger apps split `main/` into files by page and concern. A periodic change belongs into `tick`, or into an `lv_timer`; an event callback
 returns at once.
+
+**With keys, running text and a font of its own.** `fonts/` was made with `tools/mkuifont.py --own`; `approved-deviations/` holds the owner's decision
+on the size of the keys on the 2.8 inch boards.
+
+`requires.yaml`
+
+```yaml
+# Target-XS - test app: a field of keys, running text with zoom steps, a font and an approved deviation of its own
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: keys_app
+name: Keys and running text
+version: P1V1R1
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+fonts: fonts
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait:
+    - {name: value,     x: 3, y: 2,  w: 94, h: 15, text: {longest: "00000000", font: hex}}
+    - {name: pad,       x: 3, y: 19, w: 94, h: 60.5, touch: center, keys: {cols: 4, rows: 5, gap: 1.5}, text: {longest: "CLR"}}
+    - {name: help,      x: 3, y: 81, w: 94, h: 13, touch: center, text: {longest: "How it works"}}
+    - {name: copyright, x: 3, y: 95, w: 95.5, h: 4.4}
+    - {name: about,     x: 3, y: 2,  w: 94, h: 76, page: help, flow: {chars: 20}}
+    - {name: zoom,      x: 3, y: 82, w: 94, h: 14, page: help, touch: center, keys: {cols: 3, rows: 1, gap: 2}, text: {longest: "back"}}
+  landscape:
+    - {name: value,     x: 2,  y: 4,  w: 46, h: 20, text: {longest: "00000000", font: hex}}
+    - {name: help,      x: 2,  y: 70, w: 46, h: 18, touch: center, text: {longest: "How it works"}}
+    - {name: pad,       x: 50, y: 4,  w: 48, h: 88, touch: center, keys: {cols: 4, rows: 5, gap: 1.5}, text: {longest: "CLR"}}
+    - {name: copyright, x: 2,  y: 94.4, w: 96, h: 5}
+    - {name: about,     x: 2,  y: 3,  w: 96, h: 74, page: help, flow: {chars: 30}}
+    - {name: zoom,      x: 2,  y: 80, w: 96, h: 17, page: help, touch: center, keys: {cols: 3, rows: 1, gap: 2}, text: {longest: "back"}}
+  ergonomics: {profile: handheld, mode: report}
+```
+
+`main/main.c`
+
+```c
+// Target-XS - test app: hexadecimal keys, and a page of running text in several sizes
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// (C) 2026 Thomas Walloschke, secon trust consult
+#include <stdio.h>
+#include "tgxs_lvgl.h"
+
+static const char* const KEYS[] = {"C", "D", "E", "F", "8", "9", "A", "B", "4", "5", "6", "7", "0", "1", "2", "3", "CLR"};
+static const char ABOUT[] =
+    "This page shows running text. Drag it up and down with one finger.\n\n"
+    "The keys below change the size of the letters. The smallest size is still easy enough to read, so no second finger is "
+    "needed to enlarge anything: a panel that feels one finger only can do all of it.\n\n"
+    "After a change of the size the line that was at the top is still at the top. The text breaks anew at the edge, and there is "
+    "nothing to push from left to right.\n\n"
+    "The other page is a field of keys. All of them have the same size, and the last row has one key that covers all columns.";
+
+static lv_obj_t *s_main, *s_help, *s_value, *s_flow;
+static uint32_t s_hex;
+
+static lv_obj_t* key(lv_obj_t* parent, tgxs_rect_t at, const lv_font_t* font, const char* text, lv_event_cb_t cb, intptr_t arg) {
+    lv_obj_t* b = lv_button_create(parent);
+    tgxs_place(b, at);
+    lv_obj_set_style_pad_all(b, 0, 0);
+    lv_obj_set_style_shadow_width(b, 0, 0);
+    lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, (void*)arg);
+    lv_obj_t* l = lv_label_create(b);
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_label_set_text_static(l, text);
+    lv_obj_center(l);
+    return b;
+}
+
+static void pressed(lv_event_t* e) {
+    intptr_t k = (intptr_t)lv_event_get_user_data(e);
+    s_hex = k == 16 ? 0 : s_hex << 4 | (uint32_t)(k < 4 ? 12 + k : k < 8 ? 4 + k : k < 12 ? k - 4 : k - 12);
+    lv_label_set_text_fmt(s_value, "%08X", (unsigned)s_hex);
+}
+
+static void show(lv_event_t* e) { lv_screen_load(lv_event_get_user_data(e)); }
+static void zoom(lv_event_t* e) { tgxs_flow_zoom(s_flow, (int)(intptr_t)lv_event_get_user_data(e)); }
+
+static void create(void) {
+    s_main = lv_screen_active();
+    s_help = lv_obj_create(NULL);
+    lv_obj_remove_flag(s_main, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(s_help, LV_OBJ_FLAG_SCROLLABLE);
+    s_value = tgxs_label(s_main, APP_R_VALUE, APP_F_VALUE, LV_TEXT_ALIGN_RIGHT, "00000000");
+    for (int i = 0; i < 17; i++) key(s_main, tgxs_key(APP_K_PAD, i % 4, i / 4, i == 16 ? 4 : 1, 1), APP_F_PAD, KEYS[i], pressed, i);
+    key(s_main, APP_R_HELP, APP_F_HELP, "How it works", show, (intptr_t)s_help);
+    tgxs_label(s_main, APP_R_COPYRIGHT, APP_F_COPYRIGHT, LV_TEXT_ALIGN_LEFT, APP_COPYRIGHT);
+    s_flow = tgxs_flow(s_help, APP_Z_ABOUT, ABOUT);
+    key(s_help, tgxs_key(APP_K_ZOOM, 0, 0, 1, 1), APP_F_ZOOM, "A-", zoom, -1);
+    key(s_help, tgxs_key(APP_K_ZOOM, 1, 0, 1, 1), APP_F_ZOOM, "A+", zoom, 1);
+    key(s_help, tgxs_key(APP_K_ZOOM, 2, 0, 1, 1), APP_F_ZOOM, "back", show, (intptr_t)s_main);
+}
+
+static void tick(void) {
+    static int n;
+    if (n++ % 20 == 0) printf("keys: %08X\n", (unsigned)s_hex);
+}
+
+void app_main(void) {
+    tgxs_start();
+    tgxs_lvgl_run(create, tick, 100);
+}
+```
+
+`approved-deviations/keys_app-2in8-pad.md`
+
+```
+---
+kind: approved-deviation
+id: keys_app-2in8-pad
+app: keys_app
+boards: [ws28b, fnk0114b]
+element: touch-pad
+decision: accepted below the minimum
+accepted: {mm: 6.2}
+reason: "twenty keys on one page of a 2.8 inch panel; a second page would be worse to use"
+by: the test
+date: 2026-12-27
+---
+
+# Keys below 7 mm on the 2.8 inch boards
+
+An app carries the deviations that concern only itself in the folder `approved-deviations` beside its `requires.yaml`. This one is
+an example for the tests. It is frozen at 6.2 mm: a smaller key makes it lapse.
+
+(C) 2026 Thomas Walloschke, secon trust consult
+```
 
 ## 13 Building, previewing, flashing
 
@@ -1327,6 +1493,8 @@ off as findings. `preview` and `build.sh` run on Linux (or WSL); the rest of `fa
 - A worker without `tgxs_wait()`: the watchdog reports it. A worker where an `lv_timer` would do: leave it out.
 - The copyright region with a name other than `copyright`, or with a `text` of its own.
 - Setting a label's text in every `tick` although it has not changed: it is drawn again each time. Compare first.
+- One region per key of a keypad, or key sizes calculated in the code, instead of `keys`.
+- Long text in a label that is cut off, or in a font below the minimum, instead of `flow`.
 - `tgxs_save()` in `tick`: flash wears out. Save when the user has changed something.
 - Showing 00:00 or 1970 when `tk_local()` returns false.
 - A stand-in for a part that is missing ("sound: not available"). What is not there is not mentioned.

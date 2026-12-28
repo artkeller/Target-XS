@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - makes docs/target-xs-model.md, the description of Target-XS for whoever writes an app without the repository
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkmodel.py [--check]     tools/target-xs-model.template.md + the sources of this release -> docs/target-xs-model.md
@@ -79,6 +79,8 @@ def make():
         "SMOKE_PAGES_H": _read("apps", "smoketest", "main", "pages.h"), "SMOKE_DIRECT": _read("apps", "smoketest", "main", "page_direct.c"),
         "SMOKE_SMOOTH": _read("apps", "smoketest", "main", "page_smooth.c"),
         "WORKER_H": _read("boards", "esp32", "board", "include", "tgxs_worker.h"), "MICRO": "%g" % prof["micro_mm"]["value"],
+        "KEYS_REQ": _read("tests", "keys_app", "requires.yaml"), "KEYS_MAIN": _read("tests", "keys_app", "main", "main.c"),
+        "KEYS_DEV": _read("tests", "keys_app", "approved-deviations", "keys_app-2in8-pad.md"),
         "CPP_REQ": _read("tests", "cpp_app", "app", "requires.yaml"), "CPP_MAIN": _read("tests", "cpp_app", "app", "main", "app.cpp"),
         "CPP_CORE": _read("tests", "cpp_app", "core", "counter.h"), "CPP_PIC": _read("tests", "cpp_app", "app", "main", "picture.c"),
         "LV_REQ": _read("tests", "lvgl_app", "requires.yaml"), "LV_MAIN": _read("tests", "lvgl_app", "main", "main.c")}

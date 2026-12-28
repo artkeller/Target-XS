@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - runs the Smoketest and an LVGL app past the board check in the emulator, on a stand-in board
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No panel answers in QEMU, so the board check rightly stops every image there. For this test a copy of the repository
 gets a board "standin": the Freenove 2.8 inch without the panel's identity in its guard and without calibration. What it
@@ -88,7 +88,7 @@ def main():
             ok("Guru Meditation" not in text and "assert failed" not in text and "abort()" not in text and "watchdog" not in text, "%s: no crash, no watchdog" % name)
 
         if build("smoketest"):
-            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R10.bin"))
+            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R13.bin"))
             a = run(fl, ["log", "--seconds", "14"], ["settime"], ["options"])
             ok("status: board check passed" in a[0] and "display 240x320 up" in a[0] and "features: display ok" in a[0], "Smoketest: starts every part and runs")
             care(a[0], "Smoketest")
@@ -99,6 +99,11 @@ def main():
             ok("lvgl_app P1V1R1 status: board check passed" in a[0], "LVGL app: starts, draws and runs its loop")
             care(a[0], "LVGL app")
             ok("clock set" in a[1], "LVGL app: settime answers beside it")
+        if build(os.path.join(t, "tests", "keys_app")):
+            fl = flash(os.path.join(t, "tests", "keys_app", "firmware", "keys_app_standin_P1V1R1.bin"))
+            a = run(fl, ["log", "--seconds", "14"], ["settime"])
+            ok(a[0].count("keys: 00000000") > 2, "keys app: starts, draws with a font of its own and runs")
+            care(a[0], "keys app")
         if build(os.path.join(t, "tests", "cpp_app", "app")):
             fl = flash(os.path.join(t, "tests", "cpp_app", "app", "firmware", "cpp_app_standin_P1V1R1.bin"))
             a = run(fl, ["log", "--seconds", "14"], ["settime"])

@@ -5,8 +5,8 @@ domain: ergonomics
 title: Internal ergonomics standard
 status: example
 owner: Thomas Walloschke
-version: P1V1R10
-magic: TGXS-P1V1R10-20261227
+version: P1V1R13
+magic: TGXS-P1V1R13-20261228
 policy: ../../policies/ergonomics-governance.md
 # Each value: status adopted (taken from a standard, named in `standard`, with the secondary source in `via`
 # where the value was taken from one), decided (set by the house, with name, date and reason) or provisional
@@ -36,6 +36,7 @@ profiles:
       corner: {value: 12, status: adopted, standard: "S. Hoober, touch target sizes", via: "IxDF"}
     micro_mm:
       value: 1.15
+      tolerance: 0.05
       status: decided
       by: Thomas Walloschke
       date: 2026-12-27
@@ -67,7 +68,7 @@ The size of one pixel comes from the board file: the pixels and the visible diag
 | Viewing distance | 300 mm | decided, Thomas Walloschke, 2026-12-26 | the house |
 | Text, minimum | 16' | adopted | ANSI/HFES 100-2007, via the ACORN HSI style guide |
 | Text, recommended | 22' | adopted | ISO 9241-303:2011, via Ophthalmic Physiol Opt 2023 |
-| Micro type, capital, copyright line only | 1.15 mm (13') | decided, Thomas Walloschke, 2026-12-27 | the house |
+| Micro type, capital, copyright line only | 1.15 mm (13'), 0.05 mm less at the most | decided, Thomas Walloschke, 2026-12-27 | the house |
 | Touch target, centre | 7 mm | adopted | S. Hoober, via IxDF |
 | Touch target, edge | 9 mm | adopted | S. Hoober; W3C M002 |
 | Touch target, corner | 12 mm | adopted | S. Hoober, via IxDF |

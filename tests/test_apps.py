@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
+import glob
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import tgxs  # noqa: E402
 
 FAILS = []
 APP = os.path.join(HERE, "lvgl_app")
+KEYS = os.path.join(HERE, "keys_app")
 CPP = os.path.join(HERE, "cpp_app", "app")
 
 
@@ -83,6 +85,7 @@ def regions():
 
 RING = r'''
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include "tgxs_worker.h"
 typedef struct { uint32_t n, twice; } item_t;
@@ -90,7 +93,7 @@ TGXS_RING(ring, item_t, 8);
 #define N 2000000u
 static void* writer(void* u) {
     (void)u;
-    for (uint32_t n = 0; n < N;) { item_t i = {n, 2 * n}; if (tgxs_put(&ring, &i)) n++; }
+    for (uint32_t n = 0; n < N;) { item_t i = {n, 2 * n}; if (tgxs_put(&ring, &i)) n++; else sched_yield(); }
     return NULL;
 }
 int main(void) {
@@ -100,7 +103,7 @@ int main(void) {
     while (tgxs_get(&ring, &i)) room += 100;
     pthread_t t;
     pthread_create(&t, NULL, writer, NULL);
-    for (uint32_t n = 0; n < N;) if (tgxs_get(&ring, &i)) { bad += i.n != n || i.twice != 2 * n; n++; }
+    for (uint32_t n = 0; n < N;) if (tgxs_get(&ring, &i)) { bad += i.n != n || i.twice != 2 * n; n++; } else sched_yield();
     pthread_join(t, NULL);
     printf("%d %d\n", room, bad);
     return 0;
@@ -130,6 +133,65 @@ def worker():
     f = {d: tgxs.match(m, tgxs.resolve(d, tgxs.raw_all()))["features"] for d in sorted(tgxs.raw_all())}
     ok("multitouch" in f["ws28b"] and "multitouch" in f["ws43b"] and "multitouch" not in f["fnk0114b"] and "psram" in f["ws28b"] and "psram" not in f["fnk0114s"],
        "several fingers and PSRAM: built in where the board has them")
+
+
+def keys_and_flow():
+    """a field of keys, running text, an app's own fonts and approved deviations"""
+    raws, m = tgxs.raw_all(), tgxs.load_app(KEYS)
+
+    def on(dev, change=lambda x: None):
+        x = copy.deepcopy(m)
+        change(x)
+        d = tgxs.resolve(dev, raws)
+        return resolve.resolve(x, d, set(tgxs.match(x, d)["features"]))
+
+    def reg(x, name):
+        return next(r for r in x["design"]["portrait"] if r["name"] == name)
+    rs = {i: on(i) for i in sorted(raws)}
+    pad = {i: next(e for e in r["elements"] if e["id"] == "touch-pad") for i, r in rs.items()}
+    ok(all("each of 20 keys" in e["element"] for e in pad.values()) and pad["ws28b"]["judged"] == "fail" and pad["ws43b"]["verdict"] == "ok",
+       "keys: each key is judged, not the field (%s)" % ", ".join("%s %.1f mm" % (i, e["mm"]) for i, e in pad.items()))
+    ok(pad["ws28b"]["approved_by"] == pad["fnk0114b"]["approved_by"] == "keys_app-2in8-pad" and not rs["ws28b"]["open"],
+       "an app's own approved deviation covers its keys on the 2.8 inch boards")
+    r = on("ws28b", lambda x: reg(x, "pad").update(h=50))
+    ok(r["verdict"] == "fail" and r["lapsed"] and "touch-pad" in r["open"], "smaller keys than approved: the deviation lapses, the finding is open again")
+    alien = os.path.join(tempfile.mkdtemp(), "app")
+    shutil.copytree(KEYS, alien, ignore=shutil.ignore_patterns("out", "firmware", "preview"))
+    f = os.path.join(alien, "approved-deviations", "keys_app-2in8-pad.md")
+    s = open(f).read().replace("app: keys_app", "app: all")
+    open(f, "w").write(s)
+    ok(stops(lambda: resolve.resolve_board(alien, "ws28b"), "for itself only"), "an app cannot approve a deviation for others")
+    shutil.rmtree(os.path.dirname(alien))
+    # the keys as C cuts them: inside the field, the gap between them, none smaller than judged
+    good = True
+    for r in rs.values():
+        for o in r["layout"]["regions"]:
+            k = o["keys"]
+            if not k:
+                continue
+            for n, size, least in ((k["cols"], o["w"], k["w"]), (k["rows"], o["h"], k["h"])):
+                at = [i * (size + k["gap"]) // n for i in range(n + 1)]
+                ws = [at[i + 1] - k["gap"] - at[i] for i in range(n)]
+                good = good and min(ws) == least and max(ws) - least <= 1 and at[-1] - k["gap"] == size
+    ok(good, "keys: they fill their field to the pixel and differ by one pixel at most")
+    fl = {i: next(o["flow"] for o in r["layout"]["regions"] if o["name"] == "about") for i, r in rs.items()}
+    prof = resolve.ergonomics()["profiles"]["handheld"]
+    am = {i: [resolve.arcmin(f["cap_px"] * rs[i]["properties"]["display.pitch_mm"], prof["view_mm"]["value"]) for f in w["steps"]] for i, w in fl.items()}
+    ok(all(min(a) >= 16 and a == sorted(a) and a[fl[i]["start"]] >= 22 and w["cols_largest"] >= w["chars"] for (i, a), w in zip(am.items(), fl.values())),
+       "running text: the smallest step reaches the minimum, it starts at the recommendation, the largest holds the line (%s steps)" % ", ".join(str(len(a)) for a in am.values()))
+    r = on("fnk0114b", lambda x: reg(x, "about")["flow"].update(chars=60))
+    ok(len(next(o["flow"]["steps"] for o in r["layout"]["regions"] if o["name"] == "about")) == 1 and "flow-about" in r["open"],
+       "running text that asks for too many characters a line stays legible and is reported")
+    ok(all(next(o["font"]["family"] for o in r["layout"]["regions"] if o["name"] == "value") == "hex" for r in rs.values()), "a font of the app's own, asked for by its family")
+    ok(stops(lambda: on("ws28b", lambda x: reg(x, "value")["text"].update(font="nosuch")), "no font family nosuch")
+       and stops(lambda: on("ws28b", lambda x: reg(x, "value")["text"].update(longest="xyz")), "no font has x y z"), "a family or a character that is not there is refused")
+    def bad(change):
+        x = {k: copy.deepcopy(v) for k, v in m.items() if not k.startswith("_")}
+        change(x)
+        import jsonschema
+        return bool(list(jsonschema.Draft202012Validator(tgxs._app_schema()).iter_errors(x)))
+    ok(bad(lambda x: reg(x, "pad").pop("touch")) and bad(lambda x: reg(x, "about").update(touch="center")) and not bad(lambda x: None),
+       "keys without a place on the glass, and running text as a touch target, are refused by the schema")
 
 
 def folders():
@@ -247,6 +309,13 @@ def preview():
         ok(r.returncode == 0 and max(n) > 1900 and "no worker" not in r.stdout and "two workers" not in r.stdout and "finding" not in r.stdout,
            "a C++ app with a shared core, a worker, a QR code and an image: drawn, the worker counts")
         ok("partition 3072 KB" in r.stdout and "partition 6144 KB" in r.stdout, "tgxs_mem() tells the size of the app's partition")
+        r = pv(KEYS, "ws28b", "fnk0114b", "--tap", "20,30@300", "--tap", "40,40@500", "--tap", "75,55@700", "--shot", "keys@1000", "--tap", "50,87@1200",
+               "--shot", "help@1700", "--tap", "20,88@1900", "--shot", "smaller@2400", "--tap", "80,88@2600", "--after", "3400")
+        ok(r.returncode == 0 and "keys: 000000C9" in r.stdout and "finding" not in r.stdout, "the keys app: three taps give 0C9, a font of its own, nothing cut off")
+        def same(a, b):
+            return all(open(glob.glob(os.path.join(tmp, "**", "keys_app_%s_%s.png" % (i, a)), recursive=True)[0], "rb").read()
+                       == open(glob.glob(os.path.join(tmp, "**", "keys_app_%s%s.png" % (i, b)), recursive=True)[0], "rb").read() for i in ("ws28b", "fnk0114b"))
+        ok(not same("help", "_smaller") and not same("help", "_keys"), "running text: a tap makes it smaller, another leads back")
         open(f, "w", encoding="utf-8").write(s.replace("tgxs_start();", "tgxs_start(); int unused;"))
         ok("unused variable" in pv(c, "ws43b").stderr, "a warning of the compiler stops the preview, as told")
     finally:
@@ -256,6 +325,7 @@ def preview():
 def main():
     regions()
     worker()
+    keys_and_flow()
     folders()
     localtime()
     model()

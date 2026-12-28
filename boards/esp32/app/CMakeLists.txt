@@ -1,5 +1,5 @@
 # Target-XS - the ESP-IDF project around any app: an app brings requires.yaml and main/, no build files
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Called by build.sh, which sets TGXS_APP_DIR, TGXS_APP_NAME, TGXS_APP_VERSION, TGXS_GEN and TGXS_LVGL ("" without LVGL).
 cmake_minimum_required(VERSION 3.16)

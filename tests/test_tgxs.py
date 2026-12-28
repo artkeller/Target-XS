@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the database, the schema checks and the generator (no hardware)
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
+import json
 import os
 import re
 import shutil
@@ -21,6 +22,55 @@ def ok(cond, what):
     print("%s  %s" % ("ok  " if cond else "FAIL", what))
     if not cond:
         FAILS.append(what)
+
+
+def needs():
+    """the stacks by their rule; signs and stack from an app's manifest; the size report"""
+    ts, errs = tgxs.stacks()
+    ok(not errs and {t["id"]: t["size"] for t in ts} == {"main_lvgl": 7168, "main": 5120, "clock": 4096, "sound": 3072}
+       and all(t["size"] >= t["rule"] for t in ts if t["peak"]), "stacks.yaml: every size is that of the source and meets the rule")
+    tmp = tempfile.mkdtemp()
+    try:
+        for sub in ("boards/esp32/app", "boards/esp32/timekeep", "boards/esp32/board"):
+            shutil.copytree(os.path.join(ROOT, sub), os.path.join(tmp, sub))
+        p = os.path.join(tmp, "boards/esp32/app/stacks.yaml")
+        s = open(p).read()
+        open(p, "w").write(s.replace("ws43b: 4240", "ws43b: 4900"))
+        ok(any("the rule asks for 8192" in e for e in tgxs.stacks(tmp)[1]), "a higher measured value asks for a larger stack")
+        open(p, "w").write(s.replace("size: 7168", "size: 8192"))
+        ok(any("7168 in" in e for e in tgxs.stacks(tmp)[1]), "a size that is not the one in the source is found")
+        a = os.path.join(tmp, "app")
+        os.makedirs(os.path.join(a, "main"))
+        man, src = os.path.join(a, "requires.yaml"), os.path.join(a, "main", "main.c")
+        app = {"app": "demo", "ui": "lvgl", "_path": man}
+
+        def signs(code, **more):
+            open(src, "w", encoding="utf-8").write(code)
+            return tgxs.uses_signs(dict(app, **more))
+        ok(not signs('lv_label_set_text(l, "Gr\u00fc\u00dfe");') and signs('lv_label_set_text(l, LV_SYMBOL_OK);') and signs("k = lv_keyboard_create(s);")
+           and signs('t = "\\xEF\\x80\\x8C";') and signs('t = "\uf00c";') and signs('t = "\\uF00C";'), "signs: found in the sources, by name, by widget and as a character")
+        ok(signs("", signs=True) and not signs("LV_SYMBOL_OK", signs=False), "signs: the manifest has the last word")
+        ok("CONFIG_ESP_MAIN_TASK_STACK_SIZE=10240" in tgxs.gen_needs(dict(app, stack=10240)), "stack: an app gets the stack it asks for")
+        try:
+            tgxs.gen_needs(dict(app, stack=6144))
+            ok(False, "stack: less than every app gets is refused")
+        except SystemExit as e:
+            ok("below the 7168" in str(e), "stack: less than every app gets is refused")
+    finally:
+        shutil.rmtree(tmp)
+    import sizes
+    sec = lambda n: {"size": n}                                             # noqa: E731
+    f = {"esp-idf/lvgl_port/liblvgl_port.a:tgxs_text_18.c.obj": {"abbrev_name": "tgxs_text_18.c.obj", "memory_types": {"Flash Data": {"sections": {".flash.rodata": sec(100)}}}},
+         "esp-idf/board/libboard.a:hal.c.obj": {"abbrev_name": "hal.c.obj", "memory_types": {"DRAM": {"sections": {".dram0.bss": sec(10), ".dram0.data": sec(5)}}, "IRAM": {"sections": {".iram0.text": sec(7)}}}}}
+    g, fonts = sizes.measure(f, set())
+    ok(g["fonts"]["flash"] == 100 and fonts == {"tgxs_text_18": 100} and g["target_xs"] == {"flash": 12, "ram": 15, "iram": 7},
+       "size report: first values and code kept in RAM count in the flash as well")
+    for b in ("fnk0114b", "fnk0114s", "ws28b", "ws43b"):
+        r = os.path.join(ROOT, "firmware", "smoketest_%s_%s.size.json" % (b, tgxs.VERSION))
+        if os.path.isfile(r):
+            x = json.load(open(r))
+            ok(x["image"] < x["room"] and 0 <= x["parts"]["gaps"]["flash"] < 0.02 * x["image"] and not x["signs"],
+               "%s: the report accounts for the image of %d bytes but for %d" % (b, x["image"], x["parts"]["gaps"]["flash"]))
 
 
 def main():
@@ -62,7 +112,7 @@ def main():
             tgxs.gen(i, out)
             h = open(os.path.join(out, "devcfg.h"), encoding="utf-8").read()
             ok('#define DEV_ID                       "%s"' % i in h, "%s: devcfg.h names the board" % i)
-            ok("TGXS-P1V1R10-20261227" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
+            ok("TGXS-P1V1R13-20261228" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
             ok(os.path.isfile(os.path.join(out, "sdkconfig.tgxs")), "%s: sdkconfig.tgxs written" % i)
             gb = open(os.path.join(out, "devguard_board.h"), encoding="utf-8").read()
             ok('static const dg_board_t DEV_BOARD = {/*id*/ "%s"' % i in gb, "%s: devguard_board.h holds its guard" % i)
@@ -174,6 +224,7 @@ def main():
     finally:
         shutil.rmtree(tmp)
 
+    needs()
     # the generated table in docs/ is up to date
     cur = open(os.path.join(ROOT, "docs", "BOARDS.md"), encoding="utf-8").read()
     ok(all(i in cur for i in ids), "docs/BOARDS.md lists every board")

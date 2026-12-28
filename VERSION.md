@@ -2,16 +2,54 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R10** (P1 = proof of concept, V1 = first version, R10 = its eleventh release) |
-| Magic | `TGXS-P1V1R10-20261227` |
+| Version | **P1V1R13** (P1 = proof of concept, V1 = first version, R13 = its fourteenth release) |
+| Magic | `TGXS-P1V1R13-20261228` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
-| Date | 2026-12-27 |
+| Date | 2026-12-28 |
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R10
+## New in P1V1R13
+
+**Which board is this? Without writing a byte to it.**
+
+- `factory probe`: the analyzer as a program in the RAM of the chip. No backup, no flashing; after a reset the board runs its own firmware again.
+- It looks first and asks later: the parts of a board are addressed only when its pins fit a board we know, or when you say so (`--board`, `--ask`).
+- One small image per chip (142 KB for the ESP32, 164 KB for the ESP32-S3), without a driver for the flash.
+- The groundwork for a web page on which anybody can measure a board and pass the anonymous result on.
+
+## P1V1R12
+
+**Is this board one we know? And what does an app really take?**
+
+- Three outcomes for a board: known, to the doctor, foreign. Only a known one gets an app. `factory doctor` says in what a device differs and what next,
+  `factory release` lets it go: first the one device, then all of its kind, as a file in `governance/variants/`. The rules: `governance/policies/board-variants.md`.
+- `tgxs.py check` holds every board and variant against every other: none can be taken for another.
+- Fixed: the analyzer read the motion sensor's two registers at once and got the first one twice after a power cycle; now one by one.
+- What depends on what ran before (address and interrupt line of the GT911) and analog pins are recorded, but no difference any more. Analog pins get 50 ms.
+- LVGL's signs have fonts of their own, linked only when the app draws any. The Smoketest is 36 to 131 KB smaller.
+- A report of what an app takes with every build: flash by part and font, fixed memory, stacks (`<image>.size.md`).
+- Stacks from measurement on all four boards, by one rule: main task with LVGL 7168 bytes instead of 12288, without LVGL 5120 instead of 4096. An app can ask
+  for more (`stack:`). A task that runs over its stack is stopped at that moment. The log says the sound task's stack.
+- The copyright line may miss 1.15 mm by 0.05 mm, so that the 12 px font fits it on a 2 inch display.
+
+## P1V1R11
+
+**What a large app such as MCS4-Twin needs to look right, and the first step towards board variants.**
+
+- `keys`: a field of keys in one region; every key is judged as a touch target. `tgxs_key()` gives the place of each.
+- `flow`: running text that scrolls under one finger, with zoom steps; the smallest is at the ergonomic minimum.
+- `fonts`: fonts of the app's own; `tools/mkuifont.py --own` makes them, a region asks for the family.
+- An app may carry approved deviations of its own, for itself only.
+- The analyzer records a board's fingerprint: every pin, every I2C address, identity registers, known board or not. It is collected in
+  `backups/fingerprints/`, `factory marks` compares.
+- `factory list` says which app starts in each backup. `factory restore` without a file asks which, where a board has several.
+- Fixed: backups whose MAC contains the letters A-F were not found (`list`, `flash`, `verify`); a fault of P1V1R10.
+- Noted as planned: M5Stack CoreS3-Lite v1B.
+
+## P1V1R10
 
 **Two pages, one micro type, and what a large app such as MCS4-Twin needs to run.**
 

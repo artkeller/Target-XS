@@ -5,8 +5,8 @@ domain: ergonomics
 title: Ergonomics governance
 status: example
 owner: Thomas Walloschke
-version: P1V1R10
-magic: TGXS-P1V1R10-20261227
+version: P1V1R13
+magic: TGXS-P1V1R13-20261228
 standard: ../standards/ergonomics/internal-ergonomics-standard.md
 exceptions: ../exceptions/approved-deviations/
 ---
@@ -54,7 +54,9 @@ value; where a value was taken from a secondary source, that source is named.
    listed as open in the report, the release list and the start line of the device.
 6. One deviation holds for every app and every board, without an end date: the copyright line is set in micro type
    (`all-copyright-micro`). It is there to be found, not to be read at arm's length. No other text may use it.
-7. A deviation may carry a review date. After it, the deviation still holds, and the report marks it as due.
+7. An app may carry approved deviations of its own, in the folder `approved-deviations` beside its `requires.yaml`. They hold for this
+   app only; `app: all` is refused there.
+8. A deviation may carry a review date. After it, the deviation still holds, and the report marks it as due.
 
 ## Where the result is seen
 

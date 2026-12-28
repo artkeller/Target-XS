@@ -1,6 +1,7 @@
-// Target-XS - the fonts of LVGL apps: tgxs_text_<px> (Latin-1), tgxs_num_<px> (digits, for large numbers)
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
-// (C) 2026 Thomas Walloschke, secon trust consult; the glyphs: Montserrat, SIL Open Font License 1.1 (OFL.txt)
+// Target-XS - the fonts of LVGL apps: tgxs_text_<px> (Latin-1), tgxs_num_<px> (digits, for large
+//             numbers), tgxs_sym_<px> (LVGL's signs, LV_SYMBOL_...; the text fonts fall back to them by themselves)
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// (C) 2026 Thomas Walloschke, secon trust consult; the glyphs: Montserrat and Font Awesome Free 5, SIL Open Font License 1.1 (OFL.txt)
 #pragma once
 #include "lvgl.h"
 LV_FONT_DECLARE(tgxs_text_9)
@@ -24,3 +25,14 @@ LV_FONT_DECLARE(tgxs_num_112)
 LV_FONT_DECLARE(tgxs_num_128)
 LV_FONT_DECLARE(tgxs_num_144)
 LV_FONT_DECLARE(tgxs_num_160)
+LV_FONT_DECLARE(tgxs_sym_10)
+LV_FONT_DECLARE(tgxs_sym_12)
+LV_FONT_DECLARE(tgxs_sym_14)
+LV_FONT_DECLARE(tgxs_sym_16)
+LV_FONT_DECLARE(tgxs_sym_18)
+LV_FONT_DECLARE(tgxs_sym_20)
+LV_FONT_DECLARE(tgxs_sym_24)
+LV_FONT_DECLARE(tgxs_sym_28)
+LV_FONT_DECLARE(tgxs_sym_32)
+LV_FONT_DECLARE(tgxs_sym_40)
+LV_FONT_DECLARE(tgxs_sym_48)

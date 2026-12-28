@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/board.schema.json",
   "title": "Target-XS device (after extends is resolved)",
-  "description": "Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",
@@ -1088,6 +1088,66 @@
     },
     "battery_switch": {
       "type": "string"
+    },
+    "markers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "what the analyzer may ask besides the guard, for the board's fingerprint; which marks swing or are restless follows from touch and sound",
+      "properties": {
+        "never_ask": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 119
+          },
+          "description": "I2C addresses that are never addressed: a part takes the address itself as a command"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "addr",
+              "reg",
+              "bytes",
+              "what"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "addr": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 119
+              },
+              "reg": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              },
+              "reg_bytes": {
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "what": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,20}$"
+              }
+            }
+          },
+          "description": "identity registers, read once the address has answered; only registers that change nothing when read"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
     }
   }
 }

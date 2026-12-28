@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- Target-XS P1V1R10 | Magic: TGXS-P1V1R10-20261227 | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R13 | Magic: TGXS-P1V1R13-20261228 | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Nothing below is copied into this repository except where said; the tools are installed or used from their own sources.
 
@@ -15,6 +15,8 @@ Nothing below is copied into this repository except where said; the tools are in
 | Pillow | `tools/preview.py` only: writes the preview pictures (not needed for building or flashing) | MIT-CMU (HPND) |
 | LVGL 9.4.0 (LVGL Kft) | linked into the images of apps with `ui: lvgl`; fetched by `tools/lvgl.py`, not in this repository. LVGL contains further parts under their own licences: see its COPYRIGHTS.md. The QR codes are drawn by one of them, the QR Code generator library of Project Nayuki (MIT) | MIT |
 | Montserrat Medium | `tools/mkuifont.py` makes `ui/fonts/*.c` from it (in this repository, in the firmware of LVGL apps) | SIL Open Font License 1.1, `ui/fonts/OFL.txt` |
+| Font Awesome Free 5 (Fonticons, Inc.) | the 60 signs LVGL uses: `tools/mkuifont.py --signs` makes `ui/fonts/tgxs_sym_*.c` from the font file in LVGL (in this repository, in the firmware of LVGL apps). Font Awesome is a trademark of its owner; not affiliated | SIL Open Font License 1.1, `ui/fonts/OFL.txt` |
+| JetBrains Mono | subset of 19 characters in `tests/keys_app/fonts`, an example of an app's own font (licence beside it) | SIL Open Font License 1.1 |
 | JetBrains Mono, Montserrat Bold | `tools/mkhero.py` fetches them to draw `docs/hero.png`; not in this repository or the firmware | SIL Open Font License 1.1 |
 | lv_font_conv 1.5.3 | only to make those fonts anew | MIT |
 | DejaVu Sans Mono | `tools/mkfont.py` renders it into the 8 × 16 bitmap font `boards/esp32/board/font8x16.c` (in the firmware) | Bitstream Vera licence with DejaVu changes in the public domain: free to use and embed |

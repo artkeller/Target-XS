@@ -1,5 +1,5 @@
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -11,12 +11,16 @@
 #include "lvgl.h"
 #include "tgxs.h"
 #include "tgxs_fonts.h"
+#include "app_fonts.h"          // the app's own (fonts: in its manifest)
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 typedef struct { int x, y, w, h; } tgxs_rect_t;                 // a region of the layout: APP_R_<REGION>
+
+typedef struct { tgxs_rect_t at; int cols, rows, gap; } tgxs_keys_t;              // a field of keys: APP_K_<REGION>
+typedef struct { tgxs_rect_t at; const lv_font_t* font[16]; int n, start, pad; } tgxs_flow_t;    // running text: APP_Z_<REGION>
 
 // Starts LVGL (dark theme, base font APP_F_BASE), calls create, shows the first picture, then turns the backlight
 // on - unless create has called bl_set() itself, for a light of its own - and runs. Never returns.
@@ -48,6 +52,20 @@ static inline lv_obj_t* tgxs_label(lv_obj_t* parent, tgxs_rect_t r, const lv_fon
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
     return l;
 }
+
+// The place of one key, column and row from 0; cols or rows over 1 for a key that covers several.
+static inline tgxs_rect_t tgxs_key(tgxs_keys_t k, int col, int row, int cols, int rows) {
+    int x = col * (k.at.w + k.gap) / k.cols, y = row * (k.at.h + k.gap) / k.rows;
+    tgxs_rect_t r = {k.at.x + x, k.at.y + y, (col + cols) * (k.at.w + k.gap) / k.cols - k.gap - x, (row + rows) * (k.at.h + k.gap) / k.rows - k.gap - y};
+    return r;
+}
+
+// Running text on its region: it breaks at the edge and scrolls under a finger. It starts in a size that is easy to read.
+// The text is not copied: it has to stay (a string constant does).
+lv_obj_t* tgxs_flow(lv_obj_t* parent, tgxs_flow_t f, const char* text);
+// One step larger (+1) or smaller (-1); what is at the top of the region stays there. False at either end. The smallest step
+// is still legible, so this needs no second finger: two keys are enough.
+bool tgxs_flow_zoom(lv_obj_t* flow, int by);
 
 #ifdef __cplusplus
 }

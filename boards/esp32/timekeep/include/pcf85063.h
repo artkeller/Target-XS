@@ -1,5 +1,5 @@
 // Target-XS - the PCF85063 clock chip: what its registers say, and what to write
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Plain C, no bus in it. Registers 0x03 (one free RAM byte) to 0x0A (years) are read and written in one go.

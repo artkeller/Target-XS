@@ -1,5 +1,5 @@
 // Target-XS - UI font tgxs_text_14, made by tools/mkuifont.py from Montserrat Medium (SIL Open Font License 1.1, see OFL.txt)
-// Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
 #include "lvgl.h"
@@ -12,6 +12,13 @@
 #endif
 
 #if TGXS_TEXT_14
+
+#ifndef TGXS_SIGNS
+#define TGXS_SIGNS 1       // 0: the app draws none of LVGL's signs (tools/tgxs.py says so)
+#endif
+#if TGXS_SIGNS
+LV_FONT_DECLARE(tgxs_sym_14)
+#endif
 
 /*-----------------
  *    BITMAPS
@@ -1775,7 +1782,11 @@ lv_font_t tgxs_text_14 = {
 #endif
     .dsc = &font_dsc,          /*The custom font data. Will be accessed by `get_glyph_bitmap/dsc` */
 #if LV_VERSION_CHECK(8, 2, 0) || LVGL_VERSION_MAJOR >= 9
-    .fallback = &lv_font_montserrat_14,
+#if TGXS_SIGNS
+    .fallback = &tgxs_sym_14,
+#else
+    .fallback = NULL,
+#endif
 #endif
     .user_data = NULL,
 };

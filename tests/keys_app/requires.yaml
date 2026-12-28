@@ -1,0 +1,28 @@
+# Target-XS - test app: a field of keys, running text with zoom steps, a font and an approved deviation of its own
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: keys_app
+name: Keys and running text
+version: P1V1R1
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+fonts: fonts
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait:
+    - {name: value,     x: 3, y: 2,  w: 94, h: 15, text: {longest: "00000000", font: hex}}
+    - {name: pad,       x: 3, y: 19, w: 94, h: 60.5, touch: center, keys: {cols: 4, rows: 5, gap: 1.5}, text: {longest: "CLR"}}
+    - {name: help,      x: 3, y: 81, w: 94, h: 13, touch: center, text: {longest: "How it works"}}
+    - {name: copyright, x: 3, y: 95, w: 95.5, h: 4.4}
+    - {name: about,     x: 3, y: 2,  w: 94, h: 76, page: help, flow: {chars: 20}}
+    - {name: zoom,      x: 3, y: 82, w: 94, h: 14, page: help, touch: center, keys: {cols: 3, rows: 1, gap: 2}, text: {longest: "back"}}
+  landscape:
+    - {name: value,     x: 2,  y: 4,  w: 46, h: 20, text: {longest: "00000000", font: hex}}
+    - {name: help,      x: 2,  y: 70, w: 46, h: 18, touch: center, text: {longest: "How it works"}}
+    - {name: pad,       x: 50, y: 4,  w: 48, h: 88, touch: center, keys: {cols: 4, rows: 5, gap: 1.5}, text: {longest: "CLR"}}
+    - {name: copyright, x: 2,  y: 94.4, w: 96, h: 5}
+    - {name: about,     x: 2,  y: 3,  w: 96, h: 74, page: help, flow: {chars: 30}}
+    - {name: zoom,      x: 2,  y: 80, w: 96, h: 17, page: help, touch: center, keys: {cols: 3, rows: 1, gap: 2}, text: {longest: "back"}}
+  ergonomics: {profile: handheld, mode: report}

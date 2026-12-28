@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the resolver: the design mapped to each board, the verdict, the preview
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
+import json
 import os
 import re
 import shutil
@@ -67,6 +68,12 @@ def main():
            "%s: both pages resolved, nothing fails" % i)
         ok(1.05 <= mm <= 1.30 and resolve.text_width(c["font"], whole["copyright"]) <= c["w"] and "all-copyright-micro" in r["approved"],
            "%s: the copyright line on one line in micro type, capitals %.2f mm, approved for every app" % (i, mm))
+
+    # a display of 2.0 inch with 320 x 240 (the planned CoreS3-Lite): 12 px has capitals of 1.14 mm, and is taken
+    with open(os.path.join(ROOT, "ui", "fonts", "metrics.json"), encoding="utf-8") as f:
+        fs = sorted((x for x in json.load(f)["fonts"] if "H" in x["adv16"]), key=lambda x: x["size"])
+    c = resolve._micro(fs, whole["copyright"], 305, 20, 50.8 / 400, resolve.governance()["standard"]["profiles"]["handheld"]["micro_mm"])
+    ok(c["size"] == 12 and resolve.text_width(c, whole["copyright"]) <= 305, "2.0 inch, 320 x 240: the copyright line in 12 px, %.2f mm, one line" % (c["cap_px"] * 0.127))
 
     # the properties and the verdict (sizes from the stated diagonals)
     p = res["ws28b"]["properties"]

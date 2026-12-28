@@ -1,9 +1,9 @@
 # App-Prompt für Target-XS
 
-<!-- Target-XS P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **Für dich, den Menschen.** Kopiere diese Datei, fülle **Teil B** aus, Teil A bleibt, wie er ist. Gib der KI beides: diesen Prompt als
-> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 70 KB liest. Zeilen mit `>` sind für dich, die
+> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 75 KB liest. Zeilen mit `>` sind für dich, die
 > KI darf sie übergehen. Was du leer lässt, entscheidet die KI und sagt, wie.
 
 ---

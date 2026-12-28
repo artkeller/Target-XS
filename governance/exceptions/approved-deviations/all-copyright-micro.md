@@ -10,8 +10,8 @@ accepted: {mm: 1.05}
 reason: "the copyright line belongs on every screen, but takes no room from what the app is for"
 by: Thomas Walloschke
 date: 2026-12-27
-version: P1V1R10
-magic: TGXS-P1V1R10-20261227
+version: P1V1R13
+magic: TGXS-P1V1R13-20261228
 ---
 
 # The copyright line in micro type, for all apps on all boards
@@ -19,7 +19,7 @@ magic: TGXS-P1V1R10-20261227
 **An example** of an approved deviation (see the [policy](../../policies/ergonomics-governance.md)).
 
 The line `(C) ...` at the bottom left is set in micro type: capitals of about 1.15 mm on the glass, 13 arc minutes at 300 mm, below the
-minimum of 16. The resolver does this by itself for the region named `copyright`: the smallest font that reaches 1.15 mm and leaves
+minimum of 16. The resolver does this by itself for the region named `copyright`: the smallest font that reaches 1.15 mm, or misses it by 0.05 mm at the most, and leaves
 the line in one piece. So it has the same size on every board, whatever its resolution.
 
 | | |

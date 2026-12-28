@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The resolver sits between the layers and is platform-neutral:
 
@@ -19,7 +19,9 @@ the element: approved (it lapses when the element is worse than its frozen value
 "report" the layout is built as designed and the verdict is reported; "enforce" would build the proposal.
 
     A design of kind "regions" (apps with ui: lvgl) has areas in percent of the screen; each text gets the largest
-    font of ui/fonts that its longest text fits in, and everything else a base font that is easy to read.
+    font of ui/fonts that its longest text fits in, and everything else a base font that is easy to read. A region may be
+    a field of keys (each key is judged) or running text (the resolver gives its zoom steps); an app may bring fonts of
+    its own (fonts:) and approved deviations of its own (the folder approved-deviations beside its manifest).
 
     python tools/resolve.py <app|manifest.yaml> [--governance <folder>] [board ...]          the report as text
     python tools/resolve.py <app|manifest.yaml> --md [--governance <folder>] [board ...]     as Markdown
@@ -75,7 +77,12 @@ def governance(root=tgxs.ROOT, folder=None, domain="ergonomics"):
     for f in sorted(os.listdir(dv)) if os.path.isdir(dv) else []:
         if f.endswith(".md"):
             out["deviations"].append(_front(os.path.join(dv, f)))
-    ex = os.path.join(g, "exceptions", "approved-deviations")
+    out["exceptions"] = _deviations(os.path.join(g, "exceptions", "approved-deviations"), g)
+    return out
+
+
+def _deviations(ex, g):
+    out = []
     for f in sorted(os.listdir(ex)) if os.path.isdir(ex) else []:
         if not f.endswith(".md"):
             continue
@@ -84,8 +91,18 @@ def governance(root=tgxs.ROOT, folder=None, domain="ergonomics"):
         if miss:
             raise SystemExit("resolve: %s lacks %s" % (os.path.join(ex, f), ", ".join(miss)))
         e["_file"] = os.path.relpath(os.path.join(ex, f), g)
-        out["exceptions"].append(e)
+        out.append(e)
     return out
+
+
+def app_deviations(m):
+    """the approved deviations an app carries itself: they hold for this app only"""
+    d = os.path.join(os.path.dirname(m["_path"]), "approved-deviations") if "_path" in m else ""
+    es = _deviations(d, d) if d else []
+    for e in es:
+        if e["app"] != m["app"]:
+            raise SystemExit("resolve: %s is for app %s - an app approves deviations for itself only" % (os.path.join(d, e["_file"]), e["app"]))
+    return es
 
 
 def ergonomics(root=tgxs.ROOT, folder=None):
@@ -293,7 +310,7 @@ def _resolve(m, d, built, root=tgxs.ROOT, gov=None):
 
 def _finish(out, m, d, g, gov, prof):
     """the approved deviations and the verdict, for either kind of design"""
-    _apply_exceptions(out, m["app"], d["id"], gov)
+    _apply_exceptions(out, m["app"], d["id"], gov["exceptions"] + app_deviations(m))
     open_ = [e for e in out["elements"] if e["verdict"] in ("warn", "fail")]
     out["verdict"] = max((e["verdict"] for e in open_), key=lambda x: ORDER[x], default="ok")
     out["approved"] = sorted({e["approved_by"] for e in out["elements"] if e["verdict"] == "approved"})
@@ -320,10 +337,39 @@ def text_width(f, s):
         return None
 
 
-def _micro(fs, text, w, h, pitch, mm):
-    """the micro type of the copyright line, on one line: the smallest font with capitals of at least mm on the glass"""
+def _micro(fs, text, w, h, pitch, rule):
+    """the micro type of the copyright line, on one line: the smallest font whose capitals reach the size on the glass, or miss
+    it by no more than the tolerance (fonts come in steps)"""
+    mm = rule["value"] - rule.get("tolerance", 0)
     fit = [f for f in fs if "H" in f["adv16"] and text_width(f, text) is not None and text_width(f, text) <= w and f["line_h"] <= h]
     return next((f for f in fit if f["cap_px"] * pitch >= mm), fit[-1] if fit else None)
+
+
+SCROLL_MM = 1.5                                     # kept free beside running text, for the scroll bar
+
+
+def _keys(o, k, short):
+    """a field of keys: the gap in pixels and the size of the smallest key (tgxs_key() in tgxs_lvgl.h cuts the same way)"""
+    gap = max(1, round(k.get("gap", 1) * short / 100)) if k.get("gap", 1) else 0
+
+    def least(size, n):
+        return min((i + 1) * (size + gap) // n - i * (size + gap) // n - gap for i in range(n))
+    return {"cols": k["cols"], "rows": k["rows"], "gap": gap, "w": least(o["w"], k["cols"]), "h": least(o["h"], k["rows"])}
+
+
+def _flow(fs, o, chars, prof, pitch):
+    """the zoom steps of running text: every font from the ergonomic minimum up, while a line still holds `chars` characters"""
+    view, pad = prof["view_mm"]["value"], round(SCROLL_MM / pitch)
+    abc = "abcdefghijklmnopqrstuvwxyz "
+    am = lambda f: arcmin(f["cap_px"] * pitch, view)                                       # noqa: E731
+    cols = lambda f: int((o["w"] - pad) * len(abc) / text_width(f, abc))                   # noqa: E731
+    text = [f for f in fs if "H" in f["adv16"]]
+    legible = [f for f in text if am(f) >= prof["text_min_arcmin"]["value"]] or text[-1:]
+    steps = [f for f in legible if cols(f) >= chars]
+    short = not steps
+    steps = steps or legible[:1]
+    start = next((i for i, f in enumerate(steps) if am(f) >= prof["text_rec_arcmin"]["value"]), len(steps) - 1)
+    return {"steps": steps, "start": start, "pad": pad, "cols": cols(steps[start]), "cols_largest": cols(steps[-1]), "chars": chars, "short": short}
 
 
 def _region_problem(r, others):
@@ -344,7 +390,7 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
     side = "landscape" if W > H else "portrait"
     if side not in g:
         return "the design has no %s layout" % side
-    names = {}
+    names, own = {}, tgxs.own_fonts(m)
     for s in ("portrait", "landscape"):
         seen = []
         for r in g.get(s, []):
@@ -361,31 +407,47 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
             continue
         x0, y0 = round(r["x"] * W / 100), round(r["y"] * H / 100)
         o = {"name": r["name"], "page": r.get("page", "main"), "x": x0, "y": y0, "w": round((r["x"] + r["w"]) * W / 100) - x0,
-             "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None}
+             "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None, "keys": None, "flow": None}
+        if r.get("keys"):
+            o["keys"] = _keys(o, r["keys"], min(W, H))
+            if min(o["keys"]["w"], o["keys"]["h"]) < 1:
+                return "the keys of region %s do not fit into %d x %d px" % (r["name"], o["w"], o["h"])
+        if r.get("flow"):
+            o["flow"] = _flow(fs, o, r["flow"]["chars"], prof, pitch)
         t = r.get("text")
         if r["name"] == "copyright":
             # the one line that is set in micro type, everywhere and without being asked (standard: micro_mm)
-            o["font"] = _micro(fs, m["copyright"], o["w"], o["h"], pitch, prof["micro_mm"]["value"])
+            o["font"] = _micro(fs, m["copyright"], o["w"], o["h"], pitch, prof["micro_mm"])
             if not o["font"]:
                 return "the copyright line does not fit region copyright (%d x %d px) in one line of the smallest font" % (o["w"], o["h"])
         elif t:
+            use, room = fs, (o["w"], o["h"])
+            if t.get("font"):
+                use = [f for f in own if f["family"] == t["font"]]
+                if not use:
+                    raise SystemExit("resolve: region %s: the app has no font family %s (fonts:)" % (r["name"], t["font"]))
+            if o["keys"]:
+                edge = round(0.6 / pitch)           # a label keeps clear of its key's edge
+                room = (o["keys"]["w"] - 2 * edge, o["keys"]["h"] - 2 * edge)
             hard = t["longest"].split("\n")         # line breaks of its own: every line has to fit
             lines = max(t.get("lines", 1), len(hard))
             chars = {c for c in t["longest"] if c != "\n"}
-            if any(all(c not in f["adv16"] for f in fs) for c in chars):
-                raise SystemExit("resolve: region %s: no font has %s" % (r["name"], " ".join(sorted(c for c in chars if all(c not in f["adv16"] for f in fs)))))
+            if any(all(c not in f["adv16"] for f in use) for c in chars):
+                raise SystemExit("resolve: region %s: no font has %s" % (r["name"], " ".join(sorted(c for c in chars if all(c not in f["adv16"] for f in use)))))
             # text that breaks at blanks: a fifth of the room is kept for that
             def fits(f):
                 w = [text_width(f, x) for x in hard]
-                return None not in w and max(w) <= (o["w"] if lines == len(hard) else o["w"] * lines * 0.8)
-            fit = [f for f in fs if fits(f)
-                   and f["line_h"] * lines <= o["h"] and f["size"] <= t.get("max_px", 10 ** 6)]
+                return None not in w and max(w) <= (room[0] if lines == len(hard) else room[0] * lines * 0.8)
+            fit = [f for f in use if fits(f)
+                   and f["line_h"] * lines <= room[1] and f["size"] <= t.get("max_px", 10 ** 6)]
             if not fit:
-                return "the text \"%s\" does not fit region %s (%d x %d px) in the smallest font" % (t["longest"], r["name"], o["w"], o["h"])
+                return "the text \"%s\" does not fit %s %s (%d x %d px) in the smallest font" % (t["longest"], "a key of" if o["keys"] else "region", r["name"], room[0], room[1])
             o["font"], o["group"] = fit[-1], t.get("group")
         o["touch"] = r.get("touch")
         regions.append(o)
     for grp in {o["group"] for o in regions if o.get("group")}:
+        if len({o["font"].get("family") for o in regions if o.get("group") == grp}) > 1:
+            raise SystemExit("resolve: group %s has fonts of different families" % grp)
         small = min((o["font"] for o in regions if o.get("group") == grp), key=lambda f: f["size"])
         for o in regions:
             if o.get("group") == grp:
@@ -412,12 +474,21 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
                 need = 2.0 * view * math.tan(goal / ARCMIN_PER_RAD / 2.0) / pitch
                 k = need / f["cap_px"]
                 _propose(out, "text-" + o["name"], "x%.1f" % k, "region %s: %.1f times the size (or a shorter longest text) reaches %d'" % (o["name"], k, goal))
+        if o["flow"]:
+            w = o["flow"]
+            judge("text-" + o["name"], "text %s, at the start (%s)" % (o["name"], w["steps"][w["start"]]["name"]), w["steps"][w["start"]])
+            out["elements"].append({"id": "flow-" + o["name"], "element": "a line of %s, largest of %d steps" % (o["name"], len(w["steps"])),
+                                    "chars": w["chars"], "cols": w["cols_largest"], "verdict": "warn" if w["short"] else "ok"})
+            if w["short"]:
+                _propose(out, "flow-" + o["name"], "chars-%d" % w["cols_largest"], "region %s: a line holds %d characters in the smallest legible font, %d are asked for" % (
+                    o["name"], w["cols_largest"], w["chars"]))
         if o["touch"]:
             need = prof["touch_mm"][o["touch"]]["value"] * factor
-            px = min(o["w"], o["h"])
+            k = o["keys"]
+            px = min(k["w"], k["h"]) if k else min(o["w"], o["h"])
             v = "ok" if px * pitch >= need else "fail"
-            out["elements"].append({"id": "touch-" + o["name"], "element": "touch target %s (%s)" % (o["name"], o["touch"]), "px": px,
-                                    "mm": px * pitch, "min_mm": need, "verdict": v})
+            out["elements"].append({"id": "touch-" + o["name"], "element": ("each of %d keys %s (%s)" % (k["cols"] * k["rows"], o["name"], o["touch"])) if k else
+                                    "touch target %s (%s)" % (o["name"], o["touch"]), "px": px, "mm": px * pitch, "min_mm": need, "verdict": v})
             if v == "fail":
                 _propose(out, "touch-" + o["name"], "%dpx" % math.ceil(need / pitch), "touch target %s: %d px instead of %d reach %.0f mm" % (
                     o["name"], math.ceil(need / pitch), px, need))
@@ -437,6 +508,13 @@ def region_macros(r):
             L.append("#define %-28s ((tgxs_rect_t){%d, %d, %d, %d})" % ("APP_R_" + N, o["x"], o["y"], o["w"], o["h"]))
             if o["font"]:
                 L.append("#define %-28s (&%s)" % ("APP_F_" + N, o["font"]["name"]))
+            if o["keys"]:
+                k = o["keys"]
+                L.append("#define %-28s ((tgxs_keys_t){{%d, %d, %d, %d}, %d, %d, %d})" % ("APP_K_" + N, o["x"], o["y"], o["w"], o["h"], k["cols"], k["rows"], k["gap"]))
+            if o["flow"]:
+                f = o["flow"]
+                L.append("#define %-28s ((tgxs_flow_t){{%d, %d, %d, %d}, {%s}, %d, %d, %d})" % (
+                    "APP_Z_" + N, o["x"], o["y"], o["w"], o["h"], ", ".join("&" + x["name"] for x in f["steps"]), len(f["steps"]), f["start"], f["pad"]))
     return L
 
 
@@ -445,10 +523,10 @@ def _propose(out, element, what, text):
     out["proposal"].append({"id": pid, "element": element, "text": text, "state": "open"})
 
 
-def _apply_exceptions(out, app, board, gov):
+def _apply_exceptions(out, app, board, exceptions):
     """approved deviations: an element they cover is approved while it is not worse than the frozen value"""
     out["lapsed"] = []
-    for x in gov["exceptions"]:
+    for x in exceptions:
         if x["app"] not in (app, "all") or (x["boards"] != "all" and board not in x["boards"]):
             continue
         for e in out["elements"]:
@@ -540,6 +618,14 @@ def text_report(rs):
             L.append("  %s layout, base font %s" % (lay["side"], lay["base"]["name"]))
             for o in lay["regions"]:
                 L.append("  region %-20s %-8s x %4d  y %4d  %4d x %4d px  %s" % (o["name"], o["page"], o["x"], o["y"], o["w"], o["h"], o["font"]["name"] if o["font"] else "-"))
+                if o["keys"]:
+                    k = o["keys"]
+                    L.append("    %d x %d keys, the smallest %d x %d px (%.1f x %.1f mm), %d px between them" % (
+                        k["cols"], k["rows"], k["w"], k["h"], k["w"] * p["display.pitch_mm"], k["h"] * p["display.pitch_mm"], k["gap"]))
+                if o["flow"]:
+                    w = o["flow"]
+                    L.append("    zoom steps %s; starts with %s, about %d characters a line" % (
+                        ", ".join(x["name"].split("_")[-1] for x in w["steps"]), w["steps"][w["start"]]["name"], w["cols"]))
         else:
             L.append("  scale %d, line %d px, bars %d..%d (%d px, %.0f %% of the height), rows below: %s" % (
                 lay["scale"], lay["line_h"], lay["flex_y0"], lay["flex_y1"], lay["flex_h"], 100 * lay["flex_share"],

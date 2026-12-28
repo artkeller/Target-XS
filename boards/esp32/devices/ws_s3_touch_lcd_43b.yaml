@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-4.3B
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Waveshare is a trademark of its owner; not affiliated.
 id: ws43b
@@ -98,6 +98,12 @@ io:
   - {kind: do, name: DO1, isolated: true, grade: vendor, note: "CH422G open-drain OD1; never written"}
   - {kind: can, name: CAN, grade: vendor, note: "on GPIO 15/16/43/44 together with RS485 (never driven); which pin is which is not taken from the vendor documentation yet"}
   - {kind: rs485, name: RS485, grade: vendor, note: "see CAN"}
+markers:                           # for the fingerprint, beside the guard
+  # the CH422G takes an address as a command, on both of its ranges; its outputs can switch real loads
+  never_ask: [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F]
+  reads:
+    - {addr: 0x5D, reg: 0x8140, reg_bytes: 2, bytes: 6, what: gt911}       # product id, firmware version
+    - {addr: 0x14, reg: 0x8140, reg_bytes: 2, bytes: 6, what: gt911}
 guard:
   chip: esp32s3
   min_flash_mb: 16

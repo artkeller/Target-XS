@@ -63,6 +63,7 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
 | `note` | no | text |
 | `design` | for LVGL | the basic design, section 6 |
+| `fonts` | no | a folder with fonts of the app's own, made by `tools/mkuifont.py --own`, e.g. `fonts`. Without need, use the fonts of section 7 |
 | `design_rows` | no | a second design of kind rows, for a page drawn directly beside LVGL; only the Smoketest needs it |
 
 Put into `requires` only what the app is pointless without: each entry costs boards. A clock without an RTC is still a clock, so `rtc`
@@ -86,8 +87,11 @@ What each board has (`-`: does not have it):
 
 `fnk0114b` and `fnk0114s` have 4 MB flash and no PSRAM: about 250 KB of free memory while a small LVGL app runs. Images and canvases of
 the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 3 MB on these two and 6 MB
-on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 1 MB. `tgxs_mem()` tells what is
-free at run time.
+on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 0.7 MB. Every build writes a
+report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks. `tgxs_mem()` tells what is free at run time.
+
+The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
+asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.
 
 On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `#if APP_FEAT_PSRAM`.
 
@@ -118,6 +122,9 @@ design:
 | `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
 | `text.max_px` | no larger font than this |
+| `text.font` | a font family of the app's own (`fonts:` in the manifest); without it the fonts of section 7 |
+| `keys` | `{cols: 4, rows: 5, gap: 1}`: a field of equal keys instead of one region per key; needs `touch`. `text.longest` is then the widest label of a key; `gap` is in percent of the screen's shorter side |
+| `flow` | `{chars: 24}`: running text that scrolls, instead of `text`; `chars` is what a line holds at least, also in the largest size |
 | `touch` | `center`, `edge` or `corner`: a touch target and where it lies; at least {{TOUCH}} in its smaller dimension |
 
 A region is refused when it reaches beyond the screen, overlaps another of its page, or holds a text that does not fit even in the
@@ -134,6 +141,17 @@ What the app gets (example: `ws43b`, the app of section 12):
 
 `APP_F_BASE` is the font of everything without a region of its own (lists, dialogs, settings): the smallest that is easy to read on that
 board. The LVGL theme already uses it.
+
+**A field of keys** gives `APP_K_<NAME>`, and `tgxs_key(APP_K_PAD, column, row, columns, rows)` is the place of one key; the last two are over 1 for a key
+that covers several. Each key is judged by its smaller side: at least {{TOUCH}}. On a 2.8 inch panel that is four columns and four rows on most
+of an upright screen; more keys need a second page or a decision of the owner.
+
+**Running text** (`flow`) gives `APP_Z_<NAME>`: the sizes the text can have on this board. The smallest is still legible, the first one shown is easy
+to read. `tgxs_flow(screen, APP_Z_HELP, TEXT)` makes it, `tgxs_flow_zoom(flow, +1)` and `(flow, -1)` change the size. One finger is enough: it scrolls,
+and two keys do the zooming. Use it for every text that is longer than its place, instead of a smaller font.
+
+**Approved deviations of an app.** The owner of an app can accept one finding for this app: a file in the folder `approved-deviations` beside
+`requires.yaml`, with the frozen value, reason, name and date. An AI may write it only when the owner has decided it; it never approves by itself.
 
 **The copyright line** is the one region with a name of its own: `copyright`. It is one line at the bottom left of the main page and gets micro
 type by itself - the smallest font with capitals of {{MICRO}} mm or more, so it looks equally small on every board. It needs no `text`; its width has to hold
@@ -159,7 +177,8 @@ app names one directly only in a style without a region (`&tgxs_text_20`).
 `tgxs_text_*` have: ASCII, Latin-1 (so also `Ä Ö Ü ä ö ü ß é ñ °`), and `– • … €`. `tgxs_num_*` have only `{{NUMCHARS}}` and the blank: a region whose
 `longest` text has only these gets a number font where it is large enough. No other characters: no arrows, no emoji, no Greek or
 Cyrillic. The signs of LVGL (`LV_SYMBOL_SETTINGS`, `LV_SYMBOL_BELL`, `LV_SYMBOL_LEFT`, ...) work in every `tgxs_text_*`; in the
-resolver count such a sign as `W`.
+resolver count such a sign as `W`. Their fonts are linked only where the sources show that the app draws a sign: `LV_SYMBOL_...`, or a widget that draws some
+itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a sign comes from elsewhere, write `signs: true` in the manifest.
 
 ## 8 Interface of the board: `tgxs.h`
 
@@ -318,6 +337,27 @@ tests of this release.
 Larger apps split `main/` into files by page and concern. A periodic change belongs into `tick`, or into an `lv_timer`; an event callback
 returns at once.
 
+**With keys, running text and a font of its own.** `fonts/` was made with `tools/mkuifont.py --own`; `approved-deviations/` holds the owner's decision
+on the size of the keys on the 2.8 inch boards.
+
+`requires.yaml`
+
+```yaml
+{{KEYS_REQ}}
+```
+
+`main/main.c`
+
+```c
+{{KEYS_MAIN}}
+```
+
+`approved-deviations/keys_app-2in8-pad.md`
+
+```
+{{KEYS_DEV}}
+```
+
 ## 13 Building, previewing, flashing
 
 Done by the person who has the repository, from the folder of Target-XS; the app lies beside it. An AI without these tools asks for the
@@ -349,6 +389,8 @@ off as findings. `preview` and `build.sh` run on Linux (or WSL); the rest of `fa
 - A worker without `tgxs_wait()`: the watchdog reports it. A worker where an `lv_timer` would do: leave it out.
 - The copyright region with a name other than `copyright`, or with a `text` of its own.
 - Setting a label's text in every `tick` although it has not changed: it is drawn again each time. Compare first.
+- One region per key of a keypad, or key sizes calculated in the code, instead of `keys`.
+- Long text in a label that is cut off, or in a font below the minimum, instead of `flow`.
 - `tgxs_save()` in `tick`: flash wears out. Save when the user has changed something.
 - Showing 00:00 or 1970 when `tk_local()` returns false.
 - A stand-in for a part that is missing ("sound: not available"). What is not there is not mentioned.

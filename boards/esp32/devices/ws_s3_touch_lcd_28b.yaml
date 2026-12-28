@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-2.8B
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Grade of each fact: vendor (vendor documentation), measured (seen on our board), derived (worked out,
 # not yet confirmed). Waveshare is a trademark of its owner; not affiliated.
@@ -86,6 +86,12 @@ connectors:
   - {name: UART, family: sh10, pins: [RXD, TXD, 3V3, GND], grade: vendor}
   - {name: "2 x 12 header", family: header254, grade: vendor, note: "I2C as well: GND, 3V3, SDA, SCL on the left row"}
 storage: {kind: tf, grade: vendor, note: "TF card slot; GPIO 1/2 are shared with the ST7701 set-up bus (see safety)"}
+markers:                           # for the fingerprint, beside the guard
+  reads:
+    - {addr: 0x6B, reg: 0x00, bytes: 2, what: qmi8658}                     # who am I, revision
+    - {addr: 0x6A, reg: 0x00, bytes: 2, what: qmi8658}
+    - {addr: 0x5D, reg: 0x8140, reg_bytes: 2, bytes: 6, what: gt911}       # product id, firmware version
+    - {addr: 0x14, reg: 0x8140, reg_bytes: 2, bytes: 6, what: gt911}
 guard:
   chip: esp32s3
   min_flash_mb: 16

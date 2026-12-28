@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the clock: line format, RTC registers, battery judgement, and 'factory settime' in the emulator
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # The first part needs a C compiler. The second builds tests/clock_app (idf.py on the PATH) and runs it in

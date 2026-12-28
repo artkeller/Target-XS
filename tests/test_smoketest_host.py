@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - host tests of Smoketest parts that need no board: panel identity matching, the font
-# Version: P1V1R10 | Magic: TGXS-P1V1R10-20261227 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import os
 import re

@@ -11,8 +11,8 @@ accepted: {mm: 3.5}
 reason: "68 px is a bit too much"
 by: Thomas Walloschke
 date: 2026-12-26
-version: P1V1R10
-magic: TGXS-P1V1R10-20261227
+version: P1V1R13
+magic: TGXS-P1V1R13-20261228
 ---
 
 # Smoketest on the Freenove boards: the calibration corner mark

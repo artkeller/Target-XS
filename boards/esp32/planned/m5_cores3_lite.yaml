@@ -1,0 +1,36 @@
+# Target-XS - planned: M5Stack CoreS3-Lite v1B
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Planned boards are notes with sources, not board files (see cyd_2432s028r.yaml).
+id: m5cores3l
+name: M5Stack CoreS3-Lite v1B (K128-LITE-V1B)
+vendor: M5Stack
+state: ordered
+chip: ESP32-S3, 16 MB flash, 8 MB PSRAM; the vendor's page of the sister model CoreS3-SE says quad PSRAM, and GPIO35-37 are the display's
+display: 320 x 240, 2.0 inch, SPI (MOSI 37, SCK 36, CS 3, DC 35); ILI9342C or ILI9342E, by date of manufacture
+touch: FT6336U, capacitive, on the internal I2C (SDA 12, SCL 11)
+connectors:
+  - {name: PORT.A, family: hy20, pins: [GND, 5V, GPIO2, GPIO1], note: "a bus apart from the internal one; supply 5 V"}
+battery: 200 mAh built in; the AXP2101 (0x34) manages it
+options: "the MAX17048 (0x36) only on PORT.A: on the internal bus the amplifier AW88298 has that address"
+recognition:
+  - "On the internal I2C (SDA 12, SCL 11): AXP2101 0x34, AW9523 0x58, FT6336 0x38, BM8563 0x51, BMI270 0x69"
+  - "v1B has no compass (BMM150) any more; not needed to recognise the board"
+markers:                           # what the analyzer looks for when no known board fits; it only records
+  target: esp32s3
+  i2c: {sda: 12, scl: 11}
+  first: {addr: 0x34, reg: 0x03, value: 0x4A, what: axp2101}               # nothing else is read unless this part answers so
+  reads:
+    - {addr: 0x38, reg: 0xA3, bytes: 1, what: ft6336_chip}
+    - {addr: 0x38, reg: 0xA6, bytes: 1, what: ft6336_firmware}
+    - {addr: 0x38, reg: 0xA8, bytes: 1, what: ft6336_vendor}
+    - {addr: 0x69, reg: 0x00, bytes: 1, what: bmi270}
+    - {addr: 0x58, reg: 0x10, bytes: 1, what: aw9523}
+needs:
+  - "drivers: ILI9342C/E, FT6336U, AXP2101 (backlight and display power), AW9523 (resets), BM8563 clock, BMI270, AW88298 (sound over I2S)"
+  - "PSRAM setting per board (quad instead of octal)"
+  - "a layout check on the smallest panel so far, about 41 x 30 mm, landscape"
+sources:
+  - {what: vendor documentation v1B, url: "https://docs.m5stack.com/en/products/sku/K128-LITE-V1B"}
+  - {what: I2C addresses, url: "https://docs.m5stack.com/en/core/CoreS3-Lite"}
+  - {what: PSRAM type of the sister model, url: "https://docs.m5stack.com/en/products/sku/K128-SE"}

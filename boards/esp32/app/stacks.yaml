@@ -1,0 +1,33 @@
+# Target-XS - the stacks of the tasks, set from what was measured on the boards, not estimated
+# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+#
+# used: the most a task ever used on each board, in bytes: its size less "never used" in the log (FreeRTOS fills a stack
+# with a pattern at start). The size is the highest of them plus half, at least 2 KB more, in whole KB; `tgxs.py check`
+# works it out again and compares it with the source. An app that needs more says so in its manifest (stack: <bytes>).
+rule: {reserve: 0.5, least: 2048, step: 1024}
+tasks:
+  - id: main_lvgl
+    what: the main task of an app with LVGL, which draws in it
+    size: 7168
+    where: {file: boards/esp32/app/sdkconfig.lvgl, find: 'CONFIG_ESP_MAIN_TASK_STACK_SIZE=(\d+)'}
+    used: {ws43b: 4240, ws28b: 3656, fnk0114s: 3440, fnk0114b: 3424}
+    measured: "2026-12-28, Smoketest P1V1R11, both pages, in use"
+  - id: main
+    what: the main task of an app that draws directly
+    size: 5120
+    where: {file: boards/esp32/app/sdkconfig.common, find: 'CONFIG_ESP_MAIN_TASK_STACK_SIZE=(\d+)'}
+    used: {ws28b: 2456, ws43b: 2432, fnk0114b: 2240, fnk0114s: 2240}
+    measured: "2026-12-25, Smoketest of that time, board check included"
+  - id: clock
+    what: the clock service
+    size: 4096
+    where: {file: boards/esp32/timekeep/timekeep.c, find: '#define TASK_STACK (\d+)'}
+    used: {ws28b: 1496, ws43b: 1496, fnk0114b: 832, fnk0114s: 832}
+    measured: "2026-12-28, Smoketest P1V1R11, after the time was set"
+  - id: sound
+    what: the task that plays sound patterns
+    size: 3072
+    where: {file: boards/esp32/board/sound.c, find: '#define SOUND_STACK (\d+)'}
+    used: {}
+    measured: "not yet: the log says it from P1V1R12 on"
