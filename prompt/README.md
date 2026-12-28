@@ -1,0 +1,32 @@
+# The prompt for an AI that writes an app
+
+<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+
+> **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
+
+## What is here
+
+| file | what |
+|---|---|
+| `app-prompt.md` | English |
+| `app-prompt.de.md` | German |
+
+## How it works
+
+Part A is fixed: the rules, the order of work, what to deliver. Part B is for the person: what the app shall do. The AI gets one attachment, `docs/target-xs-model.md`, and needs no access to this repository.
+
+## How it connects
+
+- The model is made by `tools/mkmodel.py` from the headers, the schema and the Smoketest.
+- What the AI delivers goes through the same tools as any app: `fits`, `preview`, `build.sh --app`.
+
+## If you change something
+
+- Change both languages together.
+- Try it: a fresh chat with an AI that does not know the project, prompt and model only. What it asks or gets wrong is what is missing.
+
+## What not to touch
+
+- No facts about boards here. They stand in the model, which is generated; a copy grows old.
+
+(C) 2026 Thomas Walloschke, secon trust consult

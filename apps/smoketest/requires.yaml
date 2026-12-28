@@ -1,5 +1,5 @@
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -19,7 +19,7 @@ design:
   min_px: {short: 240, long: 320}
   portrait:
     - {name: name,      x: 4, y: 0.5,  w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}
-    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R14 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 18.8, w: 94, h: 5.8,  text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 25,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 3, y: 68,   w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
@@ -29,7 +29,7 @@ design:
     - {name: copyright, x: 3, y: 95.4, w: 95.5, h: 4.4}
   landscape:
     - {name: name,      x: 3, y: 0.5,  w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}
-    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R14 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 19.5, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 27,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 2, y: 70,   w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}

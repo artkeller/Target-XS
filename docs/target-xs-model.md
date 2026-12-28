@@ -1,8 +1,8 @@
 # The Target-XS model
 
-<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
-**What this file is.** The complete description of Target-XS P1V1R13 for someone - a person or an AI - who writes an app for
+**What this file is.** The complete description of Target-XS P1V1R14 for someone - a person or an AI - who writes an app for
 it without having the repository at hand. It is made by `tools/mkmodel.py` from the sources of this release: the interfaces, the
 tables and the example below are the real files, not a retelling. Where this file and your general knowledge of ESP32 boards
 disagree, this file is right. What is not in it does not exist: do not invent functions, macros, fonts or capabilities.
@@ -114,7 +114,7 @@ What each board has (`-`: does not have it):
 `fnk0114b` and `fnk0114s` have 4 MB flash and no PSRAM: about 250 KB of free memory while a small LVGL app runs. Images and canvases of
 the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 3 MB on these two and 6 MB
 on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 0.7 MB. Every build writes a
-report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks. `tgxs_mem()` tells what is free at run time.
+report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks; and `<image>.cdx.json`, its SBOM, which takes the app's licence from an `SPDX-License-Identifier:` line in its sources. `tgxs_mem()` tells what is free at run time.
 
 The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
 asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.
@@ -255,7 +255,7 @@ itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a s
 
 ```c
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -360,7 +360,7 @@ Work beside the screen, `tgxs_worker.h`:
 
 ```c
 // Target-XS - work beside the screen: one task on the other core, and rings to hand things over
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // For what cannot wait for the screen or would hold it up: an emulation in real time, a long calculation. The worker runs
@@ -397,7 +397,7 @@ bool tgxs_get(tgxs_ring_t* r, void* item);              // false: empty
 
 ```c
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -551,7 +551,7 @@ page 2; page 1 is there to compare, and for boards on which LVGL itself is in do
 
 ```yaml
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -571,7 +571,7 @@ design:
   min_px: {short: 240, long: 320}
   portrait:
     - {name: name,      x: 4, y: 0.5,  w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}
-    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R14 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 18.8, w: 94, h: 5.8,  text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 25,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 3, y: 68,   w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
@@ -581,7 +581,7 @@ design:
     - {name: copyright, x: 3, y: 95.4, w: 95.5, h: 4.4}
   landscape:
     - {name: name,      x: 3, y: 0.5,  w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}
-    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R13 tested  2/2", group: head}}
+    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R14 tested  2/2", group: head}}
     - {name: check,     x: 3, y: 19.5, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
     - {name: bars,      x: 0, y: 27,   w: 100, h: 42, touch: center}
     - {name: touch,     x: 2, y: 70,   w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
@@ -622,7 +622,7 @@ design_rows:
 
 ```c
 // Target-XS - Smoketest app: shows that a board is what its board file says, and that each part moves
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board, and the example of how an app uses Target-XS. It knows no pin, no chip and no size:
@@ -788,7 +788,7 @@ void app_main(void) {
 
 ```c
 // Target-XS - Smoketest: the two pages with the same content - one drawn directly, one with LVGL
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs_lvgl.h"
@@ -821,7 +821,7 @@ lv_obj_t* smooth_screen(void);
 
 ```c
 // Target-XS - Smoketest, page 2: the same content with LVGL
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout.
@@ -927,7 +927,7 @@ const page_t SMOOTH = {draw, line, dot};
 
 ```c
 // Target-XS - Smoketest, page 1: drawn directly, from the resolved layout (devapp.h)
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Every size and position comes from devapp.h, which tools/resolve.py wrote from the design in rows (requires.yaml,
@@ -1086,7 +1086,7 @@ tests of this release.
 
 ```yaml
 # Target-XS - test app with ui: lvgl: what the emulator, the preview and the build are tried with
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: lvgl_app
 name: LVGL test app
@@ -1117,7 +1117,7 @@ design:
 
 ```c
 // Target-XS - test app with ui: lvgl: a value that changes, a button that counts, both kept over a restart
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"
@@ -1172,7 +1172,7 @@ void app_main(void) {
 
 ```yaml
 # Target-XS - test app in C++: a shared core outside main/, a worker, a ring, sound patterns, a QR code, an image
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: cpp_app
 name: C++ test app
@@ -1206,7 +1206,7 @@ design:
 
 ```cpp
 // Target-XS - C++ test app: the shared core, without any board or screen in it
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include <cstdint>
@@ -1225,7 +1225,7 @@ class Counter {
 
 ```cpp
 // Target-XS - C++ test app: a worker counts every millisecond on the other core; the screen shows it
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <cstdio>
 #include "counter.h"
@@ -1318,7 +1318,7 @@ extern "C" void app_main(void) {
 
 ```c
 // Target-XS - C++ test app: a picture as an array in the flash, 8 x 8 points in RGB565
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 
@@ -1340,7 +1340,7 @@ on the size of the keys on the 2.8 inch boards.
 
 ```yaml
 # Target-XS - test app: a field of keys, running text with zoom steps, a font and an approved deviation of its own
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: keys_app
 name: Keys and running text
@@ -1373,7 +1373,7 @@ design:
 
 ```c
 // Target-XS - test app: hexadecimal keys, and a page of running text in several sizes
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"

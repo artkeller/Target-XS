@@ -11,8 +11,8 @@ accepted: {mm: 1.77}
 reason: "400 mm and 16' were synthetic values; the shortfall at 400 mm was under 5 %; at 300 mm a good solution"
 by: Thomas Walloschke
 date: 2026-12-26
-version: P1V1R13
-magic: TGXS-P1V1R13-20261228
+version: P1V1R14
+magic: TGXS-P1V1R14-20261228
 ---
 
 # Smoketest on ws28b: text below the recommendation

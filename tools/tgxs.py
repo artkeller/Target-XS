@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -51,8 +51,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R13"
-MAGIC = "TGXS-P1V1R13-20261228"
+VERSION = "P1V1R14"
+MAGIC = "TGXS-P1V1R14-20261228"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -349,6 +349,47 @@ def check(root=ROOT):
         except (KeyError, ValueError) as e:
             report[i] = [str(e)]
     return report
+
+
+# ---- the README of each folder, for whoever changes something there --------------------------------------
+READMES = ("apps/smoketest", "boards/esp32", "boards/esp32/analyzer", "boards/esp32/app", "boards/esp32/battery", "boards/esp32/board",
+           "boards/esp32/devguard", "boards/esp32/devices", "boards/esp32/lvgl_port", "boards/esp32/options", "boards/esp32/planned", "boards/esp32/probe",
+           "boards/esp32/timekeep", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts")
+README_PARTS = ("What is here", "How it works", "How it connects", "If you change something", "What not to touch")
+README_MARK = "> **For developers.** This explains the folder you are in, not the project."
+
+
+def readmes(root=ROOT):
+    """what is wrong with the READMEs of the folders: one missing, a part missing, a file named that is gone, a file not named"""
+    errs = []
+    skip = {"README.md", "out", "firmware", "preview", "__pycache__", "sdkconfig", "sdkconfig.old", "dependencies.lock", "managed_components"}
+    for p in READMES:
+        top = os.path.join(root, *p.split("/"))
+        path = os.path.join(top, "README.md")
+        if not os.path.isfile(path):
+            errs.append("%s has no README.md" % p)
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if README_MARK not in text:
+            errs.append("%s/README.md: does not say that it is for developers and explains the folder" % p)
+        errs += ["%s/README.md: no part \"%s\"" % (p, h) for h in README_PARTS if "\n## %s\n" % h not in text]
+        table = text.split("## What is here", 1)[-1].split("\n## ", 1)[0]
+        named = re.findall(r"^\| `([^`]+)` \|", table, re.M)
+        for n in named:
+            if not glob.glob(os.path.join(top, n)):
+                errs.append("%s/README.md: names %s, which is not there" % (p, n))
+        there = {x for x in os.listdir(top) if (x not in skip or p == "tools" and x == "preview") and not x.startswith(".")}
+        covered = {os.path.relpath(x, top).split(os.sep)[0] for n in named for x in glob.glob(os.path.join(top, n))}
+        errs += ["%s/README.md: does not name %s" % (p, x) for x in sorted(there - covered)]
+        for link in re.findall(r"\]\(([^)#:]+)\)", text):
+            if not os.path.exists(os.path.join(top, link)):
+                errs.append("%s/README.md: the link to %s leads nowhere" % (p, link))
+        # every file named from the top of the repository must be there as well
+        for n in re.findall(r"`((?:apps|boards|catalog|docs|governance|prompt|schema|tests|tools|ui)/[\w./-]+)`", text):
+            if not os.path.exists(os.path.join(root, n)):
+                errs.append("%s/README.md: names %s, which is not there" % (p, n))
+    return errs
 
 
 # ---- generating ----------------------------------------------------------------------------------
@@ -1141,6 +1182,11 @@ def main(argv):
             bad += bool(errs)
         for e in stacks()[1]:
             print("stacks     FAIL\n    " + e)
+            bad += 1
+        wrong = readmes()
+        print("%-10s %s" % ("readmes", "ok, %d folders" % len(READMES) if not wrong else "FAIL"))
+        for e in wrong:
+            print("    " + e)
             bad += 1
         if not bad:                     # nobody is taken for somebody else: every board and variant against every other
             import variants

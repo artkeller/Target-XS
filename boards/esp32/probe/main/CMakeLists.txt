@@ -1,5 +1,5 @@
 # Target-XS - the probe, main component; the fingerprint is the analyzer's
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 idf_component_register(SRCS "main.c" "nocache.c" "../../analyzer/main/fingerprint.c"
                        INCLUDE_DIRS "." "../../analyzer/main" "${TGXS_GEN}"

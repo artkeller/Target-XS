@@ -1,5 +1,5 @@
 // Target-XS - running text that scrolls under one finger, in several sizes; the same source on the board and in the preview
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -88,8 +88,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R13"
-MAGIC = "TGXS-P1V1R13-20261228"
+VERSION = "P1V1R14"
+MAGIC = "TGXS-P1V1R14-20261228"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 

@@ -14,7 +14,7 @@ This notice must remain visible on the display whenever the device is in normal 
 
 ## Naming and Versioning of Modified Versions
 
-Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R13” or any similar official versioning pattern).
+Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R14” or any similar official versioning pattern).
 
 Modified versions must be clearly identified as modified and must carry a different name and their own version identifier so that they cannot be mistaken for the official, digitally signed firmware distributed by the original author.
 
@@ -34,7 +34,7 @@ The contents of this NOTICE file are for informational purposes. Attribution not
 
 ## Trademark notices
 
-Target-XS · P1V1R13 · Magic `TGXS-P1V1R13-20261228` · (C) 2026 Thomas Walloschke, secon trust consult
+Target-XS · P1V1R14 · Magic `TGXS-P1V1R14-20261228` · (C) 2026 Thomas Walloschke, secon trust consult
 
 This project is independent and has no affiliation with the manufacturers named. It uses no third-party logos.
 

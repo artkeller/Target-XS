@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.

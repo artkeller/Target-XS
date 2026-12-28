@@ -1,0 +1,45 @@
+# Target-XS - the parts of other people an image can contain, by where their sources lie; read by tools/sbom.py
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+#
+# A source belongs to the first entry whose path fits it (paths are regular expressions, from the start of the path
+# inside its tree). A part that ESP-IDF describes itself (sbom.yml beside its sources) needs no entry: name, version and
+# CPE come from there. What no entry names belongs to the tree it lies in. "licence": an SPDX expression; without it the
+# SPDX lines of the linked sources count.
+esp-idf:
+  - {path: components/heap/tlsf/, name: tlsf, supplier: Matthew Conte, version: "as in ESP-IDF {idf}", url: "https://github.com/mattconte/tlsf",
+     description: "Two-Level Segregated Fit memory allocator, in Espressif's version"}
+lvgl:
+  - {path: src/libs/qrcode/qrcodegen, name: qr-code-generator, supplier: Project Nayuki, version: "as in LVGL {lvgl}", licence: MIT,
+     url: "https://www.nayuki.io/page/qr-code-generator-library", description: "QR Code generator library, inside LVGL"}
+  - {path: src/stdlib/builtin/lv_tlsf, name: tlsf, supplier: Matthew Conte, version: "as in LVGL {lvgl}", licence: BSD-3-Clause,
+     url: "https://github.com/mattconte/tlsf", description: "Two-Level Segregated Fit memory allocator, inside LVGL"}
+  - {path: src/stdlib/builtin/lv_sprintf_builtin, name: printf, supplier: Marco Paland, version: "as in LVGL {lvgl}", licence: MIT,
+     url: "https://github.com/mpaland/printf", description: "printf for embedded systems, inside LVGL"}
+  - {path: src/font/lv_font_unscii, name: unscii, supplier: Viznut, version: "as in LVGL {lvgl}", licence: "LicenseRef-public-domain", type: data,
+     url: "http://viznut.fi/unscii/", description: "Bitmap font, inside LVGL"}
+  - {path: src/font/lv_font_montserrat_, name: montserrat-and-font-awesome, supplier: "The Montserrat Project Authors; Fonticons, Inc.",
+     version: "as in LVGL {lvgl}", licence: OFL-1.1, type: data, url: "https://github.com/lvgl/lvgl", description: "Font with signs, inside LVGL"}
+target-xs:
+  - {path: ui/fonts/tgxs_sym_, name: font-awesome-free, supplier: "Fonticons, Inc.", version: "5, the signs of LVGL {lvgl}", licence: OFL-1.1, type: data,
+     url: "https://fontawesome.com", description: "The signs of LVGL, made with tools/mkuifont.py --signs"}
+  - {path: ui/fonts/tgxs_, name: montserrat-medium, supplier: The Montserrat Project Authors, version: "as in LVGL {lvgl}", licence: OFL-1.1, type: data,
+     url: "https://github.com/JulietaUla/Montserrat", description: "The fonts of LVGL apps, made with tools/mkuifont.py"}
+  - {path: boards/esp32/board/font8x16, name: dejavu-sans-mono, supplier: DejaVu fonts, version: "not recorded", licence: Bitstream-Vera, type: data,
+     url: "https://dejavu-fonts.github.io", description: "The 8 x 16 bitmap font, made with tools/mkfont.py"}
+  - {path: boards/esp32/timekeep/tz_data, name: iana-time-zone-database, supplier: IANA, version: "{iana}", licence: "LicenseRef-public-domain", type: data,
+     url: "https://www.iana.org/time-zones", description: "The time zones of the world, made with tools/mktz.py"}
+# ready-made libraries, by file name
+library:
+  c:       {name: newlib, supplier: "Red Hat, Inc.", version: "{newlib}", licence: "LicenseRef-Newlib", cpe: "cpe:2.3:a:newlib_project:newlib:{}:*:*:*:*:*:*:*",
+            url: "https://github.com/espressif/newlib-esp32", description: "The C library, from Espressif's compiler package"}
+  m:       {same: c}
+  gcc:     {name: gcc-runtime, supplier: Free Software Foundation, version: "{gcc}", licence: GPL-3.0-or-later WITH GCC-exception-3.1,
+            url: "https://github.com/espressif/crosstool-NG", description: "Helpers the compiler calls and the C++ library (libgcc, libstdc++), from Espressif's compiler package"}
+  stdc++:  {same: gcc}
+  xt_hal:  {name: xtensa-hal, supplier: "Cadence Design Systems, Inc.", version: "as in ESP-IDF {idf}", licence: MIT,
+            url: "https://github.com/espressif/esp-idf/tree/v{idf}/components/xtensa", description: "Hardware abstraction of the processor core, ready-made in ESP-IDF"}
+# what the licence names above mean where SPDX has none
+licence_names:
+  LicenseRef-Newlib: "Newlib licences: several BSD-style ones, collected in newlib's COPYING.NEWLIB"
+  LicenseRef-public-domain: "Public domain"

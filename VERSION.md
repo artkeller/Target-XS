@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R13** (P1 = proof of concept, V1 = first version, R13 = its fourteenth release) |
-| Magic | `TGXS-P1V1R13-20261228` |
+| Version | **P1V1R14** (P1 = proof of concept, V1 = first version, R13 = its fifteenth release) |
+| Magic | `TGXS-P1V1R14-20261228` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
@@ -11,7 +11,17 @@
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R13
+## New in P1V1R14
+
+**What is really in the image?**
+
+- Every image has its software bill of materials (SBOM), CycloneDX 1.6 with the properties of BSI TR-03183-2: made from what the linker kept, not from a list of what is
+  installed. Each part with version, licence and bytes; released images also have a page to look at (CycloneDX Sunshine, opens offline).
+- A README for developers in 20 folders: what is here, how it works, how it connects, what to mind when changing something. `tgxs.py check` reports one that is missing,
+  names a file that is gone, or leaves one out.
+- The probe of P1V1R13 has passed on all four boards.
+
+## P1V1R13
 
 **Which board is this? Without writing a byte to it.**
 

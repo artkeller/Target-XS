@@ -2,7 +2,10 @@
 
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+
+**The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
+pixels, with resistive or capacitive touch, with or without PSRAM.
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
@@ -23,6 +26,8 @@ boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
 | use a battery or a part you added | [added parts and the battery](#added-parts-and-the-battery) |
 | add a board, a part or a plug | the end of [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
 | write an app, by hand or with an AI | [your own app](#your-own-app-by-hand-or-with-an-ai) |
+| know what is inside an image | [what an image is made of](#what-an-image-is-made-of) |
+| change Target-XS itself | the README in each folder, starting with [boards/esp32](boards/esp32/README.md) and [tools](tools/README.md) |
 
 Three layers:
 
@@ -40,7 +45,7 @@ Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R13:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R14:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -83,10 +88,11 @@ tools/mktz.py                 makes the time zone files from the IANA database
 docs/settime.html             sets a board's clock from the browser (Web Serial)
 tools/mkhero.py               makes docs/hero.png, the picture at the top, from the preview
 tools/mkmodel.py              makes docs/target-xs-model.md; tools/lvgl.py fetches LVGL, tools/mkuifont.py makes ui/fonts
+tools/sbom.py                 what an image is made of (SBOM); tools/sbom_report.py makes a page to look at from it
 build.sh                      builds an app (default: the Smoketest) and the analyzers
 docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
 docs/target-xs-model.md       Target-XS for whoever writes an app without this repository (generated)
-firmware/                     the released images with SHA-256 and write address, and the release list
+firmware/                     the released images with SHA-256, write address, size report and SBOM, and the release list
 tests/                        run_tests.sh: catalog, boards, apps, host and emulator tests
 ```
 
@@ -139,7 +145,7 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R13.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R14.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -454,7 +460,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R13.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R14.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -474,11 +480,34 @@ Smoketest, in its own folder for any other app. A board the app does not fit is 
 release list `firmware/release_smoketest_<version>.json` (built boards with SHA-256, skipped ones with the reason). A self-built image is your own version: see NOTICE.md for name
 and version of modified builds. Images are used at your own risk.
 
-## What is tested (P1V1R13)
+### What an image is made of
 
+Every image has its software bill of materials beside it, `<image>.cdx.json` (CycloneDX 1.6, with the properties of the German BSI guideline TR-03183-2), and the
+released ones a page to look at, `<image>.sbom.html` (CycloneDX Sunshine; one file, opens offline).
+
+It is not a list of what might be in there. The linker says which object files really are in the image, the compiler from which source each was made, and
+the source under which licence it stands. Each part says how many bytes of it were kept (`tgxs:bytes`). A ready-made library nobody has described stops the build.
+
+- The time stamp is the release date, so the same sources give the same SBOM.
+- Vulnerabilities are not in it. They change, the image does not. The page counts them, and its zeros mean "not looked up".
+- The chip, its ROM and the other parts on the board are not in it. They belong to the board, not to the image.
+- For an app of your own: the licence comes from the `SPDX-License-Identifier` line in its sources. Without one the SBOM says "not stated".
+
+The SBOM files may be used by anybody for anything (CC0 1.0). `build.sh` writes the SBOM with each image, and `--all` also the pages:
+
+```
+python tools/sbom_report.py ../my-app/firmware/<image>.cdx.json
+```
+
+## What is tested (P1V1R14)
+
+- P1V1R14: the SBOM of all eight images against the CycloneDX 1.6 schema; in the tests, each belongs to the image beside it, every part has version, supplier, licence and
+  bytes, the parts add up to the program, and the pages load nothing from the internet. An SBOM of an app of one's own (C++, sources outside its folder) as well.
+  The images themselves differ from P1V1R13 only in the version; nothing new to try on the boards.
 - P1V1R13, in QEMU: the probe is loaded into the RAM of an emulated ESP32 and ESP32-S3, reports in all three ways of asking, and every byte of the flash is as
-  before. In the tests: on all four boards the pins alone tell which board it is, cold and warm; one pin apart, and nothing is asked. **On the boards: open** -
-  above all whether the ESP32-S3 keeps its own USB connection when the program starts, and whether the marks equal those of the analyzer.
+  before. In the tests: on all four boards the pins alone tell which board it is, cold and warm; one pin apart, and nothing is asked. On
+  our four boards (2026-12-28): six probes, four of them over the ESP32-S3's own USB; every mark equals the analyzer's, all are recognised as the released variants, and after a reset
+  each board ran its firmware from before. The analyzer also notes the reply to the other Freenove board's panel question; the probe asks only the board that fits.
 - P1V1R12: 19 fingerprints of our four boards, recorded with P1V1R11 on 2026-12-28, are all recognised as the released variants, whether the
   Smoketest had run before or not. In the tests: another flash maker, pin, panel or part on the bus goes to the doctor; one device is released, then all of its
   kind; no board or variant can be taken for another; signs and stacks. The stack sizes come from the logs of the four boards of the same day.

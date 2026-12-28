@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - runs the Smoketest and an LVGL app past the board check in the emulator, on a stand-in board
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No panel answers in QEMU, so the board check rightly stops every image there. For this test a copy of the repository
 gets a board "standin": the Freenove 2.8 inch without the panel's identity in its guard and without calibration. What it
@@ -88,7 +88,7 @@ def main():
             ok("Guru Meditation" not in text and "assert failed" not in text and "abort()" not in text and "watchdog" not in text, "%s: no crash, no watchdog" % name)
 
         if build("smoketest"):
-            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R13.bin"))
+            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R14.bin"))
             a = run(fl, ["log", "--seconds", "14"], ["settime"], ["options"])
             ok("status: board check passed" in a[0] and "display 240x320 up" in a[0] and "features: display ok" in a[0], "Smoketest: starts every part and runs")
             care(a[0], "Smoketest")

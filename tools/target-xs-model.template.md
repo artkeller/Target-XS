@@ -88,7 +88,7 @@ What each board has (`-`: does not have it):
 `fnk0114b` and `fnk0114s` have 4 MB flash and no PSRAM: about 250 KB of free memory while a small LVGL app runs. Images and canvases of
 the size of the screen do not fit there (240 x 320 x 2 bytes are 150 KB in one piece). An app image may have 3 MB on these two and 6 MB
 on the others; an app that shall run on all of them has 3 MB. A small LVGL app with four fonts takes about 0.7 MB. Every build writes a
-report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks. `tgxs_mem()` tells what is free at run time.
+report of what the app takes, `<image>.size.md`: flash by part and font, fixed memory, stacks; and `<image>.cdx.json`, its SBOM, which takes the app's licence from an `SPDX-License-Identifier:` line in its sources. `tgxs_mem()` tells what is free at run time.
 
 The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
 asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.

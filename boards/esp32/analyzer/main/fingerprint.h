@@ -1,5 +1,5 @@
 // Target-XS - the fingerprint of a board: everything that can be measured without driving anything
-// Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The guard (devguard.h) asks whether what we expect is there. The fingerprint writes down whatever is there, and what is

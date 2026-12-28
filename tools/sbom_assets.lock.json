@@ -1,0 +1,94 @@
+{
+ "comment": "Web libraries put into the SBOM pages by tools/sbom_report.py, from the npm registry. Rewritten only by --relock.",
+ "magic": "TGXS-P1V1R14-20261228",
+ "assets": [
+  {
+   "package": "bootstrap",
+   "version": "5.3.2",
+   "file": "dist/css/bootstrap.min.css",
+   "sha256": "3017df4a76db5f01c2b99b603d88b03106df13bcfe18e67b7c13c2341d3a67df",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.2.tgz"
+  },
+  {
+   "package": "datatables.net-bs5",
+   "version": "1.13.7",
+   "file": "css/dataTables.bootstrap5.min.css",
+   "sha256": "133dcea94f62544011e134755b2b3dc0cd1d49c195fb8a9fa4a706159f30de1e",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net-bs5/-/datatables.net-bs5-1.13.7.tgz"
+  },
+  {
+   "package": "jquery",
+   "version": "3.7.1",
+   "file": "dist/jquery.js",
+   "sha256": "78a85aca2f0b110c29e0d2b137e09f0a1fb7a8e554b499f740d6744dc8962cfe",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/jquery/-/jquery-3.7.1.tgz"
+  },
+  {
+   "package": "datatables.net",
+   "version": "1.13.7",
+   "file": "js/jquery.dataTables.min.js",
+   "sha256": "799844bf530d3fc937a588f55388e36c2038d6e14130a9f0f9ed2bd44d16abec",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net/-/datatables.net-1.13.7.tgz"
+  },
+  {
+   "package": "datatables.net-bs5",
+   "version": "1.13.7",
+   "file": "js/dataTables.bootstrap5.min.js",
+   "sha256": "de25c7adf49de31cc8d58caba281748c6e0e5701a2480a14d7e59d6301306199",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net-bs5/-/datatables.net-bs5-1.13.7.tgz"
+  },
+  {
+   "package": "datatables.net-buttons",
+   "version": "2.4.2",
+   "file": "js/dataTables.buttons.min.js",
+   "sha256": "df68125a4b2cf4b4fbd507cfac75a75056ad20d1ec79a0ddfc7cd4c13d4b3d21",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net-buttons/-/datatables.net-buttons-2.4.2.tgz"
+  },
+  {
+   "package": "jszip",
+   "version": "3.10.1",
+   "file": "dist/jszip.min.js",
+   "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e",
+   "licence": "(MIT OR GPL-3.0-or-later)",
+   "source": "https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz"
+  },
+  {
+   "package": "datatables.net-buttons",
+   "version": "2.4.2",
+   "file": "js/buttons.html5.min.js",
+   "sha256": "59a995fb34e5cc7c1663a93c1f42248e1102afe07c20e944b6f9e1c336dbed76",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net-buttons/-/datatables.net-buttons-2.4.2.tgz"
+  },
+  {
+   "package": "datatables.net-buttons",
+   "version": "2.4.2",
+   "file": "js/buttons.print.min.js",
+   "sha256": "f2aa5f3632ca46241a32c8f6bea3c5059fe36eda132cd594981d28870df60441",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/datatables.net-buttons/-/datatables.net-buttons-2.4.2.tgz"
+  },
+  {
+   "package": "bootstrap",
+   "version": "5.3.2",
+   "file": "dist/js/bootstrap.bundle.min.js",
+   "sha256": "82f64f62bb03c1bc1824b0f9c9e05f70dba33e146818e63cdf5c306c8cf3dedd",
+   "licence": "MIT",
+   "source": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.2.tgz"
+  },
+  {
+   "package": "echarts",
+   "version": "5.5.1",
+   "file": "dist/echarts.min.js",
+   "sha256": "e84270bd0cd5bdf60fefc26d00c2a391cb2e81f4d26a7a9ee16185a54773a3cf",
+   "licence": "Apache-2.0",
+   "source": "https://registry.npmjs.org/echarts/-/echarts-5.5.1.tgz"
+  }
+ ]
+}

@@ -5,8 +5,8 @@ domain: boards
 title: Board variants
 status: example
 owner: Thomas Walloschke
-version: P1V1R13
-magic: TGXS-P1V1R13-20261228
+version: P1V1R14
+magic: TGXS-P1V1R14-20261228
 variants: ../variants/
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - known, to the doctor, or foreign: fingerprints judged against the released variants
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board needed. The recordings are made up from the released variants, with the swings measured on our boards on 2026-12-28."""
 import copy
@@ -51,7 +51,7 @@ def rec(board, cold=False, **over):
             out[k] = v
     out["pins"] = " ".join("%s:%s" % p for p in pins.items())
     out.update(over)
-    return {"tool": "Target-XS P1V1R13", "board": board, "result": board, "marks": out}
+    return {"tool": "Target-XS P1V1R14", "board": board, "result": board, "marks": out}
 
 
 def pin(r, n, c):
@@ -73,7 +73,7 @@ def rules():
     r = rec("ws28b", cold=True)
     r["tool"], r["marks"]["qmi8658.6B"] = "Target-XS P1V1R11", "05 05"
     ok(judged(r)["verdict"] == "known", "a recording of P1V1R11 with the sensor's register read twice is understood")
-    r["tool"] = "Target-XS P1V1R13"
+    r["tool"] = "Target-XS P1V1R14"
     ok(judged(r)["findings"][0][0] == "qmi8658.6B", "from P1V1R12 on the same bytes are another revision, and a finding")
     j = judged(rec("ws28b", flash="id C84018, 16384 KB"))
     ok(j["verdict"] == "doctor" and [f[0::3] for f in j["findings"]] == [("flash.id", "variant")], "another maker of the flash: to the doctor, speaks for a variant")

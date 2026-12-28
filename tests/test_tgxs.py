@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the database, the schema checks and the generator (no hardware)
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import json
@@ -112,7 +112,7 @@ def main():
             tgxs.gen(i, out)
             h = open(os.path.join(out, "devcfg.h"), encoding="utf-8").read()
             ok('#define DEV_ID                       "%s"' % i in h, "%s: devcfg.h names the board" % i)
-            ok("TGXS-P1V1R13-20261228" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
+            ok("TGXS-P1V1R14-20261228" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
             ok(os.path.isfile(os.path.join(out, "sdkconfig.tgxs")), "%s: sdkconfig.tgxs written" % i)
             gb = open(os.path.join(out, "devguard_board.h"), encoding="utf-8").read()
             ok('static const dg_board_t DEV_BOARD = {/*id*/ "%s"' % i in gb, "%s: devguard_board.h holds its guard" % i)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -13,6 +13,8 @@
 # <app>/out/<id>/gen, the app is built in <app>/out/<id>/build. One merged image per board goes to the firmware/ of
 # the app's home - this folder for the apps in apps/, the app's own folder for any other - with its SHA-256 and
 # address, and a report of what it takes: flash, fixed memory, stacks (<image>.size.md, tools/sizes.py).
+# Each image also gets its SBOM, <image>.cdx.json (tools/sbom.py), and --all a page to look at from each, <image>.sbom.html
+# (tools/sbom_report.py; its web libraries are fetched once into _local/webassets).
 # An app with "ui: lvgl" gets LVGL, fetched once into _local/ (tools/lvgl.py).
 # A board that lacks what the app requires is skipped, with the reason, and has no image; --all writes the release
 # list firmware/release_<app>_<version>.json.
@@ -50,7 +52,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R13"
+VERSION="P1V1R14"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -103,6 +105,17 @@ idf_env() {
     . "$HERE/_local/esp-idf/export.sh" >/dev/null 2>&1 || die "build: _local/esp-idf/export.sh failed - delete _local/esp-idf.ready to install anew"
 }
 idf_env
+# the SBOM of an image: what the linker really put in (tools/sbom.py)
+sbom() {
+    local img="$1" out="$2"; shift 2
+    local took
+    took="$("$PY" "$HERE/tools/sbom.py" "$@" "$img" --build "$out/build" --idf "$IDF_PATH" --idf-python "$(command -v python)" "${SBOM_MORE[@]+"${SBOM_MORE[@]}"}")" || return 1
+    say "$took"
+}
+# the pages to look at, for the images of this version in one folder; without the internet there are none, and the build goes on
+sbom_pages() {
+    "$PY" "$HERE/tools/sbom_report.py" "$@" || [ $? -eq 3 ]
+}
 command -v idf.py >/dev/null || die "build: idf.py still not found"
 have="$(idf.py --version 2>/dev/null | grep -o 'v[0-9][0-9.]*' | head -1 || true)"
 [ "$have" = "$IDF_WANT" ] || echo >&2 "build: WARNING - ESP-IDF ${have:-of unknown version}, the released images are built with $IDF_WANT: these images are not byte for byte the released ones"
@@ -127,7 +140,7 @@ build_one() {
     "$PY" "$HERE/tools/tgxs.py" gen "$id" "$out/gen" --app "$APP_DIR/" >/dev/null || rc=$?
     if [ $rc -eq 3 ]; then
         # the app does not fit this board (tgxs said why): no image, not in the release
-        rm -f "$img"* "${img%.bin}".size.*
+        rm -f "$img"* "${img%.bin}".size.* "${img%.bin}".cdx.json "${img%.bin}".sbom.html
         return 3
     fi
     [ $rc -eq 0 ] || return $rc
@@ -158,6 +171,8 @@ build_one() {
     say "$id: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, write at $boot)"
     local took
     took="$(python "$HERE/tools/sizes.py" "$out/build" "$out/gen" "$out/sdkconfig" "$APP_NAME" "$id" "$APP_VERSION" "${img%.bin}")" && say "$took"
+    local SBOM_MORE=(--app-dir "$APP_DIR" --board "$id" --lvgl "$LVGL")
+    sbom "$img" "$out" "$APP_NAME" "$target" "$APP_VERSION"
 }
 
 # the board analyzer: one image per chip target with the guards of all boards of that target
@@ -181,6 +196,8 @@ build_analyzer() {
     printf '{"analyzer": true, "target": "%s", "version": "%s", "address": "%s", "file": "%s"}\n' \
         "$target" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
     say "analyzer $target: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, write at $boot)"
+    local SBOM_MORE=()
+    sbom "$img" "$out" analyzer "$target" "$VERSION"
 }
 
 # the probe: the analyzer as a program for the RAM, one image per chip target; loaded by "factory probe", never flashed
@@ -201,6 +218,8 @@ build_probe() {
     printf '{"probe": true, "target": "%s", "version": "%s", "address": "ram", "boards": [%s], "file": "%s"}\n' "$target" "$VERSION" \
         "$(grep -o '/\*id\*/ "[^"]*"' "$out/gen/probeboards.h" | cut -d' ' -f2 | paste -sd, | sed 's/,/, /g')" "$(basename "$img")" > "$img.json"
     say "probe $target: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, for the RAM)"
+    local SBOM_MORE=()
+    sbom "$img" "$out" probe "$target" "$VERSION"
 }
 
 # the release list: every board in turn, built or skipped with the reason
@@ -235,7 +254,8 @@ case "$1" in
             build_one "$id" || rc=$?
             [ $rc -eq 0 ] || [ $rc -eq 3 ] || exit $rc
         done
-        release_list ;;
+        release_list
+        if [ "$APP_HOME" = "$HERE" ]; then sbom_pages "$FW"/*_"$VERSION".cdx.json; else sbom_pages "$FW"/"$APP_NAME"_*_"$APP_VERSION".cdx.json; fi ;;
     --analyzers)
         for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done ;;
     *)

@@ -2,7 +2,10 @@
 
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R13 | Magic: TGXS-P1V1R13-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+
+**Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
+800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
@@ -22,6 +25,8 @@ in ihrer echten Größe zueinander (`tools/preview.py`, `tools/mkhero.py`).
 | die Uhr stellen | `factory settime`, [Die Uhr](#die-uhr) |
 | Akku oder ein Zusatzteil nutzen | [Zusatzteile und Akku](#zusatzteile-und-akku) |
 | eine App schreiben, selbst oder mit einer KI | [Eigene App](#eigene-app-selbst-oder-mit-einer-ki) |
+| wissen, was in einem Image steckt | [Woraus ein Image besteht](#woraus-ein-image-besteht) |
+| Target-XS selbst ändern | die README in jedem Ordner (englisch), am besten zuerst [boards/esp32](boards/esp32/README.md) und [tools](tools/README.md) |
 | ein Board, Teil oder einen Stecker ergänzen | Ende von [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
 
 Drei Ebenen: `catalog/` und `schema/` (Namen der Fähigkeiten, Formate; plattformneutral), `apps/` oder das
@@ -75,7 +80,7 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R13.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R14.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -254,11 +259,32 @@ außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit W
 byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
 
-## Was getestet ist (P1V1R13)
+### Woraus ein Image besteht
 
+Neben jedem Image liegt seine Software-Stückliste (SBOM), `<image>.cdx.json` (CycloneDX 1.6, mit den Eigenschaften der BSI-Richtlinie TR-03183-2), und bei den
+freigegebenen eine Seite zum Ansehen, `<image>.sbom.html` (CycloneDX Sunshine; eine Datei, öffnet ohne Internet).
+
+Sie zählt nicht auf, was drin sein könnte. Der Linker sagt, welche Objektdateien wirklich im Image sind, der Compiler, aus welcher Quelle jede stammt, und die
+Quelle, unter welcher Lizenz sie steht. Bei jedem Teil steht, wie viele Bytes davon geblieben sind (`tgxs:bytes`). Eine fertige Bibliothek, die niemand
+beschrieben hat, hält den Build an.
+
+- Der Zeitstempel ist das Datum des Releases; dieselben Quellen ergeben dieselbe SBOM.
+- Schwachstellen stehen nicht darin. Sie ändern sich, das Image nicht. Die Seite zählt sie, und ihre Nullen heißen „nicht nachgesehen“.
+- Der Chip, sein ROM und die anderen Teile des Boards stehen nicht darin. Sie gehören zum Board, nicht zum Image.
+- Bei einer eigenen App kommt die Lizenz aus der Zeile `SPDX-License-Identifier` in ihren Quellen. Fehlt sie, steht dort „not stated“.
+
+Die SBOM-Dateien darf jeder für alles verwenden (CC0 1.0). `build.sh` schreibt die SBOM zu jedem Image, mit `--all` auch die Seiten.
+
+## Was getestet ist (P1V1R14)
+
+- P1V1R14: Die SBOM aller acht Images gegen das Schema von CycloneDX 1.6; in den Tests gehört jede zu dem Image daneben, jedes Teil hat Version, Anbieter, Lizenz und
+  Bytes, die Teile ergeben zusammen das Programm, und die Seiten laden nichts aus dem Internet. Dazu die SBOM einer eigenen App (C++, Quellen außerhalb ihres Ordners).
+  Die Images selbst unterscheiden sich von P1V1R13 nur in der Version; an den Boards gibt es nichts Neues auszuprobieren.
 - P1V1R13, in QEMU: Die Probe wird in den RAM eines emulierten ESP32 und ESP32-S3 geladen, meldet sich in allen drei Arten zu fragen, und jedes Byte des
   Flashs ist wie zuvor. In den Tests: Bei allen vier Boards sagen schon die Pins allein, welches es ist, kalt und warm; weicht ein Pin ab, wird nichts gefragt.
-  **An den Boards: offen** - vor allem, ob der ESP32-S3 seine eigene USB-Verbindung beim Start des Programms hält und ob die Marker denen des Analyzers gleichen.
+  Auf unseren vier Boards (28.12.2026): sechs Proben, auch über die eigene USB-Verbindung der ESP32-S3-Boards; jeder Marker gleicht dem des Analyzers, alle werden als die
+  freigegebenen Varianten erkannt, und nach einem Reset lief auf jedem Board die Firmware von vorher. Der Analyzer notiert außerdem die Antwort auf die Panel-Frage des
+  jeweils anderen Freenove-Boards; die Probe fragt nur das Board, das passt.
 - P1V1R12: 19 Fingerabdrücke unserer vier Boards, am 28.12.2026 mit P1V1R11 aufgenommen, werden alle als die freigegebenen Varianten erkannt, ob vorher
   der Smoketest lief oder nicht. In den Tests: Ein anderer Flash-Hersteller, Pin, Panel oder Teil am Bus geht zum Arzt; erst wird ein Gerät freigegeben, dann alle
   seiner Art; kein Board und keine Variante ist mit einer anderen verwechselbar; Symbole und Stacks. Die Stackgrößen stammen aus den Logs der vier

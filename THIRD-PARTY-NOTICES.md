@@ -1,14 +1,15 @@
 # Third-party notices
 
-<!-- Target-XS P1V1R13 | Magic: TGXS-P1V1R13-20261228 | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R14 | Magic: TGXS-P1V1R14-20261228 | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Nothing below is copied into this repository except where said; the tools are installed or used from their own sources.
 
 | Part | Use here | Licence |
 |---|---|---|
-| ESP-IDF 5.5 (Espressif) | builds the Smoketest app; linked into the firmware images | Apache-2.0 |
+| ESP-IDF 5.5.6 (Espressif) | builds the Smoketest app; linked into the firmware images. It carries parts of others, among them FreeRTOS (MIT), TLSF (BSD-3-Clause), Mbed TLS (Apache-2.0 or GPL-2.0-or-later; used here under Apache-2.0) and the Xtensa HAL (MIT). Which of them an image contains is in its SBOM | Apache-2.0 |
+| Newlib 4.3.0; libgcc and libstdc++ 14.2.0 | the C and C++ library, from Espressif's compiler package; linked into the firmware images | Newlib: several BSD-style licences; GCC: GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 |
 | esptool 5.1.0 (Espressif) | installed by `factory.cmd` / `factory.sh` into `_local/venv`; reads and writes the flash | GPL-2.0-or-later (used as a separate program, not shipped) |
-| PyYAML 6.0.3 | reads the device files | MIT |
+| PyYAML 6.0.5 | reads the device files | MIT |
 | jsonschema 4.25.1 | checks the board files and app manifests against `schema/board.schema.json` and `schema/app.schema.json` | MIT |
 | tzdata 2026.6 (IANA time zone database 2026f) | `tools/mktz.py` makes `catalog/timezones.json`, the boards' tables and `docs/settime.html` from it; the rules are in the firmware | IANA data: public domain; the package: Apache-2.0 |
 | tzlocal 5.4.5 | the PC's time zone as an IANA name | MIT |
@@ -20,6 +21,8 @@ Nothing below is copied into this repository except where said; the tools are in
 | JetBrains Mono, Montserrat Bold | `tools/mkhero.py` fetches them to draw `docs/hero.png`; not in this repository or the firmware | SIL Open Font License 1.1 |
 | lv_font_conv 1.5.3 | only to make those fonts anew | MIT |
 | DejaVu Sans Mono | `tools/mkfont.py` renders it into the 8 × 16 bitmap font `boards/esp32/board/font8x16.c` (in the firmware) | Bitstream Vera licence with DejaVu changes in the public domain: free to use and embed |
+| CycloneDX Sunshine (Luca Capacci, Mattia Fierro) | `tools/sbom_report.py` makes the pages `firmware/*.sbom.html` with it; in this repository, unchanged: `tools/third_party/sunshine/` | Apache-2.0 |
+| Bootstrap 5.3.2, jQuery 3.7.1, DataTables 1.13.7 (with Bootstrap 5 styling and Buttons 2.4.2), JSZip 3.10.1, Apache ECharts 5.5.1 | inside the pages `firmware/*.sbom.html`; not in the firmware. Files and SHA-256: `tools/sbom_assets.lock.json` | MIT; JSZip: MIT or GPL-3.0 (used here under MIT); ECharts: Apache-2.0 |
 
 Board facts (pins, timings, register tables) come from the vendors' published documentation and examples, and
 from measurements on our boards; each value in `boards/esp32/devices/*.yaml` says which. No vendor code is included: the
