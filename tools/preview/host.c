@@ -10,7 +10,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if !defined _WIN32
 #include <ucontext.h>
+#endif
 #include "hal.h"
 #include "localtime.h"
 #include "tgxs_worker.h"
@@ -30,7 +32,19 @@ int64_t tgxs_ms(void) { return s_ms; }
 
 // ---- time: goes on in steps of a millisecond while the app waits; events and the worker come in between ----
 static void event(char* e);
+#if defined _WIN32
+// a fiber of Windows; only the three calls, because windows.h brings names an app may use itself
+__declspec(dllimport) void* __stdcall ConvertThreadToFiber(void* arg);
+__declspec(dllimport) void* __stdcall CreateFiber(size_t stack, void(__stdcall* fn)(void*), void* arg);
+__declspec(dllimport) void __stdcall SwitchToFiber(void* fiber);
+static void *s_app, *s_work;
+static void to_worker(void) { SwitchToFiber(s_work); }
+static void to_app(void) { SwitchToFiber(s_app); }
+#else
 static ucontext_t s_app, s_work;
+static void to_worker(void) { swapcontext(&s_app, &s_work); }
+static void to_app(void) { swapcontext(&s_work, &s_app); }
+#endif
 static int64_t s_wake = -1;                 // when the worker goes on; -1: there is none
 static bool s_in_worker;
 static void (*s_fn)(void);
@@ -39,7 +53,7 @@ static void step(void) {
     s_ms++;
     if (s_wake >= 0 && s_ms >= s_wake) {
         s_in_worker = true;
-        swapcontext(&s_app, &s_work);
+        to_worker();
         s_in_worker = false;
     }
     while (s_next < s_argc && s_ms >= atoi(strchr(s_argv[s_next], ':') + 1)) event(s_argv[s_next++]);
@@ -48,22 +62,31 @@ static void step(void) {
 void tgxs_wait(int ms) {
     if (s_in_worker) {
         s_wake = s_ms + (ms < 1 ? 1 : ms);
-        swapcontext(&s_work, &s_app);
+        to_app();
     } else for (int i = 0; i < ms; i++) step();
 }
 static void work(void) {
     s_fn();
     s_wake = -1;
-    swapcontext(&s_work, &s_app);
+    to_app();
 }
+#if defined _WIN32
+static void __stdcall work_fiber(void* arg) { (void)arg; work(); }
+#endif
 bool tgxs_worker(void (*fn)(void), int stack) {
     if (s_fn) return false;
     s_fn = fn;
+    // a PC needs more than a board; the board's figure is on its console
+#if defined _WIN32
+    s_app = ConvertThreadToFiber(NULL);
+    s_work = CreateFiber(512 * 1024, work_fiber, NULL);
+#else
     getcontext(&s_work);
-    s_work.uc_stack.ss_size = 512 * 1024;   // a PC needs more than a board; the board's figure is on its console
+    s_work.uc_stack.ss_size = 512 * 1024;
     s_work.uc_stack.ss_sp = malloc(s_work.uc_stack.ss_size);
     s_work.uc_link = &s_app;
     makecontext(&s_work, work, 0);
+#endif
     s_wake = s_ms + 1;
     return true;
 }

@@ -1,0 +1,6 @@
+# Target-XS - what the preview needs on Windows (pinned), fetched into _local/preview-win on its first call
+# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# ziglang is the Zig compiler as a Python package; it brings Clang and the Windows C library. Checked for ARM64 and x64.
+ziglang==0.17.1
+Pillow==13.0.0

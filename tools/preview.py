@@ -16,8 +16,12 @@ its ergonomic verdict) and <app>_report.md, the resolver's report. Default folde
 The app runs unchanged, app_main() included, in simulated time (tools/preview/host.c): the picture
 is taken 1000 ms after the start, or after --after. --tap touches the screen (x and y in percent, at a time), --shot takes
 a further picture <app>_<board>_<name>.png at a time, --no-time shows the app on a board whose clock is not set. A
-label whose text is cut off is reported as a finding. LVGL is fetched once into _local/ and built once (a minute or two).
-Needs gcc and Pillow.
+label whose text is cut off is reported as a finding. LVGL is fetched once into _local/ and built once (a few minutes).
+
+Linux and WSL: needs gcc and Pillow. Windows (x64 and ARM64): needs nothing installed. The first call fetches a compiler and
+Pillow, pinned in tools/requirements-preview-win.txt, into _local/preview-win (about 100 MB); a gcc that is there is not used.
+The pictures are the same. Linux checks more: a read or write outside an array stops the app there (AddressSanitizer);
+Windows has no such check with this compiler.
 """
 import os
 import shutil
@@ -33,6 +37,14 @@ import tgxs  # noqa: E402
 ROOT = tgxs.ROOT
 INC = ["boards/esp32/board/include", "boards/esp32/board", "boards/esp32/timekeep/include", "boards/esp32/timekeep", "boards/esp32/battery/include"]
 PX_PER_MM = 10
+WIN = os.name == "nt"
+KIT = os.path.join(ROOT, "_local", "preview-win")
+SANE = [] if WIN else ["-fsanitize=address,undefined"]
+
+
+def _bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
 
 
 def _rgb565_to_png(raw, w, h, path):
@@ -47,8 +59,38 @@ def _rgb565_to_png(raw, w, h, path):
     return img
 
 
-def _run(cmd, what):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+def _kit():
+    """Windows: compiler and Pillow, fetched once into _local/preview-win; nothing is installed on the PC"""
+    want = os.path.join(HERE, "requirements-preview-win.txt")
+    have = os.path.join(KIT, "ready.txt")
+    with open(want, encoding="utf-8") as f:
+        text = f.read()
+    ready = ""
+    if os.path.isfile(have):
+        with open(have, encoding="utf-8") as f:
+            ready = f.read()
+    if ready != text:
+        print("preview: fetching a compiler and Pillow into _local\\preview-win (one time only, about 100 MB)", flush=True)
+        shutil.rmtree(KIT, ignore_errors=True)
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", "--no-warn-script-location", "--only-binary=:all:", "--target", KIT, "-r", want])
+        if r.returncode:
+            sys.exit("preview: they could not be fetched (pip says why, above)")
+        with open(have, "w", encoding="utf-8") as f:
+            f.write(text)
+    if KIT not in sys.path:
+        sys.path.insert(0, KIT)
+    os.environ["ZIG_GLOBAL_CACHE_DIR"] = os.environ["ZIG_LOCAL_CACHE_DIR"] = os.path.join(KIT, "cache")      # not in AppData
+
+
+def _tool(name):
+    """the command for cc, c++ or ar"""
+    if not WIN:
+        return [{"cc": "gcc", "c++": "g++"}.get(name, name)]
+    return [os.path.join(KIT, "ziglang", "zig.exe"), name] + (["-mcpu=baseline"] if name != "ar" else [])
+
+
+def _run(cmd, what, cwd=None):
+    r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=cwd)
     if r.returncode:
         sys.exit("preview: %s failed:\n%s" % (what, (r.stdout + r.stderr)[-4000:]))
     return r.stdout
@@ -65,24 +107,25 @@ def lvgl_lib():
     conf = os.path.join(HERE, "preview", "lv_conf.h")
     inc = ["-DLV_CONF_INCLUDE_SIMPLE", "-I", os.path.join(HERE, "preview"), "-isystem", src, "-isystem", os.path.join(src, "include"), "-I", os.path.join(ROOT, "ui", "fonts")]
     key = hashlib.sha256(b"".join(open(f, "rb").read() for f in [conf] + fonts)).hexdigest()[:12]
-    lib = os.path.join(ROOT, "_local", "lvgl-pc", "%s-%s" % (lvgl.VERSION, key), "liblvgl.a")
+    lib = os.path.join(ROOT, "_local", "lvgl-pc", "%s-%s%s" % (lvgl.VERSION, key, "-win" if WIN else ""), "liblvgl.a")
     if os.path.isfile(lib) and "TGXS_LVGL" not in os.environ:
         return inc, lib
-    print("preview: building LVGL %s for the PC (one time only)" % lvgl.VERSION)
+    print("preview: building LVGL %s for the PC (one time only, a few minutes)" % lvgl.VERSION, flush=True)
     d = os.path.dirname(lib)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     cs = sorted(glob.glob(os.path.join(src, "src", "**", "*.c"), recursive=True)) + fonts
 
     def one(i):
-        o = os.path.join(d, "%d.o" % i)
-        _run(["gcc", "-std=c11", "-O1", "-w", "-ffunction-sections", "-fdata-sections"] + inc + ["-c", cs[i], "-o", o], "building LVGL (%s)" % os.path.basename(cs[i]))
+        o = "%d.o" % i
+        _run(_tool("cc") + ["-std=c11", "-O1", "-w", "-ffunction-sections", "-fdata-sections"] + inc + ["-c", cs[i], "-o", o], "building LVGL (%s)" % os.path.basename(cs[i]), d)
         return o
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
         os_ = list(ex.map(one, range(len(cs))))
-    _run(["ar", "rcs", lib + ".tmp"] + os_, "building LVGL")
+    # by their short names: Windows takes at most 32767 characters in one command
+    _run(_tool("ar") + ["rcs", "liblvgl.a.tmp"] + os_, "building LVGL", d)
     for o in os_:
-        os.remove(o)
+        os.remove(os.path.join(d, o))
     os.replace(lib + ".tmp", lib)
     return inc, lib
 
@@ -95,10 +138,10 @@ def render(app, dev_id, out, opt):
     d = tgxs.resolve(dev_id)
     w, h = d["display"]["width"], d["display"]["height"]
     try:
-        gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "preview")
+        gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "preview.exe" if WIN else "preview")
         tgxs.gen(dev_id, gen, app=app)
-        flags = ["-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations", "-Werror",
-                 "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-I", gen, "-I", os.path.join(i["dir"], "main")]
+        flags = ["-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations"] + ([] if WIN else ["-Werror"]) + SANE + [
+                 "-fno-omit-frame-pointer", "-I", gen, "-I", os.path.join(i["dir"], "main")]
         files, dirs = tgxs.app_sources(tgxs.load_app(app))
         for x in dirs + [os.path.join(ROOT, x) for x in INC]:
             flags += ["-I", x]
@@ -113,37 +156,38 @@ def render(app, dev_id, out, opt):
         src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
         src += [os.path.join(esp, "lvgl_port", "flow.c")] if i["ui"] == "lvgl" else []
         cpp, objs = any(f.endswith(".cpp") for f in src), []
-        if cpp and not shutil.which("g++"):
+        if cpp and not WIN and not shutil.which("g++"):
             sys.exit("preview: g++ is missing - %s has C++ sources" % name)
         for n, f in enumerate(src):
-            objs.append(os.path.join(tmp, "%d.o" % n))
-            _run((["g++", "-std=gnu++17"] if f.endswith(".cpp") else ["gcc", "-std=gnu11"]) + flags + ["-c", f, "-o", objs[-1]], "building %s for the PC" % name)
-        cmd = ["g++" if cpp else "gcc", "-fsanitize=address,undefined"] + objs + libs + ["-Wl,--gc-sections", "-o", exe]
-        shots = {"main": os.path.join(tmp, "%s_%s.raw" % (name, dev_id))}
+            objs.append("%d.o" % n)
+            _run((_tool("c++") + ["-std=gnu++17"] if f.endswith(".cpp") else _tool("cc") + ["-std=gnu11"]) + flags + ["-c", os.path.abspath(f), "-o", objs[-1]], "building %s for the PC" % name, tmp)
+        cmd = _tool("c++" if cpp else "cc") + SANE + objs + libs + ["-Wl,--gc-sections", "-o", exe]
+        shots = {"main": "%s_%s.raw" % (name, dev_id)}         # in tmp, by name: a path may hold letters C cannot open on Windows
         ev = [(opt["after"], "shot:%d:%s" % (opt["after"], shots["main"]))]
         for n, ms in opt["shots"]:
-            shots[n] = os.path.join(tmp, "%s_%s_%s.raw" % (name, dev_id, n))
+            shots[n] = "%s_%s_%s.raw" % (name, dev_id, n)
             ev.append((ms, "shot:%d:%s" % (ms, shots[n])))
         ev += [(ms, "tap:%d:%d:%d" % (ms, x, y)) for x, y, ms in opt["taps"]]
         args = [e for _, e in sorted(ev, key=lambda x: x[0])]
         if opt["cal"] and d["touch"].get("calibrate"):
-            shots["calibration"] = os.path.join(tmp, "%s_%s_calibration.raw" % (name, dev_id))
+            shots["calibration"] = "%s_%s_calibration.raw" % (name, dev_id)
             args.insert(0, "cal:0:" + shots["calibration"])
         if opt["notime"]:
             args.append("notime:0")
-        _run(cmd, "linking %s" % name)
-        said = subprocess.run([exe] + args, capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0:detect_stack_use_after_return=0"))
+        _run(cmd, "linking %s" % name, tmp)
+        said = subprocess.run([exe] + args, capture_output=True, encoding="utf-8", errors="replace", timeout=300, cwd=tmp, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0:detect_stack_use_after_return=0"))
         for line in sorted(set(said.stdout.splitlines())):
             print("preview: %s" % line.replace(".raw", ""))
         if said.returncode:
             sys.exit("preview: %s stopped on %s (code %d):\n%s" % (name, dev_id, said.returncode, said.stderr[-3000:]))
         pics = {}
         for n, raw in shots.items():
+            raw = os.path.join(tmp, raw)
             if os.path.exists(raw):
-                pics[n] = _rgb565_to_png(open(raw, "rb").read(), w, h, os.path.join(out, "%s_%s%s.png" % (name, dev_id, "" if n == "main" else "_" + n)))
+                pics[n] = _rgb565_to_png(_bytes(raw), w, h, os.path.join(out, "%s_%s%s.png" % (name, dev_id, "" if n == "main" else "_" + n)))
         return pics
     finally:
-        shutil.rmtree(tmp)
+        shutil.rmtree(tmp, ignore_errors=WIN)       # a virus scanner may still hold a file there
 
 
 def sheet(app, items, out):
@@ -189,8 +233,8 @@ def main(argv):
     if len(argv) < 2 or argv[1].startswith("-"):
         print(__doc__)
         return 2
-    if not shutil.which("gcc"):
-        sys.exit("preview: gcc is missing - the preview runs on Linux or in WSL, with gcc installed by the package manager")
+    if not WIN and not shutil.which("gcc"):
+        sys.exit("preview: gcc is missing - install it with your package manager")
     app, args, boards = argv[1], argv[2:], []
     info = tgxs.app_info(app)
     out = os.path.join(ROOT, "docs", "preview") if info["home"] == ROOT else os.path.join(info["dir"], "preview")
@@ -224,6 +268,8 @@ def main(argv):
     except (ValueError, IndexError):
         print(__doc__)
         return 2
+    if WIN:
+        _kit()
     os.makedirs(out, exist_ok=True)
     items, rs, name = [], [], info["app"]
     for b in boards or sorted(tgxs.raw_all()):
