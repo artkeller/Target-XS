@@ -2,7 +2,7 @@
 
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
 800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
@@ -39,6 +39,30 @@ käme daneben und nutzte denselben Katalog. Erste Apps: Smoketest in diesem Repo
 MCS4-Twin.
 
 English (Standard): [README.md](README.md)
+
+## Das Studio: eine App ändern und sofort sehen
+
+```
+factory.cmd studio                      der Smoketest, die App, die bei Target-XS dabei ist
+factory.cmd studio ..\meine-app         deine eigene App: ihr Ordner         (Linux, macOS: ./factory.sh studio ...)
+```
+
+![Das Studio: links eine Datei der App, rechts die App auf vier Boards, mit dem eben orange gemachten Balken](docs/studio.png)
+
+Es öffnet sich eine Seite im Browser. Du brauchst kein Board, kein Kabel und keine Entwicklungsumgebung; der erste Start holt einen Compiler (etwa 100 MB) in diesen Ordner.
+
+- **Rechts ist die App selbst**, kein Bild von ihr. Sie läuft auf jedem Board, zu dem sie passt, alle im selben Maßstab, und du kannst auf die Bildschirme tippen.
+- **Links sind die Dateien, aus denen sie besteht**, mit ihrem Ordner und einer Zeile, wofür jede da ist. Klicke eine an und ändere sie.
+- **Speichern, und wenige Sekunden später zeigen es alle Boards.** Die App beginnt dabei von vorn.
+
+Zum Ausprobieren: Öffne `main/page_smooth.c`, suche `{0xFF0000, "R"}`, mach daraus `{0xFF8000, "O"}` und speichere. Tippe oben auf ein Board, dann bist du auf Seite 2: Der
+rote Balken ist orange, auf allen vier. „Zurück zum Anfang“ macht es rückgängig.
+
+Bei einem Fehler steht die Meldung des Compilers über dem Text und führt zur Zeile; die letzte gute App läuft weiter. Unter jedem Board siehst du, ob das Layout dort gut zu
+lesen ist und welcher Text abgeschnitten wird. So ist eine Änderung auf vier Boards geprüft, bevor du eines flashst.
+
+Jeder andere Editor geht auch: Das Studio merkt, wenn eine Datei gespeichert wird. Die Seite ist nur von deinem PC erreichbar, fasst nur die Dateien dieser einen App an und ist nach
+Strg+C weg. Nötig ist Chrome oder Edge ab 137, Firefox ab 153 oder Safari ab 27.
 
 ## Boards
 
@@ -83,7 +107,7 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R15.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R16.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -150,7 +174,7 @@ Dateien. Leg sie in einen Ordner neben diesen, dann:
 
 ```
 ./factory.sh fits ../meine-app                  welche Boards passen, Layout und Urteil auf jedem
-./factory.sh studio ../meine-app                die echte App live im Browser, auf jedem Board: antippen, und beim Speichern wird neu gebaut
+./factory.sh studio ../meine-app                ihre Dateien neben der App selbst, die auf jedem Board läuft: ändern, speichern, sehen
 ./factory.sh preview ../meine-app               dasselbe als Bilder, mit Bericht: erst ansehen, dann flashen
 ./build.sh --app ../meine-app --all             die Images, nach ../meine-app/firmware
 ./factory.sh flash --app ../meine-app           bestimmt das Board und flasht das Image dafür
@@ -159,11 +183,8 @@ Dateien. Leg sie in einen Ordner neben diesen, dann:
 und gib der KI zurück, was sie sagen. `studio` und unter Windows auch `preview` holen sich ihren Compiler einmal selbst (etwa 100 MB); unter Linux nutzt
 `preview` gcc. Alles liegt in `_local/`, installiert wird nichts.
 
-**Das Studio** ist eine Seite auf dem eigenen PC (`http://127.0.0.1:8415`, von nirgendwo sonst erreichbar). Sie zeigt die laufende App auf jedem Board, zu dem sie
-passt, nebeneinander im selben Maßstab. Geschrieben wird im gewohnten Editor: Beim Speichern wird die App in wenigen Sekunden neu gebaut. Was der Compiler sagt,
-steht auf der Seite, und solange läuft die letzte gute Fassung weiter. Unter jedem Board steht das Urteil über das Layout und welcher Text abgeschnitten ist.
-`./factory.sh live ../meine-app` macht daraus eine Datei, die ohne Internet öffnet, zum Weitergeben oder für eine Website. Nötig ist Chrome oder Edge ab 137,
-Firefox ab 153 oder Safari ab 27.
+**[Das Studio](#das-studio-eine-app-ändern-und-sofort-sehen)** zeigt sie beim Schreiben auf jedem Board. `./factory.sh live ../meine-app` macht daraus eine Datei, die
+ohne Internet öffnet, zum Weitergeben oder für eine Website.
 
 Die App ist C mit einer Endlosschleife, wie auf dem Board. Wo sie wartet (`tgxs_wait()` oder in `tgxs_lvgl_run()`), gibt sie an den Browser ab und macht im
 nächsten Bild an derselben Stelle weiter. Zu sehen sind der Bildschirm und was ein Finger bewirkt, nicht das Tempo eines Boards und nicht seine anderen Teile.
@@ -288,13 +309,31 @@ beschrieben hat, hält den Build an.
 
 Die SBOM-Dateien darf jeder für alles verwenden (CC0 1.0). `build.sh` schreibt die SBOM zu jedem Image, mit `--all` auch die Seiten.
 
-## Was getestet ist (P1V1R15)
+### Woraus ein Board besteht
+
+[docs/BOMS.md](docs/BOMS.md) listet die Teile jedes Boards, `boms/*.cdx.json` ist dasselbe für Programme. Ausgangspunkt ist, was ein echtes Board geantwortet hat: Chip und
+Revision, Flash, Display- und Touch-Controller, die Adressen auf dem I2C-Bus. Was sich nicht fragen lässt, kommt aus dem Schaltplan des Herstellers. Bei jedem Teil
+steht, was davon zutrifft. Das kann auseinandergehen: Der Schaltplan des Waveshare 2.8B nennt ein Flash von Winbond, unser Board hat eines von XMC.
+
+Die **Integration BOM** führt beides zusammen: `<image>.<variante>.integration.cdx.json` neben jedem Image einer App sagt, welches Image auf welchem Board läuft, nennt
+SBOM und Board-Stückliste mit Nummer und SHA-256 und sagt zu jedem Teil, ob dieses Image es benutzt.
+
+- Keine Board-Liste ist vollständig, und die Datei sagt das auch: Widerstände, Stecker und das Glas des Displays fehlen.
+- Nichts darin unterscheidet dein Board von einem anderen derselben Art: keine MAC-Adresse, keine Seriennummer.
+- Schwachstellen stehen in keiner der drei Listen. Sie gehören in ein VEX-Dokument, das per BOM-Link auf jedes Teil zeigen kann.
+
+## Was getestet ist (P1V1R16)
+
+- P1V1R16: Das Studio mit seinen Dateien, in Chrome: ändern, speichern, ein Fehler und seine Zeile, zurück zum Anfang; es schreibt nichts außerhalb der App und nichts
+  für die Seite eines anderen. **Offen:** diese neue Seite unter Windows.
+- P1V1R16: Board-Stücklisten und Integration BOMs gegen das Schema von CycloneDX 1.6; jede Verknüpfung stimmt in Nummer und SHA-256; ein Board, das anders antwortet,
+  ergibt eine andere Liste. I2C des Freenove 4,0″ mit einem Ersatz für den Messchip. **Offen:** ein echtes Teil am Stecker P4.
+- P1V1R15 auf den Boards (29.12.2026): die Live-Seite; das Studio unter Windows ARM64, eine Datei geändert und zurückgeändert; das Ergebnis von `factory flash` auf einem Freenove; `probe`.
 
 - P1V1R15: Die Live-Vorschau in Chrome 159, alle vier Boards zugleich: beide Seiten des Smoketests, das Tippen auf den Kopf, der Punkt unter dem Finger; eine
   C++-App mit Worker; das Studio mit einer gespeicherten Datei, einem Tippfehler und seiner Korrektur. Mit Python für Windows (x64, unter Wine) entstehen Byte
-  für Byte dieselben Programme wie unter Linux. In QEMU: Die Probe für den ESP32-S3 sagt ohne Seriell-Brücke nichts auf dem UART; ein Wort vom PC während des
-  Starts hält den Start nicht mehr an (das tat es im Emulator; an einem Board nie gesehen). **Offen:** Firefox und
-  Safari; das Studio auf einem echten Windows-PC; die Probe mit ihrem neuen Ausgabeweg auf den Waveshare-Boards.
+  für Byte dieselben Programme wie unter Linux. In QEMU: Die Probe für den ESP32-S3 sagt ohne Seriell-Brücke nichts auf dem UART; ein Wort vom PC,
+  während die App startet, hält sie nicht an.
 - P1V1R14 an den Boards (28.12.2026): Das Image für das ws28b, absichtlich auf ein ws43b geflasht, hält bei der Boardprüfung an („GPIO 15 not pulled up“) und
   steuert nichts an; mit dem richtigen Image läuft das Board wieder. Smoketest mit dem kleineren Stack auf ws43b und fnk0114s, 3120 und 4736 von 7168 Bytes nie
   benutzt; der Ton-Task erstmals gemessen, 580 von 3072 Bytes benutzt; der Analyzer mit korrigiertem Lesen. Die Vorschau lief unter Windows ARM64.

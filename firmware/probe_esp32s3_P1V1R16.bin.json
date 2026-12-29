@@ -1,0 +1,1 @@
+{"probe": true, "target": "esp32s3", "version": "P1V1R16", "address": "ram", "boards": ["ws28b", "ws43b"], "file": "probe_esp32s3_P1V1R16.bin"}

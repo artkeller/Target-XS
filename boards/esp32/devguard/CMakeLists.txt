@@ -1,5 +1,5 @@
 # Target-XS - devguard: recognise a board from its device-file guard, shared by the Smoketest app and the analyzer
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 set(req esp_driver_gpio esp_driver_spi esp_driver_i2c log)
 if(NOT CONFIG_APP_BUILD_TYPE_PURE_RAM_APP)

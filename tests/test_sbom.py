@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the SBOM of each image, its page, and the READMEs of the folders
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at the released images in firmware/ and at the rules in tools/sbom.py."""
 import glob
@@ -120,7 +120,7 @@ def main():
     # the READMEs of the folders
     ok(not tgxs.readmes(), "every folder has its README, and it names what is there")
     with tempfile.TemporaryDirectory() as t:
-        for d in ("apps", "boards", "catalog", "docs", "governance", "prompt", "schema", "tests", "tools", "ui"):
+        for d in ("apps", "boards", "boms", "catalog", "docs", "governance", "prompt", "schema", "tests", "tools", "ui"):
             shutil.copytree(os.path.join(ROOT, d), os.path.join(t, d), ignore=shutil.ignore_patterns("out", "__pycache__", "firmware", "sdkconfig"))
         shutil.copy(os.path.join(ROOT, "README.md"), t)
         ok(not tgxs.readmes(t), "the same in a copy")

@@ -365,7 +365,7 @@ output and works from it.
 
 ```
 ./factory.sh fits ../my-app                       which boards the app fits, its layout and the ergonomic verdict on each
-./factory.sh studio ../my-app                     the real app live in the browser on every board; built again when a file is saved
+./factory.sh studio ../my-app                     its files beside the app itself, running on every board: change, save, see
 ./factory.sh preview ../my-app                    the real app on the PC: a picture per board, all boards at true size
         --no-time                                 on a board whose clock is not set
         --tap 50,70@500 --shot settings@900       a finger at 50 % / 70 % after 500 ms, a further picture after 900 ms

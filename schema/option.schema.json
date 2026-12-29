@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/option.schema.json",
   "title": "Target-XS option: a part a user adds to a board",
-  "description": "Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",

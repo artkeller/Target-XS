@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Target-XS - an SBOM as a page to look at: made with CycloneDX Sunshine, one HTML file that opens offline
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
-    python tools/sbom_report.py <file.cdx.json> ...      writes <file>.sbom.html beside each
+    python tools/sbom_report.py <file.cdx.json> ...      writes <file>.sbom.html beside each (an Integration BOM as well)
     python tools/sbom_report.py --relock                 fetches the web libraries anew and rewrites their list
 
 1. Sunshine (tools/third_party/sunshine) must have the SHA-256 written below; a changed file is not run. It imports
@@ -22,8 +22,8 @@ import sys
 import tarfile
 import urllib.request
 
-VERSION = "P1V1R15"
-MAGIC = "TGXS-P1V1R15-20261228"
+VERSION = "P1V1R16"
+MAGIC = "TGXS-P1V1R16-20261229"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SUNSHINE = os.path.join(HERE, "third_party", "sunshine", "sunshine.py")
@@ -51,8 +51,10 @@ FOOTER = ('<div style="position:fixed;left:0;bottom:26px;padding:4px 10px;font:1
 
 # Sunshine counts vulnerabilities; here nobody looked for any, and a zero must not read like a clean result
 NOTE = ('<div style="margin:12px 20px;padding:10px 14px;background:#fff3cd;color:#533f03;border-radius:4px;font:15px sans-serif"><b>Vulnerabilities were not looked up.</b> '
-        "The zeros below mean &ldquo;not checked&rdquo;, not &ldquo;none&rdquo;. This page shows what is in the image. "
-        "<b>tgxs:bytes</b> says how much of each part the linker kept.</div>")
+        "The zeros below mean &ldquo;not checked&rdquo;, not &ldquo;none&rdquo;. %s</div>")
+IN_IMAGE = "This page shows what is in the image. <b>tgxs:bytes</b> says how much of each part the linker kept."
+IN_DEVICE = ("This page shows a board with an image on it. <b>tgxs:used_by_image</b> says which parts of the board the image uses. The software inside the image "
+             "is in the image's own SBOM, how each part of the board is known is in the board BOM; both are named here by number and SHA-256.")
 
 
 def sha256(raw):
@@ -127,7 +129,7 @@ def page(sbom, have):
             os.remove(tmp)
 
     # our own lines first: the libraries put in below contain <body> and </body> as text as well
-    html, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + NOTE, html, count=1)
+    html, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + NOTE % (IN_DEVICE if ".integration." in os.path.basename(sbom) else IN_IMAGE), html, count=1)
     if not n:
         raise SystemExit("sbom report: the page has no <body>")
     end = html.rfind("</body>")

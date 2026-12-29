@@ -1,5 +1,5 @@
 # Target-XS - the stacks of the tasks, set from what was measured on the boards, not estimated
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # used: the most a task ever used on each board, in bytes: its size less "never used" in the log (FreeRTOS fills a stack

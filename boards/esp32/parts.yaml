@@ -1,0 +1,50 @@
+# Target-XS - the hardware parts the boards are made of, for the bills of materials (tools/boardbom.py)
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Part names and makers are trademarks of their owners; not affiliated.
+#
+# use: what makes an image use the part: a capability of catalog/capabilities.yaml (the image must have asked for it),
+#      always (no image runs without it), itself (works without the program) or never (our code does not touch it).
+# maker is left out where neither the schematic nor the part's name says it. runs: the part runs code of its own.
+parts:
+  # controllers of the display and the touch
+  st7789:    {name: ST7789, maker: Sitronix, what: display controller, use: display}
+  st7796:    {name: ST7796, maker: Sitronix, what: display controller, use: display}
+  st7701:    {name: ST7701, maker: Sitronix, what: display controller, use: display}
+  rgb_only:  {name: display panel, what: "display panel on RGB timing alone; its controller is not named by the vendor", use: display}
+  xpt2046:   {name: XPT2046, what: resistive touch controller, use: touch}
+  gt911:     {name: GT911, maker: Goodix, what: capacitive touch controller, use: touch, runs: firmware}
+  # on the I2C bus
+  tca9554:   {name: TCA9554PWR, maker: Texas Instruments, what: port expander, use: always}
+  ch422g:    {name: CH422G, maker: WCH (Nanjing Qinheng Microelectronics), what: port expander, use: always}
+  qmi8658:   {name: QMI8658C, maker: QST Corporation, what: motion sensor, use: imu}
+  pcf85063:  {name: PCF85063ATL, maker: NXP Semiconductors, what: real-time clock, use: rtc}
+  # to the outside
+  ch340:     {name: CH340C, maker: WCH (Nanjing Qinheng Microelectronics), what: USB to serial converter, use: always}
+  tja1051:   {name: TJA1051T/3, maker: NXP Semiconductors, what: CAN transceiver, use: can}
+  sp3485:    {name: SP3485EN, maker: MaxLinear, what: RS485 transceiver, use: rs485}
+  pc817x:    {name: PC817X3CSP9F, maker: Sharp, what: optocouplers of the isolated inputs and outputs, use: never, count: 2}
+  pc814x:    {name: PC814X1CSP9F, maker: Sharp, what: optocouplers of the isolated inputs and outputs, use: never, count: 2}
+  sc8002b:   {name: SC8002B, what: audio amplifier, use: sound}
+  # power
+  tp4054:    {name: TP4054, what: lithium battery charger, use: itself}
+  eta6098:   {name: ETA6098, what: lithium battery charger, use: itself}
+  cs8501:    {name: CS8501, what: lithium battery charger and booster, use: itself}
+  me6217:    {name: ME6217C33M5G, what: 3.3 V regulator, use: itself}
+  mp1605:    {name: MP1605G, maker: Monolithic Power Systems, what: 3.3 V converter, use: itself}
+  ap3032:    {name: AP3032KTR-G1, maker: Diodes Incorporated, what: switching regulator, use: itself}
+  sy8293:    {name: SY8293FCC, maker: Silergy, what: switching regulator, use: itself}
+  sgm2212:   {name: SGM2212-3.3, maker: SG Micro, what: 3.3 V regulator, use: itself}
+
+# the flash, by the identity it answers with (JEDEC: maker, type, size). An identity is shared by sisters of a part.
+flash:
+  "C46016": {name: GT25Q32, maker: Giantec Semiconductor, source: "flashrom, include/flashchips.h: GIANTEC_GT25Q32"}
+  "204018": {name: XM25QH128C or XM25QH128D, maker: XMC (Wuhan Xinxin Semiconductor Manufacturing), source: "flashrom, include/flashchips.h: XMC_XM25QH128C; ESP-IDF lists it among the XMC chips"}
+  "464018": {name: XMC flash 464018, maker: XMC (Wuhan Xinxin Semiconductor Manufacturing), source: "ESP-IDF, spi_flash_hpm_enable.c: listed among the XMC chips, without the name of the part"}
+
+# the chip, by its target, the package number in its fuses and the major revision
+chips:
+  - {target: esp32, package: "1", revision: "3", name: ESP32-D0WD-V3, cpe: "cpe:2.3:h:espressif:esp32-d0wd-v3:-:*:*:*:*:*:*:*"}
+  - {target: esp32s3, package: "0", revision: "0", name: ESP32-S3 (QFN56)}
+psram:
+  AP_3v3: {name: PSRAM in the chip's package, maker: AP Memory}

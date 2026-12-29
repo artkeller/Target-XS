@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -13,8 +13,9 @@
 # <app>/out/<id>/gen, the app is built in <app>/out/<id>/build. One merged image per board goes to the firmware/ of
 # the app's home - this folder for the apps in apps/, the app's own folder for any other - with its SHA-256 and
 # address, and a report of what it takes: flash, fixed memory, stacks (<image>.size.md, tools/sizes.py).
-# Each image also gets its SBOM, <image>.cdx.json (tools/sbom.py), and --all a page to look at from each, <image>.sbom.html
-# (tools/sbom_report.py; its web libraries are fetched once into _local/webassets).
+# Each image also gets its SBOM, <image>.cdx.json (tools/sbom.py), that of an app also its Integration BOM,
+# <image>.<variant>.integration.cdx.json (tools/boardbom.py: the image together with the board), and --all a page to
+# look at from each, .sbom.html (tools/sbom_report.py; its web libraries are fetched once into _local/webassets).
 # An app with "ui: lvgl" gets LVGL, fetched once into _local/ (tools/lvgl.py).
 # A board that lacks what the app requires is skipped, with the reason, and has no image; --all writes the release
 # list firmware/release_<app>_<version>.json.
@@ -52,7 +53,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R15"
+VERSION="P1V1R16"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -140,7 +141,7 @@ build_one() {
     "$PY" "$HERE/tools/tgxs.py" gen "$id" "$out/gen" --app "$APP_DIR/" >/dev/null || rc=$?
     if [ $rc -eq 3 ]; then
         # the app does not fit this board (tgxs said why): no image, not in the release
-        rm -f "$img"* "${img%.bin}".size.* "${img%.bin}".cdx.json "${img%.bin}".sbom.html
+        rm -f "$img"* "${img%.bin}".size.* "${img%.bin}".cdx.json "${img%.bin}".sbom.html "${img%.bin}".*.integration.*
         return 3
     fi
     [ $rc -eq 0 ] || return $rc
@@ -172,7 +173,10 @@ build_one() {
     local took
     took="$(python "$HERE/tools/sizes.py" "$out/build" "$out/gen" "$out/sdkconfig" "$APP_NAME" "$id" "$APP_VERSION" "${img%.bin}")" && say "$took"
     local SBOM_MORE=(--app-dir "$APP_DIR" --board "$id" --lvgl "$LVGL")
-    sbom "$img" "$out" "$APP_NAME" "$target" "$APP_VERSION"
+    sbom "$img" "$out" "$APP_NAME" "$target" "$APP_VERSION" || return 1
+    # with the board it runs on: the Integration BOM (tools/boardbom.py)
+    took="$("$PY" "$HERE/tools/boardbom.py" integrate "${img%.bin}.cdx.json" --board "$id" --app "$APP_DIR/")" || return 1
+    say "$took"
 }
 
 # the board analyzer: one image per chip target with the guards of all boards of that target
@@ -227,7 +231,7 @@ release_list() {
     local f="$FW/release_${APP_NAME}_${APP_VERSION}.json" first=1 id
     mkdir -p "$FW"
     {
-        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261228",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
+        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261229",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             [ $first -eq 1 ] || printf ',\n'
             first=0
@@ -255,7 +259,7 @@ case "$1" in
             [ $rc -eq 0 ] || [ $rc -eq 3 ] || exit $rc
         done
         release_list
-        if [ "$APP_HOME" = "$HERE" ]; then sbom_pages "$FW"/*_"$VERSION".cdx.json; else sbom_pages "$FW"/"$APP_NAME"_*_"$APP_VERSION".cdx.json; fi ;;
+        if [ "$APP_HOME" = "$HERE" ]; then sbom_pages "$FW"/*_"$VERSION".cdx.json "$FW"/*_"$VERSION".*.integration.cdx.json; else sbom_pages "$FW"/"$APP_NAME"_*_"$APP_VERSION".cdx.json "$FW"/"$APP_NAME"_*_"$APP_VERSION".*.integration.cdx.json; fi ;;
     --analyzers)
         for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done ;;
     *)

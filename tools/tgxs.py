@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -51,8 +51,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R15"
-MAGIC = "TGXS-P1V1R15-20261228"
+VERSION = "P1V1R16"
+MAGIC = "TGXS-P1V1R16-20261229"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -354,7 +354,7 @@ def check(root=ROOT):
 # ---- the README of each folder, for whoever changes something there --------------------------------------
 READMES = ("apps/smoketest", "boards/esp32", "boards/esp32/analyzer", "boards/esp32/app", "boards/esp32/battery", "boards/esp32/board",
            "boards/esp32/devguard", "boards/esp32/devices", "boards/esp32/lvgl_port", "boards/esp32/options", "boards/esp32/planned", "boards/esp32/probe",
-           "boards/esp32/timekeep", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts")
+           "boards/esp32/timekeep", "boms", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts")
 README_PARTS = ("What is here", "How it works", "How it connects", "If you change something", "What not to touch")
 README_MARK = "> **For developers.** This explains the folder you are in, not the project."
 
@@ -386,7 +386,7 @@ def readmes(root=ROOT):
             if not os.path.exists(os.path.join(top, link)):
                 errs.append("%s/README.md: the link to %s leads nowhere" % (p, link))
         # every file named from the top of the repository must be there as well
-        for n in re.findall(r"`((?:apps|boards|catalog|docs|governance|prompt|schema|tests|tools|ui)/[\w./-]+)`", text):
+        for n in re.findall(r"`((?:apps|boards|boms|catalog|docs|governance|prompt|schema|tests|tools|ui)/[\w./-]+)`", text):
             if not os.path.exists(os.path.join(root, n)):
                 errs.append("%s/README.md: names %s, which is not there" % (p, n))
     return errs

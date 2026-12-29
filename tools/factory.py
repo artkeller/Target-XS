@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -49,8 +49,8 @@
                                                            afterwards the app's board check is read from the log
                                                            and the clock is set
     python tools/factory.py fits    <app>                  no board needed: which boards an app fits, its layout and verdict on each
-    python tools/factory.py studio  <app> [...]            no board needed: the app live in the browser on every board, built again
-                                                           when a file is saved (tools/studio.py); live <app>: one file of it
+    python tools/factory.py studio  [<app>] [...]          no board needed: the files of an app beside the app itself, running on every
+                                                           board: change, save, see (tools/studio.py; no name: the Smoketest); live <app>: one file of it
     python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux:
                                                            needs gcc; switches: python tools/preview.py)
     python tools/factory.py recal   [--port P]             erase the board's NVS (where the Smoketest keeps its touch
@@ -90,8 +90,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R15"
-MAGIC = "TGXS-P1V1R15-20261228"
+VERSION = "P1V1R16"
+MAGIC = "TGXS-P1V1R16-20261229"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -737,8 +737,29 @@ OPT_STATES = {"found": "found", "no_answer": "no answer", "other": "something el
               "no_port": "not possible: no I2C a user can reach on this board", "port_unknown": "not looked for: whether the board has an I2C port is not known yet"}
 
 
+def _options_board(dev_id):
+    """which board answered and what its I2C is, in words: (lines, does our data name an I2C port?)"""
+    try:
+        import tgxs
+        d = tgxs.resolve(dev_id, tgxs.raw_all())
+    except (ImportError, OSError, KeyError, ValueError):
+        return ["factory: the board is a %s" % dev_id], None
+    p, i = d.get("i2c_port") or {"reach": "unknown"}, d.get("i2c")
+    if p["reach"] == "yes":
+        plugs = [c["name"] for c in d.get("connectors", []) if {"SDA", "SCL"} <= set(c.get("pins", []))]
+        t = "I2C for added parts: yes, SDA GPIO%d, SCL GPIO%d%s" % (i["sda"], i["scl"], ", at: " + ", ".join(plugs) if plugs else "")
+    else:
+        t = "I2C for added parts: " + {"no": "none on this board", "unknown": "not known yet"}[p["reach"]]
+    return ["factory: the board is a %s (%s)" % (d["name"], dev_id), "  " + t], p["reach"] == "yes"
+
+
 def _options_report(line):
-    """say what 'TGXS options: board=<id> <part>=<state>[@<address>] ...' means; the catalog names the parts"""
+    """say what 'TGXS options: board=<id> <part>=<state>[@<address>] ...' means; the catalog names the parts.
+    Returns True if the firmware on the board knows less of its I2C than this release"""
+    lines, port = _options_board(line.split()[0].partition("=")[2])
+    for l in lines:
+        say(l)
+    old = False
     known = {}
     try:
         import yaml
@@ -753,6 +774,8 @@ def _options_report(line):
         state, _, addr = v.partition("@")
         o = known.get(k, {})
         t = OPT_STATES.get(state, state)
+        if port and state in ("no_port", "port_unknown"):
+            old, t = True, "not looked for: the firmware on the board does not know its I2C port yet"
         if addr:
             via = [a.get("via") for a in o.get("addrs", []) if a["addr"] == int(addr, 16)]
             t += " at %s%s" % (addr, " behind an address translator" if state == "found" and via and via[0] else "")
@@ -761,6 +784,9 @@ def _options_report(line):
         if state == "found" and o.get("status") == "untested":
             t += " (first of its kind here: compare its values with a multimeter)"
         say("  added part: %s: %s" % (o.get("name", k), t))
+    if old:
+        say("factory: this release knows the port: 'factory flash' once, then 'factory options' again")
+    return old
 
 
 def options(port, max_s=12):
@@ -784,8 +810,8 @@ def options(port, max_s=12):
                 if VERB >= 2:
                     print("  | " + line)
                 if line.startswith("TGXS options: ") and "=" in line:
-                    _options_report(line[len("TGXS options: "):])
-                    say("factory: kept on the board; apps use it from now on")
+                    if not _options_report(line[len("TGXS options: "):]):
+                        say("factory: kept on the board; apps use it from now on")
                     return 0
     finally:
         ser.close()

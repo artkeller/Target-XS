@@ -1,5 +1,5 @@
 # Target-XS - the capability catalog: the words apps and boards share
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Platform-neutral: a capability names what a board offers, never a chip, a pin or a bus. An app's manifest

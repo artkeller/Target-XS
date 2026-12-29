@@ -1,6 +1,6 @@
 # The tools on the PC
 
-<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -13,7 +13,7 @@
 | `preview.py` | the app's screen on every board, as pictures |
 | `preview/` | the stand-ins the preview is compiled with |
 | `live.py` | the app running in the browser, on every board, as one file |
-| `studio.py` | the same for your own work: builds again when a file is saved |
+| `studio.py` | the same beside the files of the app: change one, save, and it is built again |
 | `live/` | the page and what runs the app in it |
 | `factory.py` | everything that talks to a board; behind `factory.cmd` and `factory.sh` |
 | `imagecheck.py` | what is inside a backup of the flash |
@@ -23,6 +23,7 @@
 | `sbom.py` | what an image is made of, after each build |
 | `sbom_parts.yaml` | the parts of others an image can contain, by where their sources lie |
 | `sbom_report.py` | a page to look at from an SBOM |
+| `boardbom.py` | what a board is made of, and the Integration BOM of an image with its board |
 | `sbom_assets.lock.json` | the web libraries of that page, with SHA-256 |
 | `third_party/` | CycloneDX Sunshine, unchanged |
 | `lvgl.py` | fetches LVGL, pinned to one commit |
@@ -42,13 +43,14 @@ Two kinds. Tools you call: `tgxs.py`, `resolve.py`, `preview.py`, and `factory.p
 
 ## How it connects
 
-- `build.sh` calls `tgxs.py gen`, then ESP-IDF, then `sizes.py` and `sbom.py`, and with `--all` `sbom_report.py`.
+- `build.sh` calls `tgxs.py gen`, then ESP-IDF, then `sizes.py`, `sbom.py` and for an app `boardbom.py`, and with `--all` `sbom_report.py`.
 - Only `factory.py` opens a serial port, and only while a command runs.
 
 ## If you change something
 
 - Each file says in its first lines what it does and how it is called.
 - A new library in an image: `sbom.py` stops when it does not know a ready-made library. Say in `sbom_parts.yaml` whose it is.
+- A new part on a board: `boards/esp32/parts.yaml`, then `python tools/boardbom.py boards`.
 - `tests/run_tests.sh`; for `factory.py` above all `tests/test_factory_qemu.py`.
 
 ## What not to touch

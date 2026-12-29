@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - what an app takes on a board: flash, fixed memory and stacks, by who takes it
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/sizes.py <build folder> <generated folder> <sdkconfig> <app> <board> <version> <report without ending>
@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-MAGIC = "TGXS-P1V1R15-20261228"
+MAGIC = "TGXS-P1V1R16-20261229"
 OURS = ("board", "lvgl_port", "timekeep", "battery", "options", "devguard")
 # in this order in the report
 GROUPS = {"app": "the app itself", "fonts": "fonts", "lvgl": "LVGL", "target_xs": "Target-XS (board, clock, options)",

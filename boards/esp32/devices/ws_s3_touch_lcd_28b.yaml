@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-2.8B
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Grade of each fact: vendor (vendor documentation), measured (seen on our board), derived (worked out,
 # not yet confirmed). Waveshare is a trademark of its owner; not affiliated.
@@ -13,6 +13,8 @@ sources:
   - {what: product page and wiki, url: "https://www.waveshare.com/esp32-s3-touch-lcd-2.8b.htm"}
   - {what: MCS4-Twin board support (board_ws28b.cpp), url: "https://github.com/artkeller/MCS4-Twin"}
 chip: {target: esp32s3, flash_mb: 16, app_mb: 6, psram_mb: 8, psram: octal, usb: native, grade: measured}
+flash_in_schematic: W25Q128J
+parts: [eta6098, mp1605]           # from the schematic
 i2c: {sda: 15, scl: 7, hz: 400000, grade: measured}
 i2c_port:                          # where a user can connect an I2C part
   reach: "yes"

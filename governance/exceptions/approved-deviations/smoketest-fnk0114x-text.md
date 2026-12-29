@@ -11,8 +11,8 @@ accepted: {mm: 1.76}
 reason: "400 mm and 16' were synthetic values; the shortfall at 400 mm was under 5 %; at 300 mm a good solution"
 by: Thomas Walloschke
 date: 2026-12-26
-version: P1V1R15
-magic: TGXS-P1V1R15-20261228
+version: P1V1R16
+magic: TGXS-P1V1R16-20261229
 ---
 
 # Smoketest on the Freenove boards: text below the recommendation

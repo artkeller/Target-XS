@@ -1,5 +1,5 @@
 # Target-XS - Freenove ESP32 Display 4.0" (FNK0114S, ST7796)
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Freenove is a trademark of its owner; not affiliated.
 id: fnk0114s
@@ -8,8 +8,9 @@ vendor: Freenove
 model: FNK0114S (printed a1b0)
 status: tested
 extends: fnk0114b                  # same board, other panel, backlight and touch wiring
-replace: [touch, guard]            # these two are stated whole here
+replace: [touch, guard, i2c_port]  # these are stated whole here
 sources:
+  - {what: schematic 4.0inch_ESP32-32E_E32R40T_E32N40T_Schematic.pdf in Datasheet/4.0inch_ST7796_V1.0/Schematic, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
   - {what: TFT_eSPI set-up FNK0114S_4.0_320x480_ST7796.h in Libraries/FNK0114S_4.0inch_ST7796/TFT_eSPI_Setups_v1.4.zip, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
 display:
   size: {diag_in: 4.0, grade: vendor, source: "vendor's product name: 4.0 inch"}
@@ -49,7 +50,17 @@ sound:
   amp_enable: {pin: 4, active_low: true}
   grade: derived
   default_on: true
-i2c_port: {reach: unknown, grade: derived, note: "a shop lists an I2C port for the 4.0-inch board; which pins and plug is not checked yet"}
+i2c: {sda: 32, scl: 25, hz: 400000, grade: vendor}
+i2c_port:                          # where a user can connect an I2C part
+  reach: "yes"
+  taken: []
+  grade: vendor
+  note: "plug P4 (schematic): SDA GPIO32, SCL GPIO25, 10 kOhm pull-ups on the board, which our board shows as well (2026-12-28); nothing of the board itself is on this bus"
+connectors:
+  - {name: battery, family: mx125, grade: vendor, note: "the vendor warns that batteries come with either polarity"}
+  - {name: speaker, family: mx125, grade: vendor, note: "the same type as the battery's: do not mix them up"}
+  - {name: "P4 (I2C)", family: mx125, pins: [3V3, SDA, SCL, GND], grade: derived, note: "signals from the schematic, pitch not measured"}
+storage: {kind: tf, cs: 5, grade: vendor, note: "TF card slot (schematic): clock GPIO18, MISO 19, MOSI 23, 10 kOhm pull-ups; SPI plug P3 is on the same lines, with GPIO 21 as its select; not used by our firmware yet"}
 led: {kind: rgb_gpio, r: 22, g: 16, b: 17, active_low: true, grade: derived, note: "as on the FNK0114B (measured there); not yet checked on this board"}
 guard:
   chip: esp32

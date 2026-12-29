@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/board.schema.json",
   "title": "Target-XS device (after extends is resolved)",
-  "description": "Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",
@@ -1148,6 +1148,39 @@
           "type": "string"
         }
       }
+    },
+    "module": {
+      "type": "object",
+      "description": "the module that carries chip and flash, as the vendor's schematic names it",
+      "required": [
+        "name",
+        "grade"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "maker": {
+          "type": "string"
+        },
+        "grade": {
+          "$ref": "#/$defs/grade"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "description": "parts of the board no other field implies (power, transceivers), by their id in boards/esp32/parts.yaml; for the board's bill of materials",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "uniqueItems": true
+    },
+    "flash_in_schematic": {
+      "type": "string",
+      "description": "the flash the vendor's schematic names; the bill of materials states where the board answers as another one"
     }
   }
 }

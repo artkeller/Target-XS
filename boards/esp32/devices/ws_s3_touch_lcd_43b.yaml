@@ -1,5 +1,5 @@
 # Target-XS - Waveshare ESP32-S3-Touch-LCD-4.3B
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Waveshare is a trademark of its owner; not affiliated.
 id: ws43b
@@ -11,6 +11,8 @@ sources:
   - {what: vendor documentation, url: "https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B"}
   - {what: schematic, url: "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3B/ESP32-S3-Touch-LCD-4.3B-Sch.pdf"}
 chip: {target: esp32s3, flash_mb: 16, app_mb: 6, psram_mb: 8, psram: octal, usb: native, grade: vendor}
+module: {name: ESP32-S3-WROOM-1-N16R8, maker: Espressif Systems, grade: vendor}
+parts: [tja1051, sp3485, pc817x, pc814x, cs8501, ap3032, sy8293, sgm2212]   # from the schematic
 i2c: {sda: 8, scl: 9, hz: 400000, grade: vendor}
 i2c_port:                          # where a user can connect an I2C part
   reach: "yes"

@@ -2,7 +2,7 @@
 
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
 pixels, with resistive or capacitive touch, with or without PSRAM.
@@ -16,7 +16,7 @@ What the displays above show is not drawn for the picture: it is the output of t
 boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
 
 **Try it without a board:** download [docs/live.html](docs/live.html) and open it in a browser. The Smoketest runs there on all four boards at once, and you
-can tap the screens.
+can tap the screens. To change it as well: [the studio](#the-studio-change-an-app-and-see-it-at-once).
 
 ## Find your way
 
@@ -28,6 +28,7 @@ can tap the screens.
 | set the clock | `factory settime`, [the clock](#the-clock) |
 | use a battery or a part you added | [added parts and the battery](#added-parts-and-the-battery) |
 | add a board, a part or a plug | the end of [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
+| change an app and see it at once, without a board | [the studio](#the-studio-change-an-app-and-see-it-at-once) |
 | write an app, by hand or with an AI | [your own app](#your-own-app-by-hand-or-with-an-ai) |
 | know what is inside an image | [what an image is made of](#what-an-image-is-made-of) |
 | change Target-XS itself | the README in each folder, starting with [boards/esp32](boards/esp32/README.md) and [tools](tools/README.md) |
@@ -46,9 +47,33 @@ board test) and, later, MCS4-Twin.
 
 Deutsch: [README.de.md](README.de.md)
 
+## The studio: change an app and see it at once
+
+```
+factory.cmd studio                      the Smoketest, the app that comes with Target-XS
+factory.cmd studio ..\my-app            your own app: its folder            (Linux, macOS: ./factory.sh studio ...)
+```
+
+![The studio: on the left a file of the app, on the right the app on four boards, with the bar just made orange](docs/studio.png)
+
+It opens a page in your browser. You need no board, no cable and no development environment; the first start fetches a compiler (about 100 MB) into this folder.
+
+- **On the right is the app itself**, not a picture of it. It runs on every board it fits, in true size to each other, and you can tap the screens.
+- **On the left are the files it is made of**, with their folder and a line on what each is for. Click one and change it.
+- **Save, and a few seconds later all boards show it.** The app starts again from its beginning.
+
+To try it: open `main/page_smooth.c`, look for `{0xFF0000, "R"}`, make it `{0xFF8000, "O"}` and save. Tap the top of a board to get to page 2: the red bar is
+orange, on all four. "Back to the start" undoes it.
+
+If you make a mistake, the message of the compiler stands above the text and leads to the line; the last good app keeps running. Under each board you see whether the
+layout is good to read there and which text is cut off. So one change is checked on four boards before you flash one.
+
+You can write in any other editor as well: the studio notices when a file is saved. The page is reachable from your PC only, touches nothing but the files of this one app, and is
+gone after Ctrl+C. It needs Chrome or Edge from 137, Firefox from 153 or Safari from 27.
+
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R15:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R16:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -85,7 +110,7 @@ boards/esp32/timekeep/        the clock service: UTC in the RTC, local time by z
 boards/esp32/analyzer/        the board analyzer (ESP-IDF), one image per chip target
 tools/tgxs.py                 check, list, show, caps, match, app, options, release, gen, boards, target, docs
 tools/resolve.py              the resolver: an app's design mapped to each board, with an ergonomic verdict
-tools/studio.py               your app live in the browser while you write it; tools/live.py makes one page of it to pass on
+tools/studio.py               the files of an app beside the app itself, on every board: change, save, see; tools/live.py makes one page of it to pass on
 tools/preview.py              the app's screen on every board as pictures, before anything is flashed
 tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log, probe, marks, doctor, release (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
@@ -93,6 +118,7 @@ docs/settime.html             sets a board's clock from the browser (Web Serial)
 tools/mkhero.py               makes docs/hero.png, the picture at the top, from the preview
 tools/mkmodel.py              makes docs/target-xs-model.md; tools/lvgl.py fetches LVGL, tools/mkuifont.py makes ui/fonts
 tools/sbom.py                 what an image is made of (SBOM); tools/sbom_report.py makes a page to look at from it
+tools/boardbom.py             what a board is made of (boms/), and an image together with its board (Integration BOM)
 build.sh                      builds an app (default: the Smoketest) and the analyzers
 docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
 docs/target-xs-model.md       Target-XS for whoever writes an app without this repository (generated)
@@ -149,7 +175,7 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R15.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R16.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -405,7 +431,7 @@ files. Put them into a folder beside this one, then:
 
 ```
 ./factory.sh fits ../my-app                  which boards it fits, its layout and verdict on each
-./factory.sh studio ../my-app                the real app live in the browser, on every board: tap it, and it is built again when you save
+./factory.sh studio ../my-app                its files beside the app itself, running on every board: change, save, see
 ./factory.sh preview ../my-app               the same as pictures, with a report: look before you flash
 ./build.sh --app ../my-app --all             the images, into ../my-app/firmware
 ./factory.sh flash --app ../my-app           finds out the board and flashes the image for it
@@ -414,10 +440,8 @@ files. Put them into a folder beside this one, then:
 and give what they say back to the AI. `studio` and, on Windows, `preview` fetch their compiler once (about 100 MB); on Linux `preview` uses gcc. All the tools
 need goes into `_local/`, nothing is installed.
 
-**The studio** is a page on your own PC (`http://127.0.0.1:8415`, reachable from nowhere else) that runs the app on every board it fits, side by side at one
-scale. Keep writing in the editor you like: when you save, the app is built again, in a few seconds. What the compiler says stands on the page, and the last
-good version keeps running meanwhile. Under each board it says how the layout is judged and which text is cut off. `./factory.sh live ../my-app` makes one
-file of it that opens offline, to pass on or to put on a website. It needs Chrome or Edge from 137, Firefox from 153 or Safari from 27.
+**[The studio](#the-studio-change-an-app-and-see-it-at-once)** shows it on every board while you write. `./factory.sh live ../my-app` makes one file of it that opens
+offline, to pass on or to put on a website.
 
 The app is C with an endless loop, as on the board. Where it waits (`tgxs_wait()`, or inside `tgxs_lvgl_run()`), it yields to the browser and goes on at the
 same place in the next frame. It shows the screen and what a finger does, not the speed of a board and not its other parts.
@@ -473,7 +497,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R15.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R16.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -503,7 +527,7 @@ the source under which licence it stands. Each part says how many bytes of it we
 
 - The time stamp is the release date, so the same sources give the same SBOM.
 - Vulnerabilities are not in it. They change, the image does not. The page counts them, and its zeros mean "not looked up".
-- The chip, its ROM and the other parts on the board are not in it. They belong to the board, not to the image.
+- The chip, its ROM and the other parts on the board are not in it. They belong to the board, not to the image: see below.
 - For an app of your own: the licence comes from the `SPDX-License-Identifier` line in its sources. Without one the SBOM says "not stated".
 
 The SBOM files may be used by anybody for anything (CC0 1.0). `build.sh` writes the SBOM with each image, and `--all` also the pages:
@@ -512,13 +536,31 @@ The SBOM files may be used by anybody for anything (CC0 1.0). `build.sh` writes 
 python tools/sbom_report.py ../my-app/firmware/<image>.cdx.json
 ```
 
-## What is tested (P1V1R15)
+### What a board is made of
+
+[docs/BOMS.md](docs/BOMS.md) lists the parts of each board; `boms/*.cdx.json` is the same for programs. The list starts from what a real board answered: its chip and
+revision, its flash, the display and touch controllers, the addresses on its I2C bus. The vendor's schematic adds the parts that cannot be asked. Each part says
+which of the two it was. That can differ: the schematic of the Waveshare 2.8B names a Winbond flash, our board has one by XMC.
+
+The **Integration BOM** puts the two together: `<image>.<variant>.integration.cdx.json` beside each image of an app says which image runs on which board, names the
+SBOM and the board BOM by number and SHA-256, and says for every part whether this image uses it. A note about a CAN transceiver matters less where no program talks to it.
+
+- No list of a board is complete, and the file says so: resistors, plugs and the glass of the panel are missing.
+- Nothing in it tells your board from another of its kind: no MAC address, no serial number.
+- Vulnerabilities are in none of the three. They belong into a VEX document, which can point to each part by its BOM-Link.
+
+## What is tested (P1V1R16)
+
+- P1V1R16: the studio with its files, in Chrome: change, save, an error and its line, back to the start; it writes nothing outside the app, and nothing for another
+  site's page. **Open:** this new page on Windows.
+- P1V1R16: board BOMs and Integration BOMs against the CycloneDX 1.6 schema; every link between them holds by number and SHA-256; a board that answers differently
+  gives another list. The I2C of the Freenove 4.0" with a stand-in for the gauge. **Open:** a real part on its plug P4.
+- P1V1R15 on the boards (2026-12-29): the live page; the studio on Windows ARM64, a file changed and changed back; the verdict of `factory flash` on a Freenove; the probe.
 
 - P1V1R15: the live preview in Chrome 159, all four boards at once: both pages of the Smoketest, the tap on the top, the dot under the finger; a C++ app with
   a worker; the studio with a file saved, a typing error and its repair. Made with Python for Windows (x64, under Wine) the programs in the page are byte for
   byte the same as on Linux. In QEMU: the probe for the ESP32-S3 without a serial bridge says nothing on the UART; a word from the
-  PC while a board is still starting no longer stops the start (it did, in the emulator; not seen on a board). **Open:** Firefox and Safari; the studio
-  on a real Windows PC; the probe with its new way out on the Waveshare boards.
+  PC while the app is starting does not stop it.
 - P1V1R14 on the boards (2026-12-28): the image for the ws28b, flashed to a ws43b on purpose, stops at the board check ("GPIO 15 not pulled up") and drives
   nothing; the right image brings the board back. Smoketest with the smaller stack on ws43b and fnk0114s, 3120 and 4736 of 7168 bytes never used; the sound
   task measured for the first time, 580 of 3072 bytes used; the analyzer with its corrected reading. The preview ran on Windows ARM64.

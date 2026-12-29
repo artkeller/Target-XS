@@ -1,5 +1,5 @@
 # Target-XS - option: MAX17048 battery gauge (tested against a stand-in only)
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # An option is a part a user adds to a board. The analyzer looks for it once, only at addresses the board leaves
 # free, and only by reading its identity; the result is kept on the board as a profile and the apps use that.

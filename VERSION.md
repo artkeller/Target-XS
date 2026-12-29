@@ -2,16 +2,30 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R15** (P1 = proof of concept, V1 = first version, R15 = its sixteenth release) |
-| Magic | `TGXS-P1V1R15-20261228` |
+| Version | **P1V1R16** (P1 = proof of concept, V1 = first version, R16 = its seventeenth release) |
+| Magic | `TGXS-P1V1R16-20261229` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
-| Date | 2026-12-28 |
+| Date | 2026-12-29 |
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R15
+## New in P1V1R16
+
+**What a board is made of: from what it answers, not only from its data sheet.**
+
+- `boms/` and `docs/BOMS.md`: a bill of materials for each of the four boards (CycloneDX 1.6). Every part says how it is known: measured,
+  from the vendor's schematic, or looked up. First find: the 2.8B's schematic names a Winbond flash, our board answers as one by XMC.
+- `firmware/<image>.<variant>.integration.cdx.json`, the Integration BOM: which image on which board, both named by number and SHA-256, and
+  which parts of the board the image uses or leaves alone. With a page to look at.
+- The studio shows what it is about: on one side the folder and the files of the app, each with a line on what it is for, on the other the app on every board. Change
+  a file there and save; an error leads to its line; each file can go back to the start. `factory studio` without a name opens the Smoketest.
+- `factory options` first names the board and its I2C port. The Freenove 4.0" has one, plug P4: SDA GPIO32, SCL GPIO25. The board file did not
+  know it, although the board's fingerprint already showed both lines held up.
+- From the Freenove schematics, noted for later: the TF card slot of both boards, and the battery voltage on GPIO34.
+
+## P1V1R15
 
 **One app, four boards, in your browser.**
 

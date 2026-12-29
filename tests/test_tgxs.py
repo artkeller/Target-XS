@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the database, the schema checks and the generator (no hardware)
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import json
@@ -112,7 +112,7 @@ def main():
             tgxs.gen(i, out)
             h = open(os.path.join(out, "devcfg.h"), encoding="utf-8").read()
             ok('#define DEV_ID                       "%s"' % i in h, "%s: devcfg.h names the board" % i)
-            ok("TGXS-P1V1R15-20261228" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
+            ok("TGXS-P1V1R16-20261229" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
             ok(os.path.isfile(os.path.join(out, "sdkconfig.tgxs")), "%s: sdkconfig.tgxs written" % i)
             gb = open(os.path.join(out, "devguard_board.h"), encoding="utf-8").read()
             ok('static const dg_board_t DEV_BOARD = {/*id*/ "%s"' % i in gb, "%s: devguard_board.h holds its guard" % i)
@@ -153,7 +153,11 @@ def main():
     ok(cap["fnk0114b"]["led"]["grade"] == "measured" and cap["fnk0114s"]["led"]["grade"] == "derived", "grades carried over (LED)")
     ok(not cap["ws43b"]["backlight_dim"]["has"] and cap["ws28b"]["backlight_dim"]["has"], "dimmable backlight: 2.8B yes, 4.3B no")
     ok(all(cap["ws43b"][c]["has"] for c in ("storage", "di", "do", "can", "rs485")), "4.3B: TF card, DI, DO, CAN, RS485 described")
-    ok(cap["fnk0114s"]["storage"]["what"] == "not known yet", "Freenove TF slot: stated as not known yet, not guessed")
+    ok(all(cap[b]["storage"]["what"] == "TF card" for b in ("fnk0114b", "fnk0114s")), "Freenove TF slot: from the vendor's schematic")
+    vs = {b: yaml.safe_load(open(os.path.join(ROOT, "governance", "variants", b + "-first.yaml"), encoding="utf-8"))["marks"]["pins"].split() for b in ("fnk0114b", "fnk0114s")}
+    i2c = tgxs.resolve("fnk0114s", raws)["i2c"]
+    ok(all("%d:u" % i2c[k] in vs["fnk0114s"] and "%d:o" % i2c[k] in vs["fnk0114b"] for k in ("sda", "scl")),
+       "the I2C of the Freenove 4.0 agrees with its fingerprint: both lines held up there, open on the 2.8")
     m = tgxs.load_app("smoketest")
     ok(m["requires"] == ["display", "backlight", "touch"], "smoketest requires display, backlight, touch")
     rel = {r["board"]: r for r in tgxs.release("smoketest")}

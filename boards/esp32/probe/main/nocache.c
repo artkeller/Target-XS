@@ -1,5 +1,5 @@
 // Target-XS - the probe: what the SPI driver asks of the cache, answered for a program without one
-// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // A program in the RAM only is built without the component that manages flash cache and PSRAM (esp_mm), yet the SPI master

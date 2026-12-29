@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // tk_start() reads the zone kept in NVS and the board's RTC, sets the chip's own clock from it, and starts a
@@ -29,7 +29,7 @@ typedef struct {        // how to reach the PCF85063: registers from <reg> on, a
     bool (*write)(const uint8_t* buf, int n);
 } tk_rtc_t;
 
-// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R15". power: was the board without power
+// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R16". power: was the board without power
 // before this start, as far as it can tell. Prints the clock line once.
 void tk_start(const char* board, const char* app, const tk_rtc_t* rtc, tk_power_t power);
 

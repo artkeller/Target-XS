@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the PC tools with Python for Windows, on Linux under Wine: preview, live preview, studio
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tests/windows_wine.py [--fresh]        needs Linux x64, wine64, the internet and docs/preview, docs/live.html of this version
@@ -207,8 +207,27 @@ def main(argv):
         w = urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://127.0.0.1:8416/app/ws28b.wasm", timeout=10).read()
     except OSError as e:
         w = str(e).encode()
-    p.terminate()
     ok(w[:4] == b"\0asm", "studio: builds a C++ app and gives it to the browser (%d KB)" % (len(w) // 1024))
+    # its files: read, saved with their Windows line ends, built again
+    url, web = "http://127.0.0.1:8416", urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    f = os.path.join(COPY, "tests", "cpp_app", "app", "main", "app.cpp")
+    raw = open(f, "rb").read()
+    try:
+        key = re.search(r'const KEY = "(\w+)"', web.open(url, timeout=10).read().decode()).group(1)
+        x = json.loads(web.open(url + "/file?name=main/app.cpp", timeout=10).read())
+        shared = json.loads(web.open(url + "/file?name=../core/counter.cpp", timeout=10).read())
+        body = json.dumps({"name": x["name"], "text": x["text"].replace('"sent %d"', '"went %d"'), "hash": x["hash"]}).encode()
+        code = web.open(urllib.request.Request(url + "/save", body, {"X-Studio-Key": key, "Origin": url, "Content-Type": "application/json"}), timeout=10).status
+        end = time.time() + 60
+        while time.time() < end and sum(b"built" in x for x in said) < 2:
+            time.sleep(0.2)
+        ok(code == 200 and shared["text"] and open(f, "rb").read() == raw.replace(b'"sent %d"', b'"went %d"') != raw and sum(b"built" in x for x in said) == 2,
+           "studio: gives out the files of the app, saves one from the page, and builds it again")
+    except (OSError, AttributeError, KeyError) as e:
+        ok(False, "studio: the files of the app: %s" % e)
+    p.terminate()
+    with open(f, "wb") as g:
+        g.write(raw)
     subprocess.run(["wineserver", "-k"], env=dict(os.environ, WINEPREFIX=PREFIX), stderr=subprocess.DEVNULL) if shutil.which("wineserver") else None
     print("windows_wine: %d FAIL" % len(FAILS))
     return 1 if FAILS else 0

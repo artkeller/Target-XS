@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - many starts of one image in the emulator: at rest, under load, with words from the PC, with the emulator held up
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tests/stress_start.py <image.bin> [starts]          an ESP32 image that starts without a board's parts, e.g. the C++ test app

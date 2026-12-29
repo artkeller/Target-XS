@@ -1,5 +1,5 @@
 # Target-XS - the probe for the esp32s3
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_IDF_TARGET="esp32s3"
 # on its own USB only: the UART would drive GPIO 43, and on the ws43b that is a line of RS485 or CAN

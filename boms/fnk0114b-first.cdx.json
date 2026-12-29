@@ -1,0 +1,445 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:2930d970-0e79-5d75-b39e-1fa65f83c00c",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-29T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "discovery"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R16",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "board:fnk0114b",
+   "manufacturer": {
+    "name": "Freenove"
+   },
+   "name": "Freenove ESP32 Display 2.8\" FNK0114B",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 4 recordings",
+   "externalReferences": [
+    {
+     "type": "documentation",
+     "url": "https://docs.freenove.com/projects/fnk0103/en/latest/",
+     "comment": "tutorial (pins, touch, audio)"
+    },
+    {
+     "type": "documentation",
+     "url": "https://github.com/Freenove/Freenove_ESP32_Display",
+     "comment": "schematic 2.8inch_ESP32-32E_Display_Schematic.pdf in Datasheet/2.8inch_ST7789_V1.0/Schematic"
+    },
+    {
+     "type": "documentation",
+     "url": "https://github.com/Freenove/Freenove_ESP32_Display",
+     "comment": "TFT_eSPI set-up FNK0114B_2.8_240x320_ST7789.h in Libraries/FNK0114B_2.8inch_ST7789/TFT_eSPI_Setups_v1.4.zip"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R16-20261229"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "fnk0114b"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "tested"
+    },
+    {
+     "name": "tgxs:seen",
+     "value": "1 device, 4 recordings"
+    },
+    {
+     "name": "tgxs:released",
+     "value": "Thomas Walloschke, 2026-12-28"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "name": "ESP32-D0WD-V3",
+   "description": "microcontroller",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v3.1",
+   "cpe": "cpe:2.3:h:espressif:esp32-d0wd-v3:-:*:*:*:*:*:*:*",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "its fuses: package 1, revision 3.1"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "name": "ESP32 ROM code",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v3.1",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the chip starts through it; it goes with the chip revision"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "name": "GT25Q32",
+   "description": "flash memory, 4 MB: holds the image",
+   "manufacturer": {
+    "name": "Giantec Semiconductor"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers with identity C46016; flashrom, include/flashchips.h: GIANTEC_GT25Q32"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    },
+    {
+     "name": "tgxs:jedec_id",
+     "value": "C46016"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "module",
+   "name": "ESP32-32E",
+   "description": "module with the chip and its flash",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "st7789",
+   "name": "ST7789",
+   "description": "display controller",
+   "manufacturer": {
+    "name": "Sitronix"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "ST7789 RDDID answers 81 81 B3"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "xpt2046",
+   "name": "XPT2046",
+   "description": "resistive touch controller",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers its commands; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ch340",
+   "name": "CH340C",
+   "description": "USB to serial converter",
+   "manufacturer": {
+    "name": "WCH (Nanjing Qinheng Microelectronics)"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the PC sees it as USB 1A86:7523; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "sc8002b",
+   "name": "SC8002B",
+   "description": "audio amplifier",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "sound"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "tp4054",
+   "name": "TP4054",
+   "description": "lithium battery charger",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "itself"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "me6217",
+   "name": "ME6217C33M5G",
+   "description": "3.3 V regulator",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "itself"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "board:fnk0114b",
+   "dependsOn": [
+    "ch340",
+    "me6217",
+    "module",
+    "sc8002b",
+    "st7789",
+    "tp4054",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "module",
+   "dependsOn": [
+    "chip",
+    "flash"
+   ]
+  },
+  {
+   "ref": "st7789",
+   "dependsOn": []
+  },
+  {
+   "ref": "xpt2046",
+   "dependsOn": []
+  },
+  {
+   "ref": "ch340",
+   "dependsOn": []
+  },
+  {
+   "ref": "sc8002b",
+   "dependsOn": []
+  },
+  {
+   "ref": "tp4054",
+   "dependsOn": []
+  },
+  {
+   "ref": "me6217",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:fnk0114b"
+   ]
+  }
+ ]
+}

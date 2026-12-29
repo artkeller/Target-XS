@@ -1,0 +1,2683 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:c9589207-404e-5603-ab1e-14a45627c525",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-29T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "build"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS sbom.py",
+     "version": "P1V1R16",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "firmware",
+   "bom-ref": "image:analyzer_esp32_P1V1R16.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "analyzer_esp32_P1V1R16",
+   "version": "P1V1R16",
+   "description": "Target-XS board analyzer",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "af1c92671e31e41caf5904ced0b34ec532626c65731492b91df3701e05f98f91"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "434fe7b154e935e5f4b68339e5cb9e4fe3d3297f41a8b990d5be6ef733bbe4fcf153a11f82695994cca7eaba0e9e64b327cda11cf86817f4cf68198b5ec771ed"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "analyzer_esp32_P1V1R16.bin"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R16-20261229"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:target",
+     "value": "esp32"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "every board of this chip"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "firmware",
+   "bom-ref": "file:bootloader.bin",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "bootloader.bin",
+   "version": "5.5.6",
+   "description": "ESP-IDF's second-stage boot loader",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "ce2a0b82bad7f227c909654af28fb9c461d49b85e82c72b7263152994f6908a0"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "366800a5ac0a7535d1de38800c7fd63a8be53118ce871ddfc691d778f3b58167cbe91757d84e8533ab2cd91c22b37164b63a57765e45dafb56fe3e4a3da88d62"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "bootloader.bin"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "file:partition-table.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "partition-table.bin",
+   "version": "P1V1R16",
+   "description": "The partition table",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "873434a237da03acf75c768d6486b253634f0fe5db697c6199af179eaac1cf6895d4eb52ecc71059340d41c356e0b2c9c9a621bbc7c4e127b22b9c4c030dc51f"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "non-executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "partition-table.bin"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "file:analyzer.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "analyzer.bin",
+   "version": "P1V1R16",
+   "description": "The program",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "4ec435701b24797c37728ac3c1aff63e84ddd9a70248d778d370f8ede518da0c"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "049253acd0aca7a16de82c3ad7cd37e744d96f2bd5391f0261e2afd0168df98ef686366f2e4db0e9a8ec2dc3af5024a5fc6c30b89968a74d4d773b4dfab1d50f"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LicenseRef-Newlib AND LicenseRef-public-domain AND MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "analyzer.bin"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0 AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LicenseRef-Newlib AND LicenseRef-public-domain AND MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "target-xs",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "target-xs",
+   "version": "P1V1R16",
+   "description": "Board layer, clock, options and board check",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "copyright": "(C) 2026 Thomas Walloschke, secon trust consult",
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "target-xs"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "12262"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp-idf",
+   "version": "5.5.6",
+   "description": "The SDK: the components listed under it are the ones linked",
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND MIT"
+    }
+   ],
+   "cpe": "cpe:2.3:a:espressif:esp-idf:5.5.6:*:*:*:*:*:*:*",
+   "purl": "pkg:github/espressif/esp-idf@v5.5.6",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp-idf"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0 AND MIT"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "175445"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "25653"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "compiler/gcc-runtime",
+   "supplier": {
+    "name": "Free Software Foundation"
+   },
+   "name": "gcc-runtime",
+   "version": "14.2.0 (esp-14.2.0_20260121)",
+   "description": "Helpers the compiler calls and the C++ library (libgcc, libstdc++), from Espressif's compiler package",
+   "licenses": [
+    {
+     "expression": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/crosstool-NG"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "gcc-runtime"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1460"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "compiler/newlib",
+   "supplier": {
+    "name": "Red Hat, Inc."
+   },
+   "name": "newlib",
+   "version": "4.3.0",
+   "description": "The C library, from Espressif's compiler package",
+   "licenses": [
+    {
+     "license": {
+      "name": "Newlib licences: several BSD-style ones, collected in newlib's COPYING.NEWLIB"
+     }
+    }
+   ],
+   "cpe": "cpe:2.3:a:newlib_project:newlib:4.3.0:*:*:*:*:*:*:*",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/newlib-esp32"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "newlib"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "LicenseRef-Newlib"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "37693"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf-carries/freertos",
+   "supplier": {
+    "name": "Amazon Web Services"
+   },
+   "name": "freertos",
+   "version": "10.5.1",
+   "description": "An open-source, real-time operating system (RTOS) with additional features and patches from Espressif.",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "cpe": "cpe:2.3:o:amazon:freertos:10.5.1:*:*:*:*:*:*:*",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/freertos/FreeRTOS-Kernel"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "freertos"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "MIT"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "16299"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/app_update",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "app_update",
+   "version": "5.5.6",
+   "description": "ESP-IDF component app_update",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/app_update"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "app_update"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "161"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/bootloader",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "bootloader",
+   "version": "5.5.6",
+   "description": "ESP-IDF component bootloader",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/bootloader"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "bootloader"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "136"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/bootloader_support",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "bootloader_support",
+   "version": "5.5.6",
+   "description": "ESP-IDF component bootloader_support",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/bootloader_support"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "bootloader_support"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1947"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "18157"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/cxx",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "cxx",
+   "version": "5.5.6",
+   "description": "ESP-IDF component cxx",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/cxx"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "cxx"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "34"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/efuse",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "efuse",
+   "version": "5.5.6",
+   "description": "ESP-IDF component efuse",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/efuse"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "efuse"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1249"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_app_format",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_app_format",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_app_format",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_app_format"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_app_format"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "39483"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_bootloader_format",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_bootloader_format",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_bootloader_format",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_bootloader_format"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_bootloader_format"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "92"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_common",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_common",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_common",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_common"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_common"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1868"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_driver_gpio",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_driver_gpio",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_driver_gpio",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_driver_gpio"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_driver_gpio"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "4806"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_driver_i2c",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_driver_i2c",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_driver_i2c",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_driver_i2c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_driver_i2c"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "9180"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_driver_spi",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_driver_spi",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_driver_spi",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_driver_spi"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_driver_spi"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "9184"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_driver_uart",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_driver_uart",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_driver_uart",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_driver_uart"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_driver_uart"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "12333"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_hw_support",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_hw_support",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_hw_support",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_hw_support"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_hw_support"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "14410"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "3958"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_mm",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_mm",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_mm",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_mm"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_mm"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "3774"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_partition",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_partition",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_partition",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_partition"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_partition"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1635"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_phy",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_phy",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_phy",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_phy"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_phy"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_pm",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_pm",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_pm",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_pm"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_pm"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "16"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_ringbuf",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_ringbuf",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_ringbuf",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_ringbuf"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_ringbuf"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "4395"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_rom",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_rom",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_rom",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_rom"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_rom"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "255"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "1766"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_security",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_security",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_security",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_security"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_security"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "20"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_system",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_system",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_system",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_system"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_system"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "11647"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_timer",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_timer",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_timer",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_timer"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_timer"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "487"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/esp_vfs_console",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "esp_vfs_console",
+   "version": "5.5.6",
+   "description": "ESP-IDF component esp_vfs_console",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_vfs_console"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "esp_vfs_console"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "628"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/freertos",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "freertos",
+   "version": "5.5.6",
+   "description": "ESP-IDF component freertos",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/freertos"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "freertos"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "933"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/hal",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "hal",
+   "version": "5.5.6",
+   "description": "ESP-IDF component hal",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/hal"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "hal"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "15760"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "1461"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/heap",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "heap",
+   "version": "5.5.6",
+   "description": "ESP-IDF component heap",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/heap"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "heap"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "4662"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/log",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "log",
+   "version": "5.5.6",
+   "description": "ESP-IDF component log",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/log"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "log"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "861"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "33"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/newlib",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "newlib",
+   "version": "5.5.6",
+   "description": "ESP-IDF component newlib",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/newlib"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "newlib"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "2739"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/nvs_flash",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "nvs_flash",
+   "version": "5.5.6",
+   "description": "ESP-IDF component nvs_flash",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/nvs_flash"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "nvs_flash"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "11875"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/nvs_sec_provider",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "nvs_sec_provider",
+   "version": "5.5.6",
+   "description": "ESP-IDF component nvs_sec_provider",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/nvs_sec_provider"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "nvs_sec_provider"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/pthread",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "pthread",
+   "version": "5.5.6",
+   "description": "ESP-IDF component pthread",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/pthread"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "pthread"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "496"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/soc",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "soc",
+   "version": "5.5.6",
+   "description": "ESP-IDF component soc",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/soc"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "soc"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "1729"
+    },
+    {
+     "name": "tgxs:bytes:bootloader",
+     "value": "50"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/spi_flash",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "spi_flash",
+   "version": "5.5.6",
+   "description": "ESP-IDF component spi_flash",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/spi_flash"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "spi_flash"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "11946"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/tlsf",
+   "supplier": {
+    "name": "Matthew Conte"
+   },
+   "name": "tlsf",
+   "version": "as in ESP-IDF 5.5.6",
+   "description": "Two-Level Segregated Fit memory allocator, in Espressif's version",
+   "licenses": [
+    {
+     "license": {
+      "id": "BSD-3-Clause"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/mattconte/tlsf"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "tlsf"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "BSD-3-Clause"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "5207"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/vfs",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "vfs",
+   "version": "5.5.6",
+   "description": "ESP-IDF component vfs",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/vfs"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "vfs"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "Apache-2.0"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "3523"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/xtensa",
+   "supplier": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "xtensa",
+   "version": "5.5.6",
+   "description": "ESP-IDF component xtensa",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "group": "esp-idf",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/xtensa"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "xtensa"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "MIT"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "3399"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "esp-idf/xtensa-hal",
+   "supplier": {
+    "name": "Cadence Design Systems, Inc."
+   },
+   "name": "xtensa-hal",
+   "version": "as in ESP-IDF 5.5.6",
+   "description": "Hardware abstraction of the processor core, ready-made in ESP-IDF",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/espressif/esp-idf/tree/v5.5.6/components/xtensa"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "xtensa-hal"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "MIT"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "475"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "target-xs/iana-time-zone-database",
+   "supplier": {
+    "name": "IANA"
+   },
+   "name": "iana-time-zone-database",
+   "version": "2026f",
+   "description": "The time zones of the world, made with tools/mktz.py",
+   "licenses": [
+    {
+     "license": {
+      "name": "Public domain"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "website",
+     "url": "https://www.iana.org/time-zones"
+    }
+   ],
+   "properties": [
+    {
+     "name": "bsi:component:executable",
+     "value": "non-executable"
+    },
+    {
+     "name": "bsi:component:archive",
+     "value": "no archive"
+    },
+    {
+     "name": "bsi:component:structured",
+     "value": "structured"
+    },
+    {
+     "name": "bsi:component:filename",
+     "value": "iana-time-zone-database"
+    },
+    {
+     "name": "bsi:component:effectiveLicence",
+     "value": "LicenseRef-public-domain"
+    },
+    {
+     "name": "tgxs:bytes:app",
+     "value": "11617"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "target-xs",
+   "dependsOn": [
+    "target-xs/iana-time-zone-database"
+   ]
+  },
+  {
+   "ref": "esp-idf",
+   "dependsOn": [
+    "esp-idf-carries/freertos",
+    "esp-idf/app_update",
+    "esp-idf/bootloader",
+    "esp-idf/bootloader_support",
+    "esp-idf/cxx",
+    "esp-idf/efuse",
+    "esp-idf/esp_app_format",
+    "esp-idf/esp_bootloader_format",
+    "esp-idf/esp_common",
+    "esp-idf/esp_driver_gpio",
+    "esp-idf/esp_driver_i2c",
+    "esp-idf/esp_driver_spi",
+    "esp-idf/esp_driver_uart",
+    "esp-idf/esp_hw_support",
+    "esp-idf/esp_mm",
+    "esp-idf/esp_partition",
+    "esp-idf/esp_phy",
+    "esp-idf/esp_pm",
+    "esp-idf/esp_ringbuf",
+    "esp-idf/esp_rom",
+    "esp-idf/esp_security",
+    "esp-idf/esp_system",
+    "esp-idf/esp_timer",
+    "esp-idf/esp_vfs_console",
+    "esp-idf/freertos",
+    "esp-idf/hal",
+    "esp-idf/heap",
+    "esp-idf/log",
+    "esp-idf/newlib",
+    "esp-idf/nvs_flash",
+    "esp-idf/nvs_sec_provider",
+    "esp-idf/pthread",
+    "esp-idf/soc",
+    "esp-idf/spi_flash",
+    "esp-idf/tlsf",
+    "esp-idf/vfs",
+    "esp-idf/xtensa",
+    "esp-idf/xtensa-hal"
+   ]
+  },
+  {
+   "ref": "compiler/gcc-runtime",
+   "dependsOn": []
+  },
+  {
+   "ref": "compiler/newlib",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf-carries/freertos",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/app_update",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/bootloader",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/bootloader_support",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/cxx",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/efuse",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_app_format",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_bootloader_format",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_common",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_driver_gpio",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_driver_i2c",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_driver_spi",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_driver_uart",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_hw_support",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_mm",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_partition",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_phy",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_pm",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_ringbuf",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_security",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_system",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_timer",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/esp_vfs_console",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/freertos",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/hal",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/heap",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/log",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/newlib",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/nvs_flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/nvs_sec_provider",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/pthread",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/soc",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/spi_flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/tlsf",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/vfs",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/xtensa",
+   "dependsOn": []
+  },
+  {
+   "ref": "esp-idf/xtensa-hal",
+   "dependsOn": []
+  },
+  {
+   "ref": "target-xs/iana-time-zone-database",
+   "dependsOn": []
+  },
+  {
+   "ref": "image:analyzer_esp32_P1V1R16.bin",
+   "dependsOn": [
+    "file:analyzer.bin",
+    "file:bootloader.bin",
+    "file:partition-table.bin"
+   ]
+  },
+  {
+   "ref": "file:bootloader.bin",
+   "dependsOn": [
+    "esp-idf/bootloader",
+    "esp-idf/bootloader_support",
+    "esp-idf/esp_bootloader_format",
+    "esp-idf/esp_hw_support",
+    "esp-idf/esp_rom",
+    "esp-idf/hal",
+    "esp-idf/log",
+    "esp-idf/soc"
+   ]
+  },
+  {
+   "ref": "file:partition-table.bin",
+   "dependsOn": []
+  },
+  {
+   "ref": "file:analyzer.bin",
+   "dependsOn": [
+    "compiler/gcc-runtime",
+    "compiler/newlib",
+    "esp-idf",
+    "target-xs"
+   ]
+  }
+ ]
+}

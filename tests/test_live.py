@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 # Target-XS - the live preview: an app in the browser; and the studio that builds it again when a file is saved
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The page in docs/ needs nothing. Building needs the compiler in _local/kit (fetched by the first 'factory studio' or 'factory live');
-running needs Chrome or Chromium. What is missing is skipped, and said."""
+running needs Chrome or Chromium. What is missing is skipped, and said.
+
+    python tests/test_live.py                the tests
+    python tests/test_live.py --picture      docs/studio.png anew: the Smoketest with one bar changed in the studio"""
 import base64
 import gzip
 import hashlib
@@ -84,6 +87,95 @@ def the_page():
         c.close()
 
 
+def post(url, body, key, origin=None, path="/save"):
+    r = urllib.request.Request(url + path, json.dumps(body).encode(), {"X-Studio-Key": key, "Origin": origin or url, "Content-Type": "application/json"})
+    try:
+        with WEB.open(r, timeout=10) as a:
+            return a.status, json.loads(a.read())
+    except urllib.error.HTTPError as e:
+        return e.code, {}
+
+
+def files_of_the_app(s, url, app, wait):
+    """the page shows where the app is and its files, and writes them - these, from this page only"""
+    a, main = s.state["app"], os.path.join(app, "main", "app.cpp")
+    names = [f["name"] for f in a["files"]]
+    ok(a["dir"] == app and names[0] == "requires.yaml" and "main/app.cpp" in names and any(n.startswith("../core/") for n in names),
+       "studio: says where the app is and which files it is made of, shared ones as well: %s" % ", ".join(names))
+    ok(all(f["what"] for f in a["files"] if f["name"].startswith("main/")), "studio: and what each file in main/ is for")
+    x = json.loads(get(url + "/file?name=main/app.cpp")[1])
+    raw = open(main, "rb").read()
+    ok(x["text"].encode() == raw.replace(b"\r\n", b"\n"), "studio: gives out a file of the app")
+    ok([get(url + "/file?name=" + n)[0] for n in ("../../../etc/passwd", "/etc/passwd", "main/../../../x", "main", "")] == [404] * 5, "studio: and nothing else on the PC")
+    change = {"name": "main/app.cpp", "text": x["text"] + "// one line more\n", "hash": x["hash"]}
+    ok(post(url, change, "0" * 32)[0] == 403 and post(url, change, s.key, "http://evil.example")[0] == 403 and post(url, dict(change, name="../../new.c"), s.key)[0] == 404
+       and open(main, "rb").read() == raw and not os.path.exists(os.path.join(app, "..", "..", "new.c")), "studio: saves nothing without its key, from another site, or outside the app")
+    ok(post(url, dict(change, hash="0" * 16), s.key)[0] == 409 and open(main, "rb").read() == raw, "studio: a file changed elsewhere meanwhile is not overwritten")
+    ok(post(url, change, s.key)[0] == 200 and open(main, "rb").read() == raw + b"// one line more\n", "studio: saves what was changed on the page")
+    ok(wait(lambda x: not x["building"] and any(f["name"] == "main/app.cpp" and f["changed"] for f in x["app"]["files"]), 60), "studio: marks the file as changed")
+    with open(main, "wb") as f:
+        f.write(raw.replace(b"\n", b"\r\n"))
+    y = json.loads(get(url + "/file?name=main/app.cpp")[1])
+    ok("\r" not in y["text"] and post(url, dict(change, hash=y["hash"]), s.key)[0] == 200 and open(main, "rb").read() == (raw + b"// one line more\n").replace(b"\n", b"\r\n"),
+       "studio: a file with Windows line ends keeps them")
+    if chrome.find():
+        c = chrome.Page(url + "/", 1500, 1000)
+        try:
+            ok(c.wait("document.querySelectorAll('#files button').length === %d" % len(names)), "studio: the page lists the files")
+            c.ask("[...document.querySelectorAll('#files button')].find(b => b.textContent.startsWith('main/app.cpp')).click()")
+            ok(c.wait("!$('edit').hidden && $('text').value.includes('one line more')"), "studio: a click opens one")
+            c.ask("$('text').value = $('text').value + 'int broken( {\\n'; $('text').oninput(); $('save').click()")
+            ok(wait(lambda x: x["error"], 60) and c.wait("Boolean($('error').querySelector('a'))") and c.ask("$('error').getBoundingClientRect().top < innerHeight"), "studio: an error stands beside the text, with a way to its line")
+            c.ask("$('error').querySelector('a').click()")
+            ok(c.wait("$('text').selectionStart > 0 && $('text').value.slice($('text').selectionStart).split('\\n').length < 4"), "studio: and leads there")
+            c.ask("$('undo').click()")
+            ok(wait(lambda x: not x["error"] and not x["building"], 60) and open(main, "rb").read() == raw, "studio: back to the start, byte for byte")
+        finally:
+            c.close()
+    with open(main, "wb") as f:
+        f.write(raw)
+    wait(lambda x: not x["building"] and not x["error"], 60)
+
+
+def picture():
+    """docs/studio.png: a copy of the Smoketest, the red bar made orange, all boards on page 2"""
+    top = os.path.join(tempfile.gettempdir(), "my-app")
+    shutil.rmtree(top, ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, "apps", "smoketest"), top, ignore=shutil.ignore_patterns("out", "firmware"))
+    y = os.path.join(top, "requires.yaml")
+    t = open(y, encoding="utf-8").read()
+    open(y, "w", encoding="utf-8").write(t.replace("\nname:", "\nversion: %s\nname:" % tgxs.VERSION, 1))
+    preview.kit()
+    s, stop = studio.Studio(top, []), threading.Event()
+    server = studio.serve(s, 0)
+    for f, a in ((server.serve_forever, ()), (s.watch, (stop,))):
+        threading.Thread(target=f, args=a, daemon=True).start()
+    while s.state["building"] or not s.state["boards"]:
+        time.sleep(0.1)
+    c = chrome.Page("http://127.0.0.1:%d/" % server.server_address[1], 1800, 1130)
+    try:
+        c.wait("boards.size === 4")
+        c.ask("lang = 'en'; $('scale').value = 4; words(); size(); open('main/page_smooth.c')")
+        c.wait("$('text').value.includes('0xFF0000')")
+        old = s.state["boards"][0]["hash"]
+        c.ask("""$('text').value = $('text').value.replace('{0xFF0000, "R"}', '{0xFF8000, "O"}'); $('text').oninput(); $('save').click()""")
+        while s.state["building"] or s.state["boards"][0]["hash"] == old:
+            time.sleep(0.1)
+        time.sleep(3)
+        c.ask("for (const b of boards.values()) { b.app.finger(b.info.w / 2, 12, true); setTimeout(() => b.app.finger(b.info.w / 2, 12, false), 200); }")
+        time.sleep(2)
+        c.ask("const x = $('text').value, i = x.indexOf('static void bars'); open('main/page_smooth.c', x.slice(0, i).split('\\n').length + 2);  $('boards').scrollTop = 0")
+        time.sleep(1)
+        with open(os.path.join(ROOT, "docs", "studio.png"), "wb") as f:
+            f.write(base64.b64decode(c.call("Page.captureScreenshot", format="png")["data"]))
+        print("docs/studio.png written")
+    finally:
+        c.close()
+        stop.set()
+        server.shutdown()
+        shutil.rmtree(top, ignore_errors=True)
+
+
 def the_studio():
     if not os.path.isfile(os.path.join(preview.KIT, "ready.txt")):
         return print("skip  no compiler in _local/kit: the studio is not tried ('factory studio smoketest' fetches it)")
@@ -115,6 +207,7 @@ def the_studio():
                    "studio: app and worker take turns in the browser, a count every millisecond")
             finally:
                 c.close()
+        files_of_the_app(s, url, app, wait)
         main, first = os.path.join(app, "main", "app.cpp"), s.state["boards"][0]["hash"]
         good = open(main, encoding="utf-8").read()
         open(main, "w", encoding="utf-8").write(good + "\nint broken( {\n")
@@ -134,6 +227,9 @@ def the_studio():
 
 
 def main():
+    if "--picture" in sys.argv:
+        picture()
+        return 0
     the_page()
     the_studio()
     print("test_live: %d FAIL" % len(FAILS))

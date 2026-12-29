@@ -1,5 +1,5 @@
 # Target-XS - Freenove ESP32 Display 2.8" (FNK0114B, ST7789)
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Freenove is a trademark of its owner; not affiliated.
 id: fnk0114b
@@ -9,8 +9,11 @@ model: FNK0114B (printed a1b0)
 status: tested
 sources:
   - {what: "tutorial (pins, touch, audio)", url: "https://docs.freenove.com/projects/fnk0103/en/latest/"}
+  - {what: schematic 2.8inch_ESP32-32E_Display_Schematic.pdf in Datasheet/2.8inch_ST7789_V1.0/Schematic, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
   - {what: TFT_eSPI set-up FNK0114B_2.8_240x320_ST7789.h in Libraries/FNK0114B_2.8inch_ST7789/TFT_eSPI_Setups_v1.4.zip, url: "https://github.com/Freenove/Freenove_ESP32_Display"}
 chip: {target: esp32, flash_mb: 4, app_mb: 3, psram_mb: 0, psram: none, usb: uart_ch340, grade: vendor}
+module: {name: ESP32-32E, grade: vendor}
+parts: [ch340, sc8002b, tp4054, me6217]   # from the schematic
 display:
   driver: st7789
   bus: spi
@@ -50,12 +53,13 @@ sound:
   default_on: false
 led: {kind: rgb_gpio, r: 22, g: 16, b: 17, active_low: true, grade: measured, note: "measured 2026-12-25: red, green, blue in turn as driven"}
 sensors: []
-i2c_port: {reach: "no", grade: vendor, note: "the vendor's page: the 2.8-inch version gives no access to I2C; GPIO35 is on a connector, an input only"}
-battery: {kind: none, note: "battery connector, no voltage measurement documented; possible by hand: 200 kOhm / 100 kOhm from battery and ground to GPIO35 (not tried)"}
+i2c_port: {reach: "no", grade: vendor, note: "the vendor's page and the schematic: the 2.8-inch version has no I2C; its plug P4 carries 3V3, GPIO35 (an input only) and GND"}
+battery: {kind: none, note: "charged by a TP4054; its voltage does reach the ESP32: BAT_ADC on GPIO34, 100 kOhm / 100 kOhm (schematic), not used by our firmware yet"}
 connectors:
   - {name: battery, family: mx125, grade: vendor, note: "the vendor warns that batteries come with either polarity"}
   - {name: speaker, family: mx125, grade: vendor, note: "the same type as the battery's: do not mix them up"}
-storage: {kind: unknown, note: "not yet checked in the vendor documentation"}
+  - {name: P4, family: mx125, pins: [3V3, GPIO35, "-", GND], grade: derived, note: "signals from the schematic, pitch not measured; GPIO35 is an input only"}
+storage: {kind: tf, cs: 5, grade: vendor, note: "TF card slot (schematic): clock GPIO18, MISO 19, MOSI 23, 10 kOhm pull-ups; SPI plug P3 is on the same lines, with GPIO 27 as its select; not used by our firmware yet"}
 guard:
   chip: esp32
   min_flash_mb: 4

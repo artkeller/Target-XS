@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - test: added parts (options), the battery's tendency, the hardware directory
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob
@@ -101,8 +101,9 @@ def host():
     ok(got[("ws28b", "nobody")] == ("no_answer", "0") and got[("ws28b", "part")] == ("found@0x36", "1"), "ws28b: nobody, then the gauge at 0x36")
     ok(got[("ws28b", "stranger")] == ("other@0x36", "0"), "ws28b: a stranger at 0x36 is not taken for the gauge")
     ok(got[("ws43b", "part")] == ("no_answer", "0") and got[("ws43b", "translated")] == ("found@0x76", "1"), "ws43b: 0x36 is never asked; behind a translator the gauge is found at 0x76")
-    ok(got[("fnk0114b", "part")] == ("no_port", "0") and got[("fnk0114s", "part")] == ("port_unknown", "0") and not asked["fnk0114b"] | asked["fnk0114s"],
-       "Freenove: not possible or not known, and the bus is left alone")
+    ok(got[("fnk0114b", "part")] == ("no_port", "0") and not asked["fnk0114b"],
+       "Freenove 2.8: no I2C, and nothing is asked")
+    ok(got[("fnk0114s", "nobody")] == ("no_answer", "0") and got[("fnk0114s", "part")] == ("found@0x36", "1"), "Freenove 4.0: looked for at 0x36 (plug P4) and found")
     bad = {d["id"]: ["0x%02X" % a for a in asked[d["id"]] & tgxs.taken(d)] for d in ds}
     ok(not any(bad.values()) and asked["ws43b"] == {0x76, 0x56, 0x46}, "an address a board uses is never asked: %s" % {k: sorted("0x%02X" % a for a in v) for k, v in asked.items() if v})
     rest = out[4 * len(ids):]
@@ -114,11 +115,32 @@ def host():
     ok(rest[3] == "gauge 3870 65 -83 83", "MAX17048 registers as values: %s" % rest[3])
 
 
+def spoken():
+    """what 'factory options' says: the board and its I2C first, and never less than our own data knows"""
+    import contextlib
+    import io
+    import factory
+
+    def said(line):
+        b = io.StringIO()
+        with contextlib.redirect_stdout(b):
+            old = factory._options_report(line)
+        return old, b.getvalue()
+    old, t = said("board=fnk0114s max17048=port_unknown")
+    ok(old and "Display 4.0" in t and "SDA GPIO32, SCL GPIO25, at: P4" in t and "factory flash" in t and "not known yet" not in t, "4.0 with older firmware: board and port named, and what to do")
+    old, t = said("board=fnk0114b max17048=no_port")
+    ok(not old and "Display 2.8" in t and "none on this board" in t and "not possible" in t, "2.8: named, and no I2C stated")
+    old, t = said("board=ws43b max17048=no_answer")
+    ok(not old and "ws43b" in t and "SDA GPIO8, SCL GPIO9" in t and "terminal block" in t, "4.3B: named, with its terminals")
+    old, t = said("board=stranger max17048=no_port")
+    ok(not old and "stranger" in t, "a board we do not know is named by its id")
+
+
 def catalog():
     raws = tgxs.raw_all()
     o = tgxs.options()[0]
     w = {i: tgxs.option_words(o, tgxs.resolve(i, raws)) for i in raws}
-    ok(w["ws28b"] == "yes, at 0x36" and "translator" in w["ws43b"] and w["fnk0114b"].startswith("no:") and w["fnk0114s"].startswith("not known"), "which board takes the gauge: %s" % w)
+    ok(w["ws28b"] == "yes, at 0x36" and "translator" in w["ws43b"] and w["fnk0114b"].startswith("no:") and w["fnk0114s"] == "yes, at 0x36", "which board takes the gauge: %s" % w)
 
     def errs(dev, change):
         d = copy.deepcopy(tgxs.resolve(dev, raws))
@@ -195,6 +217,7 @@ def emulator():
 
 def main():
     host()
+    spoken()
     catalog()
     emulator()
     print("test_options: %d FAIL" % len(FAILS))

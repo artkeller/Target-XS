@@ -1,0 +1,521 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:f383888d-f4ec-5009-9a13-ebbe6186cb15",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-29T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "discovery"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R16",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "board:ws28b",
+   "manufacturer": {
+    "name": "Waveshare"
+   },
+   "name": "Waveshare ESP32-S3-Touch-LCD-2.8B",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 9 recordings",
+   "externalReferences": [
+    {
+     "type": "documentation",
+     "url": "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8B/ESP32-S3-Touch-LCD-2.8B_schematic_diagram.pdf",
+     "comment": "schematic"
+    },
+    {
+     "type": "documentation",
+     "url": "https://www.waveshare.com/esp32-s3-touch-lcd-2.8b.htm",
+     "comment": "product page and wiki"
+    },
+    {
+     "type": "documentation",
+     "url": "https://github.com/artkeller/MCS4-Twin",
+     "comment": "MCS4-Twin board support (board_ws28b.cpp)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R16-20261229"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "ws28b"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "tested"
+    },
+    {
+     "name": "tgxs:seen",
+     "value": "1 device, 9 recordings"
+    },
+    {
+     "name": "tgxs:released",
+     "value": "Thomas Walloschke, 2026-12-28"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "name": "ESP32-S3 (QFN56)",
+   "description": "microcontroller",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v0.2",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "its fuses: package 0, revision 0.2"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "name": "ESP32-S3 ROM code",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v0.2",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the chip starts through it; it goes with the chip revision"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "name": "XM25QH128C or XM25QH128D",
+   "description": "flash memory, 16 MB: holds the image",
+   "manufacturer": {
+    "name": "XMC (Wuhan Xinxin Semiconductor Manufacturing)"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers with identity 204018; flashrom, include/flashchips.h: XMC_XM25QH128C; ESP-IDF lists it among the XMC chips. The vendor's schematic names a W25Q128J: another part than the one that answers"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    },
+    {
+     "name": "tgxs:jedec_id",
+     "value": "204018"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "psram",
+   "name": "PSRAM in the chip's package",
+   "description": "external RAM, octal 8192 KB",
+   "manufacturer": {
+    "name": "AP Memory"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "found at its size; the chip's fuses name the maker: AP_3v3"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "st7701",
+   "name": "ST7701",
+   "description": "display controller",
+   "manufacturer": {
+    "name": "Sitronix"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "shows a picture with this controller's set-up; it was not asked for its name"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "gt911",
+   "name": "GT911",
+   "description": "capacitive touch controller",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "names itself \"911\""
+    },
+    {
+     "name": "tgxs:use",
+     "value": "touch"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "gt911-firmware",
+   "name": "GT911 firmware",
+   "description": "the touch controller's own program, not part of our image",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "version": "0x1060",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "its version register"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "tca9554",
+   "name": "TCA9554PWR",
+   "description": "port expander",
+   "manufacturer": {
+    "name": "Texas Instruments"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers at 0x20; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "qmi8658",
+   "name": "QMI8658C",
+   "description": "motion sensor",
+   "manufacturer": {
+    "name": "QST Corporation"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers at 0x6B, identity register 05 7C"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "imu"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "pcf85063",
+   "name": "PCF85063ATL",
+   "description": "real-time clock",
+   "manufacturer": {
+    "name": "NXP Semiconductors"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers at 0x51; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "rtc"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "eta6098",
+   "name": "ETA6098",
+   "description": "lithium battery charger",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "itself"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "mp1605",
+   "name": "MP1605G",
+   "description": "3.3 V converter",
+   "manufacturer": {
+    "name": "Monolithic Power Systems"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "itself"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "board:ws28b",
+   "dependsOn": [
+    "chip",
+    "eta6098",
+    "flash",
+    "gt911",
+    "mp1605",
+    "pcf85063",
+    "qmi8658",
+    "st7701",
+    "tca9554"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom",
+    "psram"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "psram",
+   "dependsOn": []
+  },
+  {
+   "ref": "st7701",
+   "dependsOn": []
+  },
+  {
+   "ref": "gt911",
+   "dependsOn": [
+    "gt911-firmware"
+   ]
+  },
+  {
+   "ref": "gt911-firmware",
+   "dependsOn": []
+  },
+  {
+   "ref": "tca9554",
+   "dependsOn": []
+  },
+  {
+   "ref": "qmi8658",
+   "dependsOn": []
+  },
+  {
+   "ref": "pcf85063",
+   "dependsOn": []
+  },
+  {
+   "ref": "eta6098",
+   "dependsOn": []
+  },
+  {
+   "ref": "mp1605",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:ws28b"
+   ]
+  }
+ ]
+}

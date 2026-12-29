@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - what an image is made of: its software bill of materials (SBOM), CycloneDX 1.6 with the BSI TR-03183-2 properties
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/sbom.py <what> <target> <version> <image.bin> --build <folder> --idf <ESP-IDF> --idf-python <python>
@@ -26,8 +26,8 @@ import uuid
 
 import yaml
 
-VERSION = "P1V1R15"
-MAGIC = "TGXS-P1V1R15-20261228"
+VERSION = "P1V1R16"
+MAGIC = "TGXS-P1V1R16-20261229"
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SUPPLIER = {"name": "secon trust consult", "contact": [{"email": "contact@secon-tc.eu"}]}
 COPYRIGHT = "(C) 2026 Thomas Walloschke, secon trust consult"

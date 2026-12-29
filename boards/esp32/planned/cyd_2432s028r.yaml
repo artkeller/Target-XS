@@ -1,5 +1,5 @@
 # Target-XS - planned: "Cheap Yellow Display" ESP32-2432S028R
-# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Planned boards are notes with sources, not board files: nothing is built from them and the analyzer does not
 # recognise them (a note's "markers" only tell it where to look when it records a fingerprint). A board moves to boards/esp32/devices/ once one of ours has been measured.
