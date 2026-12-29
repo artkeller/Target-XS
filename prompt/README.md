@@ -1,6 +1,6 @@
 # The prompt for an AI that writes an app
 
-<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -18,7 +18,7 @@ Part A is fixed: the rules, the order of work, what to deliver. Part B is for th
 ## How it connects
 
 - The model is made by `tools/mkmodel.py` from the headers, the schema and the Smoketest.
-- What the AI delivers goes through the same tools as any app: `fits`, `preview`, `build.sh --app`.
+- What the AI delivers goes through the same tools as any app: `fits`, `studio`, `preview`, `build.sh --app`.
 
 ## If you change something
 

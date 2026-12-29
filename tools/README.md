@@ -1,6 +1,6 @@
 # The tools on the PC
 
-<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -12,6 +12,9 @@
 | `resolve.py` | maps an app's design to each board and judges it |
 | `preview.py` | the app's screen on every board, as pictures |
 | `preview/` | the stand-ins the preview is compiled with |
+| `live.py` | the app running in the browser, on every board, as one file |
+| `studio.py` | the same for your own work: builds again when a file is saved |
+| `live/` | the page and what runs the app in it |
 | `factory.py` | everything that talks to a board; behind `factory.cmd` and `factory.sh` |
 | `imagecheck.py` | what is inside a backup of the flash |
 | `clocklink.py` | the line that sets a clock |
@@ -24,6 +27,7 @@
 | `third_party/` | CycloneDX Sunshine, unchanged |
 | `lvgl.py` | fetches LVGL, pinned to one commit |
 | `requirements.txt` | the Python packages, pinned |
+| `requirements-kit.txt` | what the live preview fetches, and on Windows the preview: a compiler and Pillow, pinned |
 | `settime.template.html` | `docs/settime.html` before the zones are put in |
 | `mktz.py` | makes the time zone files |
 | `mkfont.py` | makes the bitmap font |

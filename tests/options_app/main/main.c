@@ -1,5 +1,5 @@
 // Target-XS - test app: a stand-in for the MAX17048 at 0x36; from the fourth start on its battery is off
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <string.h>
@@ -50,7 +50,7 @@ void app_main(void) {
     if (opt_load(&p)) { use(&p); opt_line(&p, "standin", l, sizeof l); }
     tk_command("options?", look);
     static const tk_rtc_t rtc = {rd, wr};
-    tk_start("standin", "test-P1V1R14", &rtc, TK_POWER_UNKNOWN);
+    tk_start("standin", "test-P1V1R15", &rtc, TK_POWER_UNKNOWN);
     for (int i = 0;; i++) {
         char t[48];
         bat_tick();

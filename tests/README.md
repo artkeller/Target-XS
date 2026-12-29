@@ -1,6 +1,6 @@
 # The tests
 
-<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -10,6 +10,9 @@
 |---|---|
 | `run_tests.sh` | runs all of them |
 | `test_*.py` | one file per subject; the second line of each says which |
+| `stress_start.py` | many starts in the emulator, for a fault that shows only now and then; called by hand |
+| `windows_wine.py` | the PC tools with Python for Windows, under Wine; called by hand |
+| `chrome.py` | drives a headless browser for `test_live.py` |
 | `lvgl_app/` | an app with LVGL |
 | `keys_app/` | a field of keys, a font of its own, a deviation of its own |
 | `cpp_app/` | an app in C++ with sources outside its folder |
@@ -27,6 +30,7 @@ Three kinds: files and rules, without anything else; C code compiled for the PC;
 
 ## If you change something
 
+- A check made once for a release becomes a file here. A release contains every test it was judged by.
 - Every fault that reached a board gets a test that would have found it.
 - A test says what is true in its line: `ok(condition, "what holds")`.
 

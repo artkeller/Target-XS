@@ -1,5 +1,5 @@
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():

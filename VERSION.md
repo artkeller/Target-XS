@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R14** (P1 = proof of concept, V1 = first version, R13 = its fifteenth release) |
-| Magic | `TGXS-P1V1R14-20261228` |
+| Version | **P1V1R15** (P1 = proof of concept, V1 = first version, R15 = its sixteenth release) |
+| Magic | `TGXS-P1V1R15-20261228` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
@@ -11,7 +11,22 @@
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R14
+## New in P1V1R15
+
+**One app, four boards, in your browser.**
+
+- `docs/live.html`: the Smoketest runs live on all four boards at once, from the same sources as the images. One file, opens offline.
+- `factory studio <app>`: the same for your own app while you write it. Save a file and it is built again; errors, the verdict on the layout and cut-off texts
+  stand on the page. `factory live <app>` makes one file of it.
+- `factory preview` runs on Windows as well (x64 and ARM64) and fetches its compiler itself.
+- `factory flash` gives its verdict as soon as the board has said it: it could miss a passed check, and waited 15 seconds for a failed one.
+- The probe on an ESP32-S3 reports over its own USB only, unless a serial bridge is in between: GPIO 43 belongs to RS485 or CAN on the ws43b.
+- What the PC sends while a board is still starting is dropped, so that the first word the clock hears is a whole one.
+- Found on the way: a character in the first seconds makes the emulator (QEMU for ESP32) hang until its watchdog strikes. Its interrupt matrix
+  leaves a raised line up when the program maps it anew; on the chip it falls. `tests/stress_start.py` shows it and keeps the two apart.
+- The clock's task has 5 KB of stack: on a start that also writes the state of the RTC battery it used more than measured before.
+
+## P1V1R14
 
 **What is really in the image?**
 

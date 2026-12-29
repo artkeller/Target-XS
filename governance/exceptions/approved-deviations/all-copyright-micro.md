@@ -10,8 +10,8 @@ accepted: {mm: 1.05}
 reason: "the copyright line belongs on every screen, but takes no room from what the app is for"
 by: Thomas Walloschke
 date: 2026-12-27
-version: P1V1R14
-magic: TGXS-P1V1R14-20261228
+version: P1V1R15
+magic: TGXS-P1V1R15-20261228
 ---
 
 # The copyright line in micro type, for all apps on all boards

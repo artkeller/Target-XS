@@ -2,7 +2,7 @@
 
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
 pixels, with resistive or capacitive touch, with or without PSRAM.
@@ -14,6 +14,9 @@ backup of the factory firmware first). Programs carry no board knowledge of thei
 
 What the displays above show is not drawn for the picture: it is the output of the Smoketest's page 2, from one set of sources, in the
 boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
+
+**Try it without a board:** download [docs/live.html](docs/live.html) and open it in a browser. The Smoketest runs there on all four boards at once, and you
+can tap the screens.
 
 ## Find your way
 
@@ -45,7 +48,7 @@ Deutsch: [README.de.md](README.de.md)
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R14:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R15:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -82,6 +85,7 @@ boards/esp32/timekeep/        the clock service: UTC in the RTC, local time by z
 boards/esp32/analyzer/        the board analyzer (ESP-IDF), one image per chip target
 tools/tgxs.py                 check, list, show, caps, match, app, options, release, gen, boards, target, docs
 tools/resolve.py              the resolver: an app's design mapped to each board, with an ergonomic verdict
+tools/studio.py               your app live in the browser while you write it; tools/live.py makes one page of it to pass on
 tools/preview.py              the app's screen on every board as pictures, before anything is flashed
 tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log, probe, marks, doctor, release (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
@@ -145,7 +149,7 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R14.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R15.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -401,13 +405,22 @@ files. Put them into a folder beside this one, then:
 
 ```
 ./factory.sh fits ../my-app                  which boards it fits, its layout and verdict on each
-./factory.sh preview ../my-app               the real app on the PC, a picture per board: look before you flash
+./factory.sh studio ../my-app                the real app live in the browser, on every board: tap it, and it is built again when you save
+./factory.sh preview ../my-app               the same as pictures, with a report: look before you flash
 ./build.sh --app ../my-app --all             the images, into ../my-app/firmware
 ./factory.sh flash --app ../my-app           finds out the board and flashes the image for it
 ```
 
-and give what they say back to the AI. The preview needs gcc, and Linux or WSL; everything else the tools need they fetch into
-`_local/` themselves.
+and give what they say back to the AI. `studio` and, on Windows, `preview` fetch their compiler once (about 100 MB); on Linux `preview` uses gcc. All the tools
+need goes into `_local/`, nothing is installed.
+
+**The studio** is a page on your own PC (`http://127.0.0.1:8415`, reachable from nowhere else) that runs the app on every board it fits, side by side at one
+scale. Keep writing in the editor you like: when you save, the app is built again, in a few seconds. What the compiler says stands on the page, and the last
+good version keeps running meanwhile. Under each board it says how the layout is judged and which text is cut off. `./factory.sh live ../my-app` makes one
+file of it that opens offline, to pass on or to put on a website. It needs Chrome or Edge from 137, Firefox from 153 or Safari from 27.
+
+The app is C with an endless loop, as on the board. Where it waits (`tgxs_wait()`, or inside `tgxs_lvgl_run()`), it yields to the browser and goes on at the
+same place in the next frame. It shows the screen and what a finger does, not the speed of a board and not its other parts.
 
 **What an app can use besides LVGL:** sources shared with another program (`sources: [../core]`), one worker task beside the screen
 with rings to hand data over (`tgxs_worker.h`), sound patterns that never wait (`snd_pattern`), several fingers (`touch_points`), a filter for the
@@ -460,7 +473,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R14.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R15.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -499,8 +512,16 @@ The SBOM files may be used by anybody for anything (CC0 1.0). `build.sh` writes 
 python tools/sbom_report.py ../my-app/firmware/<image>.cdx.json
 ```
 
-## What is tested (P1V1R14)
+## What is tested (P1V1R15)
 
+- P1V1R15: the live preview in Chrome 159, all four boards at once: both pages of the Smoketest, the tap on the top, the dot under the finger; a C++ app with
+  a worker; the studio with a file saved, a typing error and its repair. Made with Python for Windows (x64, under Wine) the programs in the page are byte for
+  byte the same as on Linux. In QEMU: the probe for the ESP32-S3 without a serial bridge says nothing on the UART; a word from the
+  PC while a board is still starting no longer stops the start (it did, in the emulator; not seen on a board). **Open:** Firefox and Safari; the studio
+  on a real Windows PC; the probe with its new way out on the Waveshare boards.
+- P1V1R14 on the boards (2026-12-28): the image for the ws28b, flashed to a ws43b on purpose, stops at the board check ("GPIO 15 not pulled up") and drives
+  nothing; the right image brings the board back. Smoketest with the smaller stack on ws43b and fnk0114s, 3120 and 4736 of 7168 bytes never used; the sound
+  task measured for the first time, 580 of 3072 bytes used; the analyzer with its corrected reading. The preview ran on Windows ARM64.
 - P1V1R14: the SBOM of all eight images against the CycloneDX 1.6 schema; in the tests, each belongs to the image beside it, every part has version, supplier, licence and
   bytes, the parts add up to the program, and the pages load nothing from the internet. An SBOM of an app of one's own (C++, sources outside its folder) as well.
   The images themselves differ from P1V1R13 only in the version; nothing new to try on the boards.
@@ -511,7 +532,6 @@ python tools/sbom_report.py ../my-app/firmware/<image>.cdx.json
 - P1V1R12: 19 fingerprints of our four boards, recorded with P1V1R11 on 2026-12-28, are all recognised as the released variants, whether the
   Smoketest had run before or not. In the tests: another flash maker, pin, panel or part on the bus goes to the doctor; one device is released, then all of its
   kind; no board or variant can be taken for another; signs and stacks. The stack sizes come from the logs of the four boards of the same day.
-  **On the boards: open** - the analyzer with its corrected reading, the Smoketest with the smaller stack, the sound task's stack.
 - P1V1R11 runs on the boards (2026-12-28; running text and an app's own keys not tried there). In the tests: a field of keys is judged key by key and cut without gaps on all four boards; an app's own deviation covers its
   keys and lapses when they get smaller; the zoom steps of running text start at the minimum and hold the line length asked for; an app with keys, running text
   and a font of its own is drawn and operated in the preview, built for all four boards and run in QEMU. The analyzer records a fingerprint in QEMU, of a

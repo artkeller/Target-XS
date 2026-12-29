@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the backup content check (tools/imagecheck.py), no board needed
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import glob
 import hashlib

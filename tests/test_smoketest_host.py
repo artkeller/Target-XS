@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - host tests of Smoketest parts that need no board: panel identity matching, the font
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import os
 import re
@@ -64,6 +64,31 @@ def main():
     ok(not re.search(r"bool (imu_init|imu_read|rtc_read)\([^)]*\) \{[^}]*return false; \}", src), "Smoketest: no sensor stubs that return false")
     for f in ("SOUND", "LED", "IMU", "RTC"):
         ok("#if APP_FEAT_%s" % f in src, "Smoketest: %s is built in only by APP_FEAT_%s" % (f.lower(), f))
+    # Windows takes at most 32767 characters in one command; LVGL has several hundred object files
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import preview
+    kept, cmds = (preview.ROOT, preview._run, os.environ.get("TGXS_LVGL")), []
+
+    def note(cmd, what, cwd=None):
+        cmds.append(len(subprocess.list2cmdline(cmd)))
+        with open(os.path.join(cwd, "liblvgl.a.tmp" if "rcs" in cmd else cmd[-1]), "w"):
+            pass
+    with tempfile.TemporaryDirectory() as t:
+        far = os.path.join(t, "a folder with a rather long name, as downloads have it", "and another one")
+        os.makedirs(os.path.join(far, "lvgl", "src"))
+        for i in range(1000):
+            open(os.path.join(far, "lvgl", "src", "%d.c" % i), "w").close()
+        open(os.path.join(far, "lvgl", "lvgl.h"), "w").close()
+        os.environ["TGXS_LVGL"] = os.path.join(far, "lvgl")
+        preview.ROOT, preview._run = far, note
+        try:
+            preview.lvgl_lib()
+        finally:
+            preview.ROOT, preview._run = kept[:2]
+            os.environ.pop("TGXS_LVGL")
+            if kept[2]:
+                os.environ["TGXS_LVGL"] = kept[2]
+    ok(len(cmds) == 1001 and max(cmds) < 32767, "preview: no command is longer than Windows allows, with 1000 files in a deep folder (longest: %d)" % max(cmds))
     print("test_smoketest_host: %d FAIL" % len(FAILS))
     return 1 if FAILS else 0
 

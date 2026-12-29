@@ -1,5 +1,5 @@
 # Target-XS - test app with ui: lvgl: what the emulator, the preview and the build are tried with
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: lvgl_app
 name: LVGL test app

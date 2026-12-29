@@ -1,5 +1,5 @@
 // Target-XS - UI font tgxs_sym_20, made by tools/mkuifont.py from Font Awesome Free 5 (SIL Open Font License 1.1, see OFL.txt)
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
 #include "lvgl.h"

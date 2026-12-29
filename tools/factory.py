@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -49,8 +49,10 @@
                                                            afterwards the app's board check is read from the log
                                                            and the clock is set
     python tools/factory.py fits    <app>                  no board needed: which boards an app fits, its layout and verdict on each
-    python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux or
-                                                           WSL with gcc; switches: python tools/preview.py)
+    python tools/factory.py studio  <app> [...]            no board needed: the app live in the browser on every board, built again
+                                                           when a file is saved (tools/studio.py); live <app>: one file of it
+    python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux:
+                                                           needs gcc; switches: python tools/preview.py)
     python tools/factory.py recal   [--port P]             erase the board's NVS (where the Smoketest keeps its touch
                                                            calibration, and the time zone) and restart: the board calibrates again. Only
                                                            for a board whose file says its touch is calibrated (the
@@ -88,8 +90,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R14"
-MAGIC = "TGXS-P1V1R14-20261228"
+VERSION = "P1V1R15"
+MAGIC = "TGXS-P1V1R15-20261228"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -990,7 +992,7 @@ def _words(d):
 
 
 # ---- the probe: the board looked at by a program in its RAM; nothing on the board is written ----------------------
-ASK_NOTHING, ASK_BUSES, ASK_BOARD = 0, 1, 0x100     # boards/esp32/probe/main/main.c
+ASK_NOTHING, ASK_BUSES, ASK_BOARD, BY_UART = 0, 1, 0x100, 0x10000     # boards/esp32/probe/main/main.c
 
 
 def _probe_image(chip, ask):
@@ -1124,16 +1126,18 @@ def probe(port, baud, board=None, ask=False):
         wish = ASK_BOARD + ids.index(board)
     elif ask:
         wish = ASK_BUSES
+    # an ESP32-S3 reports over its own USB, unless a serial bridge is between it and the PC
+    by = BY_UART if chip != "esp32" and not esp.uses_usb_jtag_serial() else 0
     pc = _probe_pc_marks(cmds, esp, info["features"])
     say("factory: %s, MAC %s - loading the probe into its RAM; nothing on the board is written" % (info["description"], mac))
-    result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish)[0])
+    result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish | by)[0])
     fits = _pins_fit(dict(marks, **pc), ids, mac.replace(":", "")) if marks else []
     if marks and wish == ASK_NOTHING and fits and fits[0][0] == 0 and [f[0] for f in fits].count(0) == 1:
         say("factory: the pins fit %s - asking its parts" % fits[0][1])
         esp._port.close()
         esptool, cmds, esp = _probe_connect(port, baud)
         wish = ASK_BOARD + ids.index(fits[0][1])
-        result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish)[0])
+        result, boards, panels, marks, stack = _probe_run(cmds, esp, _probe_image(chip, wish | by)[0])
     cmds.reset_chip(esp)                                    # the board runs its own firmware again
     try:
         esp._port.close()
@@ -1481,6 +1485,15 @@ def _app(app):
     return i["app"], i["version"], os.path.join(i["home"], "firmware")
 
 
+def _verdict_lines(port):
+    """the log up to the word of the board check. The reason stands in the same line; what the panel answered comes just
+    before it, or again within five seconds."""
+    lines = _watch(port, 15, until=("board check passed", "board check failed", "display did not start"), show=False)
+    if any("reads" in l and "board check failed" in l for l in lines) and not any("panel answers" in l for l in lines):
+        lines += _watch(port, 6, until=("panel answers",), show=False)
+    return lines
+
+
 def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
     _zone_choice(zone)          # a wrong --zone stops here, before anything is written
     name, version, fw = _app(app)
@@ -1535,9 +1548,7 @@ def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
     say("factory: %s %s for %s flashed to %s; the board restarts - its board check:" % (name, version, dev_id, mac))
     # The image itself decides whether the board is the one it is for (its board check, before anything is
     # driven); its verdict comes on the serial log within a few seconds.
-    lines = _watch(port, 15, until=("board check passed", "panel answers", "display did not start"), show=False)
-    if any("board check failed" in l for l in lines) and not any("panel answers" in l for l in lines):
-        lines += _watch(port, 6, until=("panel answers",), show=False)
+    lines = _verdict_lines(port)
     verdict = [l for l in lines if "board check" in l or "display did not start" in l or "panel answers" in l]
     for l in verdict[-3:]:
         say("  | " + l)
@@ -1693,11 +1704,10 @@ def main(argv=None):
         while f in argv:
             argv.remove(f)
             VERB = v
-    if argv[:1] in (["fits"], ["preview"]):         # the tools for apps, with this environment
+    if argv[:1] in (["fits"], ["preview"], ["live"], ["studio"]):         # the tools for apps, with this environment
         sys.path.insert(0, HERE)
-        if argv[0] == "preview":
-            import preview
-            return preview.main(argv)
+        if argv[0] != "fits":
+            return __import__(argv[0]).main(argv)
         import resolve
         if len(argv) < 2:
             sys.exit("factory: fits which app? factory fits ../my-app")

@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- Target-XS P1V1R14 | Magic: TGXS-P1V1R14-20261228 | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R15 | Magic: TGXS-P1V1R15-20261228 | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Nothing below is copied into this repository except where said; the tools are installed or used from their own sources.
 
@@ -13,6 +13,8 @@ Nothing below is copied into this repository except where said; the tools are in
 | jsonschema 4.25.1 | checks the board files and app manifests against `schema/board.schema.json` and `schema/app.schema.json` | MIT |
 | tzdata 2026.6 (IANA time zone database 2026f) | `tools/mktz.py` makes `catalog/timezones.json`, the boards' tables and `docs/settime.html` from it; the rules are in the firmware | IANA data: public domain; the package: Apache-2.0 |
 | tzlocal 5.4.5 | the PC's time zone as an IANA name | MIT |
+| Zig 0.17.1 (package `ziglang`; brings Clang and the mingw-w64 C library) | the compiler of `tools/live.py` and `tools/studio.py`, and of `tools/preview.py` on Windows; fetched by the user's own call, not in this repository and not in the firmware | MIT; LLVM/Clang: Apache-2.0 with LLVM exception |
+| wasi-libc (with parts of musl) and LLVM's libc++, from that compiler | linked into the programs in `docs/live.html`, together with LVGL and the fonts named here; not in the firmware | MIT; Apache-2.0 with LLVM exception |
 | Pillow | `tools/preview.py` only: writes the preview pictures (not needed for building or flashing) | MIT-CMU (HPND) |
 | LVGL 9.4.0 (LVGL Kft) | linked into the images of apps with `ui: lvgl`; fetched by `tools/lvgl.py`, not in this repository. LVGL contains further parts under their own licences: see its COPYRIGHTS.md. The QR codes are drawn by one of them, the QR Code generator library of Project Nayuki (MIT) | MIT |
 | Montserrat Medium | `tools/mkuifont.py` makes `ui/fonts/*.c` from it (in this repository, in the firmware of LVGL apps) | SIL Open Font License 1.1, `ui/fonts/OFL.txt` |

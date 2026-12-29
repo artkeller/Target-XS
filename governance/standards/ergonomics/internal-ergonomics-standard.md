@@ -5,8 +5,8 @@ domain: ergonomics
 title: Internal ergonomics standard
 status: example
 owner: Thomas Walloschke
-version: P1V1R14
-magic: TGXS-P1V1R14-20261228
+version: P1V1R15
+magic: TGXS-P1V1R15-20261228
 policy: ../../policies/ergonomics-governance.md
 # Each value: status adopted (taken from a standard, named in `standard`, with the secondary source in `via`
 # where the value was taken from one), decided (set by the house, with name, date and reason) or provisional

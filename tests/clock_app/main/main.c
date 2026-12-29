@@ -1,5 +1,5 @@
 // Target-XS - test app: the clock service with a stand-in for the PCF85063, for the emulator only
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The stand-in counts seconds and keeps its registers in NVS, as the real one does with a battery. What
@@ -61,5 +61,5 @@ void app_main(void) {
     }
     printf("start %d\n", (int)start);
     static const tk_rtc_t rtc = {rd, wr};
-    tk_start("standin", "test-P1V1R14", &rtc, TK_POWER_UNKNOWN);
+    tk_start("standin", "test-P1V1R15", &rtc, TK_POWER_UNKNOWN);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - runs the Smoketest and an LVGL app past the board check in the emulator, on a stand-in board
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No panel answers in QEMU, so the board check rightly stops every image there. For this test a copy of the repository
 gets a board "standin": the Freenove 2.8 inch without the panel's identity in its guard and without calibration. What it
@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import yaml
@@ -65,6 +66,28 @@ def main():
             return p
 
         def run(fl, *cmds):
+            """what the commands say. When this PC itself stood still for a moment, the emulated chip's watchdog takes that for
+            a program that hangs: only then the run is made again, and it is said."""
+            for again in (True, True, False):
+                stood, stop = [], threading.Event()
+
+                def pulse():
+                    last = time.monotonic()
+                    while not stop.wait(0.02):
+                        now = time.monotonic()
+                        if now - last > 0.25:
+                            stood.append(now - last)
+                        last = now
+                beat = threading.Thread(target=pulse, daemon=True)
+                beat.start()
+                out = once(fl, *cmds)
+                stop.set()
+                beat.join()
+                if not (again and stood and "Interrupt wdt" in "".join(out)):
+                    return out
+                print("note  this PC stood still for %.1f s and the emulated watchdog struck: once more" % max(stood))
+
+        def once(fl, *cmds):
             s = socket.socket()
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
@@ -85,10 +108,11 @@ def main():
             m = re.findall(r"stack: (\d+) of (\d+) bytes never used \(running\); free memory: (\d+), at least (\d+)", text)
             ok(bool(m) and int(m[-1][0]) >= 1024, "%s: main task stack, %s of %s bytes never used" % ((name,) + (m[-1][:2] if m else ("?", "?"))))
             ok(bool(m) and int(m[-1][3]) >= 40000, "%s: free memory %s bytes, never below %s" % ((name,) + (m[-1][2:] if m else ("?", "?"))))
-            ok("Guru Meditation" not in text and "assert failed" not in text and "abort()" not in text and "watchdog" not in text, "%s: no crash, no watchdog" % name)
+            bad = [x.strip(" |") for x in text.splitlines() if re.search(r"Guru Meditation|assert failed|abort\(\)|watchdog|WDT_SYS_RESET|reset by WDT", x)]
+            ok(not bad, "%s: no crash, no watchdog%s" % (name, "".join(" - " + x for x in bad[:3])))
 
         if build("smoketest"):
-            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R14.bin"))
+            fl = flash(os.path.join(t, "firmware", "smoketest_standin_P1V1R15.bin"))
             a = run(fl, ["log", "--seconds", "14"], ["settime"], ["options"])
             ok("status: board check passed" in a[0] and "display 240x320 up" in a[0] and "features: display ok" in a[0], "Smoketest: starts every part and runs")
             care(a[0], "Smoketest")
@@ -106,14 +130,40 @@ def main():
             care(a[0], "keys app")
         if build(os.path.join(t, "tests", "cpp_app", "app")):
             fl = flash(os.path.join(t, "tests", "cpp_app", "app", "firmware", "cpp_app_standin_P1V1R1.bin"))
+            if "--keep" in sys.argv:                    # for tests/stress_start.py
+                shutil.copy(os.path.join(t, "tests", "cpp_app", "app", "firmware", "cpp_app_standin_P1V1R1.bin"), sys.argv[sys.argv.index("--keep") + 1])
             a = run(fl, ["log", "--seconds", "14"], ["settime"])
             n = [int(x) for x in re.findall(r"count (\d+), behind", a[0])]
-            ok(len(n) > 2 and n[-1] > n[0] > 0 and "no worker" not in a[0] and "two workers" not in a[0], "C++ app: the worker counts on the second core (%s)" % ", ".join(map(str, n)))
+            ok(len(n) > 2 and n[-1] > n[0] and all(b > a for a, b in zip(n, n[1:])) and "no worker" not in a[0] and "two workers" not in a[0], "C++ app: the worker counts on the second core (%s)" % ", ".join(map(str, n)))
             m = re.findall(r"worker stack: (\d+) of (\d+)", a[0])
             ok(bool(m) and int(m[-1][0]) >= 512, "C++ app: worker stack, %s of %s bytes never used" % (m[-1] if m else ("?", "?")))
             ok("partition 3072 KB" in a[0], "C++ app: an app partition of 3 MB")
             care(a[0], "C++ app")
             ok("clock set" in a[1], "C++ app: settime answers beside it")
+            # a word from the PC while the app is starting (earlier than that the emulator itself hangs: tests/stress_start.py)
+            s = socket.socket()
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+            s.close()
+            p = subprocess.Popen([q, "-nographic", "-machine", "esp32", "-m", "4M", "-drive", "file=%s,if=mtd,format=raw" % fl, "-monitor", "none",
+                                  "-serial", "tcp:127.0.0.1:%d,server,wait" % port], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(0.5)
+            c, b, end, sent = socket.create_connection(("127.0.0.1", port)), b"", time.time() + 40, False
+            c.settimeout(0.05)
+            while time.time() < end and b.count(b"count ") < 2:
+                if not sent and b"Calling app_main" in b:
+                    c.sendall(b"clock?\nx")
+                    sent = True
+                try:
+                    b += c.recv(4096)
+                except socket.timeout:
+                    pass
+            c.close()
+            p.terminate()
+            p.wait()
+            ok(sent and b.count(b"count ") >= 2 and b"WDT" not in b, "C++ app: a word from the PC during the start does not hold it up")
+            m = re.search(rb"TGXS clock: .*stack=(\d+)", b)
+            ok(bool(m) and 1024 < int(m.group(1)) < 5120, "clock: its first line names the stack of its own task (%s bytes never used)" % (m.group(1).decode() if m else "?"))
     finally:
         shutil.rmtree(tmp)
     print("test_apps_qemu: %d FAIL" % len(FAILS))

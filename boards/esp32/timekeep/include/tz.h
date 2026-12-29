@@ -1,5 +1,5 @@
 // Target-XS - time zones: the offset from UTC at a moment, from the IANA database in tz_data.c
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Plain C without any board in it: the same file runs on the boards and in the tests on a PC. A clock holds

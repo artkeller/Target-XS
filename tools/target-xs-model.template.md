@@ -365,6 +365,7 @@ output and works from it.
 
 ```
 ./factory.sh fits ../my-app                       which boards the app fits, its layout and the ergonomic verdict on each
+./factory.sh studio ../my-app                     the real app live in the browser on every board; built again when a file is saved
 ./factory.sh preview ../my-app                    the real app on the PC: a picture per board, all boards at true size
         --no-time                                 on a board whose clock is not set
         --tap 50,70@500 --shot settings@900       a finger at 50 % / 70 % after 500 ms, a further picture after 900 ms
@@ -375,7 +376,7 @@ factory.cmd log                                   what the board writes on its c
 ```
 
 The preview runs `app_main()` in simulated time, with the clock at 2026-12-26 16:45:07 in Europe/Berlin, and reports labels whose text is cut
-off as findings. `preview` and `build.sh` run on Linux (or WSL); the rest of `factory` on Windows as well (`factory.cmd`).
+off as findings. In the studio time is real, the finger is the mouse, and the app yields where it waits: a loop that never waits stops the page, as it would stop a board. `build.sh` runs on Linux (or WSL); all of `factory`, `preview` and `studio` included, on Windows as well (`factory.cmd`).
 
 ## 14 Mistakes to avoid
 

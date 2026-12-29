@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.
@@ -19,10 +19,11 @@ a further picture <app>_<board>_<name>.png at a time, --no-time shows the app on
 label whose text is cut off is reported as a finding. LVGL is fetched once into _local/ and built once (a few minutes).
 
 Linux and WSL: needs gcc and Pillow. Windows (x64 and ARM64): needs nothing installed. The first call fetches a compiler and
-Pillow, pinned in tools/requirements-preview-win.txt, into _local/preview-win (about 100 MB); a gcc that is there is not used.
+Pillow, pinned in tools/requirements-kit.txt, into _local/kit (about 100 MB); a gcc that is there is not used.
 The pictures are the same. Linux checks more: a read or write outside an array stops the app there (AddressSanitizer);
 Windows has no such check with this compiler.
 """
+import concurrent.futures
 import os
 import shutil
 import subprocess
@@ -38,7 +39,7 @@ ROOT = tgxs.ROOT
 INC = ["boards/esp32/board/include", "boards/esp32/board", "boards/esp32/timekeep/include", "boards/esp32/timekeep", "boards/esp32/battery/include"]
 PX_PER_MM = 10
 WIN = os.name == "nt"
-KIT = os.path.join(ROOT, "_local", "preview-win")
+KIT = os.path.join(ROOT, "_local", "kit")
 SANE = [] if WIN else ["-fsanitize=address,undefined"]
 
 
@@ -59,9 +60,9 @@ def _rgb565_to_png(raw, w, h, path):
     return img
 
 
-def _kit():
-    """Windows: compiler and Pillow, fetched once into _local/preview-win; nothing is installed on the PC"""
-    want = os.path.join(HERE, "requirements-preview-win.txt")
+def kit():
+    """compiler and Pillow, fetched once into _local/kit; nothing is installed on the PC"""
+    want = os.path.join(HERE, "requirements-kit.txt")
     have = os.path.join(KIT, "ready.txt")
     with open(want, encoding="utf-8") as f:
         text = f.read()
@@ -70,23 +71,26 @@ def _kit():
         with open(have, encoding="utf-8") as f:
             ready = f.read()
     if ready != text:
-        print("preview: fetching a compiler and Pillow into _local\\preview-win (one time only, about 100 MB)", flush=True)
+        print("preview: fetching a compiler and Pillow into _local%skit (one time only, about 100 MB)" % os.sep, flush=True)
         shutil.rmtree(KIT, ignore_errors=True)
         r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", "--no-warn-script-location", "--only-binary=:all:", "--target", KIT, "-r", want])
         if r.returncode:
             sys.exit("preview: they could not be fetched (pip says why, above)")
         with open(have, "w", encoding="utf-8") as f:
             f.write(text)
-    if KIT not in sys.path:
+    if WIN and KIT not in sys.path:
         sys.path.insert(0, KIT)
     os.environ["ZIG_GLOBAL_CACHE_DIR"] = os.environ["ZIG_LOCAL_CACHE_DIR"] = os.path.join(KIT, "cache")      # not in AppData
 
 
-def _tool(name):
-    """the command for cc, c++ or ar"""
+def _tool(name, web=False):
+    """the command for cc, c++ or ar; web: for WebAssembly"""
+    zig = os.path.join(KIT, "ziglang", "zig.exe" if WIN else "zig")
+    if web:
+        return [zig, name] + (["-target", "wasm32-wasi", "-fno-sanitize=undefined", "-ffile-prefix-map=%s=." % ROOT] if name != "ar" else [])
     if not WIN:
         return [{"cc": "gcc", "c++": "g++"}.get(name, name)]
-    return [os.path.join(KIT, "ziglang", "zig.exe"), name] + (["-mcpu=baseline"] if name != "ar" else [])
+    return [zig, name] + (["-mcpu=baseline"] if name != "ar" else [])
 
 
 def _run(cmd, what, cwd=None):
@@ -96,9 +100,8 @@ def _run(cmd, what, cwd=None):
     return r.stdout
 
 
-def lvgl_lib():
+def lvgl_lib(web=False):
     """LVGL and our fonts, built for the PC once, beside the copy lvgl.py fetched; (include options, library)"""
-    import concurrent.futures
     import glob
     import hashlib
     import lvgl
@@ -107,10 +110,10 @@ def lvgl_lib():
     conf = os.path.join(HERE, "preview", "lv_conf.h")
     inc = ["-DLV_CONF_INCLUDE_SIMPLE", "-I", os.path.join(HERE, "preview"), "-isystem", src, "-isystem", os.path.join(src, "include"), "-I", os.path.join(ROOT, "ui", "fonts")]
     key = hashlib.sha256(b"".join(open(f, "rb").read() for f in [conf] + fonts)).hexdigest()[:12]
-    lib = os.path.join(ROOT, "_local", "lvgl-pc", "%s-%s%s" % (lvgl.VERSION, key, "-win" if WIN else ""), "liblvgl.a")
+    lib = os.path.join(ROOT, "_local", "lvgl-pc", "%s-%s%s" % (lvgl.VERSION, key, "-web" if web else "-win" if WIN else ""), "liblvgl.a")
     if os.path.isfile(lib) and "TGXS_LVGL" not in os.environ:
         return inc, lib
-    print("preview: building LVGL %s for the PC (one time only, a few minutes)" % lvgl.VERSION, flush=True)
+    print("preview: building LVGL %s for the %s (one time only, a few minutes)" % (lvgl.VERSION, "browser" if web else "PC"), flush=True)
     d = os.path.dirname(lib)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
@@ -118,50 +121,64 @@ def lvgl_lib():
 
     def one(i):
         o = "%d.o" % i
-        _run(_tool("cc") + ["-std=c11", "-O1", "-w", "-ffunction-sections", "-fdata-sections"] + inc + ["-c", cs[i], "-o", o], "building LVGL (%s)" % os.path.basename(cs[i]), d)
+        _run(_tool("cc", web) + ["-std=gnu11" if web else "-std=c11", "-Os" if web else "-O1", "-w", "-ffunction-sections", "-fdata-sections"] + inc + ["-c", cs[i], "-o", o], "building LVGL (%s)" % os.path.basename(cs[i]), d)
         return o
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
         os_ = list(ex.map(one, range(len(cs))))
     # by their short names: Windows takes at most 32767 characters in one command
-    _run(_tool("ar") + ["rcs", "liblvgl.a.tmp"] + os_, "building LVGL", d)
+    _run(_tool("ar", web) + ["rcs", "liblvgl.a.tmp"] + os_, "building LVGL", d)
     for o in os_:
         os.remove(os.path.join(d, o))
     os.replace(lib + ".tmp", lib)
     return inc, lib
 
 
-def render(app, dev_id, out, opt):
-    """the pictures of one board: {"main": image, <name>: image ...}"""
+def compile_app(app, dev_id, tmp, web=False):
+    """the app for one board as a program in tmp: for the PC, or with web for the browser; its path"""
     import glob
     i = tgxs.app_info(app)
-    name, tmp = i["app"], tempfile.mkdtemp()
+    name = i["app"]
+    gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "app.wasm" if web else "preview.exe" if WIN else "preview")
+    tgxs.gen(dev_id, gen, app=app)
+    flags = ["-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations"]
+    flags += ["-Os", "-ffunction-sections", "-fdata-sections"] if web else ["-O1", "-g", "-fno-omit-frame-pointer"] + ([] if WIN else ["-Werror"]) + SANE
+    flags += ["-I", gen, "-I", os.path.join(i["dir"], "main")]
+    files, dirs = tgxs.app_sources(tgxs.load_app(app))
+    for x in dirs + [os.path.join(ROOT, x) for x in INC]:
+        flags += ["-I", x]
+    libs = ["-lm"]
+    if i["ui"] == "lvgl":
+        inc, lib = lvgl_lib(web)
+        flags += inc + ["-I", os.path.join(ROOT, "boards", "esp32", "lvgl_port", "include")]
+        libs = [lib] + libs
+    esp = os.path.join(ROOT, "boards", "esp32")
+    src = sorted(glob.glob(os.path.join(i["dir"], "main", "*.c")) + glob.glob(os.path.join(i["dir"], "main", "*.cpp"))) + files
+    src += [os.path.join(HERE, "preview", "host.c")] + [os.path.join(esp, "timekeep", f) for f in ("tz.c", "tz_data.c", "localtime.c")]
+    src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
+    src += [os.path.join(esp, "lvgl_port", "flow.c")] if i["ui"] == "lvgl" else []
+    cpp = any(f.endswith(".cpp") for f in src)
+    if cpp and not web and not WIN and not shutil.which("g++"):
+        sys.exit("preview: g++ is missing - %s has C++ sources" % name)
+    what = "building %s for the %s" % (name, "browser" if web else "PC")
+
+    def one(n):
+        f = src[n]
+        _run((_tool("c++", web) + ["-std=gnu++17"] if f.endswith(".cpp") else _tool("cc", web) + ["-std=gnu11"]) + flags + ["-c", os.path.abspath(f), "-o", "%d.o" % n], what, tmp)
+        return "%d.o" % n
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
+        objs = list(ex.map(one, range(len(src))))
+    more = ["-s", "-Wl,--export=__stack_pointer", "-Wl,-z,stack-size=262144"] if web else SANE
+    _run(_tool("c++" if cpp else "cc", web) + more + objs + libs + ["-Wl,--gc-sections", "-o", exe], "linking %s" % name, tmp)
+    return exe
+
+
+def render(app, dev_id, out, opt):
+    """the pictures of one board: {"main": image, <name>: image ...}"""
+    name, tmp = tgxs.app_info(app)["app"], tempfile.mkdtemp()
     d = tgxs.resolve(dev_id)
     w, h = d["display"]["width"], d["display"]["height"]
     try:
-        gen, exe = os.path.join(tmp, "gen"), os.path.join(tmp, "preview.exe" if WIN else "preview")
-        tgxs.gen(dev_id, gen, app=app)
-        flags = ["-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers", "-Wno-error=deprecated-declarations"] + ([] if WIN else ["-Werror"]) + SANE + [
-                 "-fno-omit-frame-pointer", "-I", gen, "-I", os.path.join(i["dir"], "main")]
-        files, dirs = tgxs.app_sources(tgxs.load_app(app))
-        for x in dirs + [os.path.join(ROOT, x) for x in INC]:
-            flags += ["-I", x]
-        libs = ["-lm"]
-        if i["ui"] == "lvgl":
-            inc, lib = lvgl_lib()
-            flags += inc + ["-I", os.path.join(ROOT, "boards", "esp32", "lvgl_port", "include")]
-            libs = [lib] + libs
-        esp = os.path.join(ROOT, "boards", "esp32")
-        src = sorted(glob.glob(os.path.join(i["dir"], "main", "*.c")) + glob.glob(os.path.join(i["dir"], "main", "*.cpp"))) + files
-        src += [os.path.join(HERE, "preview", "host.c")] + [os.path.join(esp, "timekeep", f) for f in ("tz.c", "tz_data.c", "localtime.c")]
-        src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
-        src += [os.path.join(esp, "lvgl_port", "flow.c")] if i["ui"] == "lvgl" else []
-        cpp, objs = any(f.endswith(".cpp") for f in src), []
-        if cpp and not WIN and not shutil.which("g++"):
-            sys.exit("preview: g++ is missing - %s has C++ sources" % name)
-        for n, f in enumerate(src):
-            objs.append("%d.o" % n)
-            _run((_tool("c++") + ["-std=gnu++17"] if f.endswith(".cpp") else _tool("cc") + ["-std=gnu11"]) + flags + ["-c", os.path.abspath(f), "-o", objs[-1]], "building %s for the PC" % name, tmp)
-        cmd = _tool("c++" if cpp else "cc") + SANE + objs + libs + ["-Wl,--gc-sections", "-o", exe]
+        exe = compile_app(app, dev_id, tmp)
         shots = {"main": "%s_%s.raw" % (name, dev_id)}         # in tmp, by name: a path may hold letters C cannot open on Windows
         ev = [(opt["after"], "shot:%d:%s" % (opt["after"], shots["main"]))]
         for n, ms in opt["shots"]:
@@ -174,7 +191,6 @@ def render(app, dev_id, out, opt):
             args.insert(0, "cal:0:" + shots["calibration"])
         if opt["notime"]:
             args.append("notime:0")
-        _run(cmd, "linking %s" % name, tmp)
         said = subprocess.run([exe] + args, capture_output=True, encoding="utf-8", errors="replace", timeout=300, cwd=tmp, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0:detect_stack_use_after_return=0"))
         for line in sorted(set(said.stdout.splitlines())):
             print("preview: %s" % line.replace(".raw", ""))
@@ -269,7 +285,7 @@ def main(argv):
         print(__doc__)
         return 2
     if WIN:
-        _kit()
+        kit()
     os.makedirs(out, exist_ok=True)
     items, rs, name = [], [], info["app"]
     for b in boards or sorted(tgxs.raw_all()):

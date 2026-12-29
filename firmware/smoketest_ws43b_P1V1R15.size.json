@@ -1,0 +1,63 @@
+{
+ "app": "smoketest",
+ "board": "ws43b",
+ "fonts": {
+  "lv_font_montserrat_14": 13649,
+  "tgxs_text_14": 9760,
+  "tgxs_text_24": 23078,
+  "tgxs_text_32": 38004
+ },
+ "image": 621680,
+ "iram": 73504,
+ "magic": "TGXS-P1V1R15-20261228",
+ "parts": {
+  "app": {
+   "flash": 3146,
+   "iram": 0,
+   "ram": 102
+  },
+  "fonts": {
+   "flash": 84491,
+   "iram": 0,
+   "ram": 0
+  },
+  "gaps": {
+   "flash": 4868,
+   "iram": 0,
+   "ram": 0
+  },
+  "idf": {
+   "flash": 201880,
+   "iram": 71359,
+   "ram": 15597
+  },
+  "libc": {
+   "flash": 44849,
+   "iram": 2145,
+   "ram": 977
+  },
+  "lvgl": {
+   "flash": 202047,
+   "iram": 0,
+   "ram": 564
+  },
+  "target_xs": {
+   "flash": 28881,
+   "iram": 0,
+   "ram": 2968
+  },
+  "texts": {
+   "flash": 51518,
+   "iram": 0,
+   "ram": 10
+  }
+ },
+ "ram": 20218,
+ "room": 6291456,
+ "signs": false,
+ "stacks": {
+  "clock": 5120,
+  "main": 7168
+ },
+ "version": "P1V1R15"
+}

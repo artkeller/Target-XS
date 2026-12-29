@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "app",

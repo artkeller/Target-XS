@@ -1,5 +1,5 @@
 // Target-XS - board analyzer: which board of the database is this? Sets its RTC if it has one.
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One image per chip target, holding the guards of every board of that target (devboards.h, written by
@@ -57,8 +57,8 @@ static void options(void) {
 
 void app_main(void) {
     fp_pins(FP_NEVER_PULL, FP_SLOW);                       // before anything else has touched them
-    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R14",
-           "TGXS-P1V1R14-20261228", DG_BOARDS_N);
+    printf("\nTarget-XS board analyzer %s, magic %s, %d boards known for this chip\n", "P1V1R15",
+           "TGXS-P1V1R15-20261228", DG_BOARDS_N);
     printf("(C) 2026 Thomas Walloschke, secon trust consult\n");
     const dg_board_t* found[DG_BOARDS_N];
     int n_found = 0;
@@ -100,7 +100,7 @@ void app_main(void) {
         options();
         tk_command("options?", options);
         static const tk_rtc_t rtc = {rtc_read, rtc_write};
-        tk_start(s_board->id, "analyzer-P1V1R14", s_board->rtc_pcf85063 ? &rtc : NULL, TK_POWER_UNKNOWN);
+        tk_start(s_board->id, "analyzer-P1V1R15", s_board->rtc_pcf85063 ? &rtc : NULL, TK_POWER_UNKNOWN);
     }
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(2000));

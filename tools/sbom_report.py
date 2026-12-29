@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - an SBOM as a page to look at: made with CycloneDX Sunshine, one HTML file that opens offline
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/sbom_report.py <file.cdx.json> ...      writes <file>.sbom.html beside each
@@ -22,8 +22,8 @@ import sys
 import tarfile
 import urllib.request
 
-VERSION = "P1V1R14"
-MAGIC = "TGXS-P1V1R14-20261228"
+VERSION = "P1V1R15"
+MAGIC = "TGXS-P1V1R15-20261228"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SUNSHINE = os.path.join(HERE, "third_party", "sunshine", "sunshine.py")

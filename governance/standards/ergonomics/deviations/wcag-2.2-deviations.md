@@ -4,8 +4,8 @@ standard: WCAG 2.2
 domain: ergonomics
 status: example
 owner: Thomas Walloschke
-version: P1V1R14
-magic: TGXS-P1V1R14-20261228
+version: P1V1R15
+magic: TGXS-P1V1R15-20261228
 deviations:
   - id: wcag22-2.5.8
     what: "SC 2.5.8 Target Size (Minimum), level AA: 24 x 24 CSS pixels"

@@ -1,5 +1,5 @@
 # Target-XS - the stacks of the tasks, set from what was measured on the boards, not estimated
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # used: the most a task ever used on each board, in bytes: its size less "never used" in the log (FreeRTOS fills a stack
@@ -21,13 +21,13 @@ tasks:
     measured: "2026-12-25, Smoketest of that time, board check included"
   - id: clock
     what: the clock service
-    size: 4096
+    size: 5120
     where: {file: boards/esp32/timekeep/timekeep.c, find: '#define TASK_STACK (\d+)'}
-    used: {ws28b: 1496, ws43b: 1496, fnk0114b: 832, fnk0114s: 832}
-    measured: "2026-12-28, Smoketest P1V1R11, after the time was set"
+    used: {ws43b: 2328, ws28b: 1496, fnk0114s: 848, fnk0114b: 832}
+    measured: "2026-12-28, Smoketest P1V1R11 and P1V1R14; the highest on a start that also wrote the state of the RTC battery"
   - id: sound
     what: the task that plays sound patterns
     size: 3072
     where: {file: boards/esp32/board/sound.c, find: '#define SOUND_STACK (\d+)'}
-    used: {}
-    measured: "not yet: the log says it from P1V1R12 on"
+    used: {fnk0114s: 580}
+    measured: "2026-12-28, Smoketest P1V1R14, a beep on each touch"

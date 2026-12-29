@@ -1,6 +1,6 @@
 # App-Prompt für Target-XS
 
-<!-- Target-XS P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **Für dich, den Menschen.** Kopiere diese Datei, fülle **Teil B** aus, Teil A bleibt, wie er ist. Gib der KI beides: diesen Prompt als
 > Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 75 KB liest. Zeilen mit `>` sind für dich, die
@@ -56,7 +56,7 @@ Dann warte. Ich antworte, oder ich sage **go**.
 
 **Schritt 2 - die App, nach „go“.** Liefere jede Datei vollständig, jede in einem eigenen Codeblock mit ihrem Pfad darüber, in dieser Reihenfolge:
 `requires.yaml`, die Dateien in `main/`, `README.md`, `VERSION.md`, `NOTICE.md`. Keine Auszüge, kein „unverändert“, kein „...“. Wird die Antwort zu lang, ende
-nach einer vollständigen Datei, sag, welche noch folgen, und mach weiter, wenn ich es sage. Danach die Befehle für Vorschau, Bau und Flashen.
+nach einer vollständigen Datei, sag, welche noch folgen, und mach weiter, wenn ich es sage. Danach die Befehle, um sie live zu sehen (studio), für Vorschau, Bau und Flashen.
 
 **Schritt 3 - Korrekturen.** Ich schicke dir, was die Werkzeuge sagen, Bilder der Vorschau oder was ich am Board sehe. Finde die Ursache, bevor du etwas
 änderst, und nenne sie in einem Satz. Liefere jede geänderte Datei vollständig, die Releasenummer in allen Dateien um eins erhöht.

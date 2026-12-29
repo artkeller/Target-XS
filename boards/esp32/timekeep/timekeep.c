@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "timekeep.h"
 #include <stdio.h>
@@ -18,10 +18,11 @@
 #include "driver/usb_serial_jtag_vfs.h"
 #else
 #include "driver/uart.h"
+#include "hal/uart_ll.h"
 #include "driver/uart_vfs.h"
 #endif
 
-#define TASK_STACK 4096         // the clock line reports what was never used of it
+#define TASK_STACK 5120         // the clock line reports what was never used of it
 #define NVS_SPACE "tgxs_time"
 
 typedef struct {
@@ -232,6 +233,12 @@ static void console_init(void) {
     usb_serial_jtag_driver_install(&c);
     usb_serial_jtag_vfs_use_driver();
 #else
+    // What the PC sent before now is dropped, so that the first word it hears is a whole one. (A character in the first
+    // seconds makes the EMULATOR hang here until its watchdog strikes: its fault, see tests/stress_start.py)
+    uart_dev_t* hw = UART_LL_GET_HW(UART_NUM_0);
+    uart_ll_disable_intr_mask(hw, UART_LL_INTR_MASK);
+    uart_ll_rxfifo_rst(hw);
+    uart_ll_clr_intsts_mask(hw, UART_LL_INTR_MASK);
     uart_driver_install(UART_NUM_0, 512, 0, 0, NULL, 0);
     uart_vfs_dev_use_driver(UART_NUM_0);
 #endif
@@ -242,6 +249,7 @@ static void task(void* arg) {
     static tl_cmd_t cmd;
     int len = 0;
     TickType_t t = xTaskGetTickCount();
+    say_clock();                                        // from here: its line names the stack of this task
     for (;;) {
         char c;
         if (xTaskGetTickCount() - t >= pdMS_TO_TICKS(CELL_STAMP_S * 1000)) {
@@ -304,6 +312,5 @@ void tk_start(const char* board, const char* app, const tk_rtc_t* rtc, tk_power_
     else ESP_LOGW(TAG, "this board has no time: set it from a PC with 'factory settime'");
     stamp();
     console_init();
-    say_clock();
     xTaskCreate(task, "clock", TASK_STACK, NULL, 2, NULL);
 }

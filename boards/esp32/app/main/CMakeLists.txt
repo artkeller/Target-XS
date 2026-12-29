@@ -1,5 +1,5 @@
 # Target-XS - the app's own sources: every .c and .cpp in its main/, and the sources its manifest names
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 set(src "")
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)

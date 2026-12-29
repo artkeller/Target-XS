@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the SBOM of each image, its page, and the READMEs of the folders
-# Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at the released images in firmware/ and at the rules in tools/sbom.py."""
 import glob
@@ -91,6 +91,15 @@ def main():
            "FreeRTOS and Newlib are named on their own; Wi-Fi is compiled by ESP-IDF, but not in the image, so not in the SBOM")
         probes = [json.load(open(f, encoding="utf-8")) for f in files if "/probe_" in f.replace(os.sep, "/")]
         ok(all(not any(c["bom-ref"] in ("esp-idf/spi_flash", "esp-idf/nvs_flash") for c in b["components"]) for b in probes), "the probe has no driver for the flash: its SBOM shows it")
+
+        try:
+            from cyclonedx.schema import SchemaVersion
+            from cyclonedx.validation.json import JsonStrictValidator
+            v = JsonStrictValidator(SchemaVersion.V1_6)
+            bad = [os.path.basename(f) for f in files if v.validate_str(open(f, encoding="utf-8").read())]
+            ok(not bad, "all %d are valid by the schema of CycloneDX 1.6%s" % (len(files), "" if not bad else ": not " + ", ".join(bad)))
+        except ImportError:
+            print('skip  the schema of CycloneDX 1.6: pip install "cyclonedx-python-lib[json-validation]" brings it')
 
     ok(sbom.both({"MIT", "Apache-2.0"}) == "Apache-2.0 AND MIT" and sbom.both({"MIT"}) == "MIT", "licences of one part are joined")
     ok(sbom.both({"MIT", "Apache-2.0 OR GPL-2.0-or-later"}) == "(Apache-2.0 OR GPL-2.0-or-later) AND MIT", "a choice stays a choice")

@@ -1,16 +1,18 @@
 // Target-XS - PC preview: the interface of tgxs.h, tgxs_worker.h and tgxs_lvgl.h on a PC
-// Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The app's own sources run unchanged, app_main() included. Time is simulated: it goes on only while the app's loop
 // waits, so the same call gives the same picture. The board has the time 2026-12-26 15:45:07 UTC in Europe/Berlin, the
 // parts answer, the sensors give fixed values, settings live as long as the program. A worker runs in turns with the app,
 // millisecond by millisecond, not beside it: the picture stays the same every time.
+// In the browser (WebAssembly, tools/live.py) the same file runs live: time is real, the finger is the mouse, and the
+// clock is the visitor's. Where the app waits it gives the browser its turn and goes on in the next frame (js_frame).
 //   argv: events in the order of their time - shot:<ms>:<file>   tap:<ms>:<x %>:<y %>   notime:0 (no clock set)   cal:0:<file> (the calibration)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if !defined _WIN32
+#if !defined _WIN32 && !defined __wasm__
 #include <ucontext.h>
 #endif
 #include "hal.h"
@@ -24,15 +26,37 @@
 static uint16_t s_fb[DEV_DISP_W * DEV_DISP_H];
 static int64_t s_ms;
 static bool s_notime;
-static int s_argc, s_next = 1, s_bl;
+static int s_bl;
+#if !defined __wasm__
+static int s_argc, s_next = 1;
 static char** s_argv;
+static void event(char* e);
+#endif
 bool bl_touched;
 
 int64_t tgxs_ms(void) { return s_ms; }
 
 // ---- time: goes on in steps of a millisecond while the app waits; events and the worker come in between ----
-static void event(char* e);
-#if defined _WIN32
+#if defined __wasm__
+// The browser's side is tools/live/run.js. An import that is "suspending" there stops the C code in the middle of its loop
+// and goes on at the same place later; app and worker are two such threads, each with a stack of its own.
+#define JS(n) __attribute__((import_module("tgxs"), import_name(n)))
+#define EXPORT(n) __attribute__((export_name(n), used))
+JS("frame") double js_frame(double now);            // suspends until the next picture; the app may go on up to this time
+JS("to_worker") void js_to_worker(void* stack);     // suspends the app until the worker waits
+JS("to_app") void js_to_app(void);                  // suspends the worker until its time has come
+JS("epoch") double js_epoch(void);                  // seconds since 1970 when the page started the app
+JS("beep") void js_beep(int at, int ms);            // at: ms from now
+static double s_until;
+static char* s_stack;
+static bool s_down;
+static uint32_t s_rgba[DEV_DISP_W * DEV_DISP_H];
+static int s_state[6] = {DEV_DISP_W, DEV_DISP_H, 0, 0, 1, 0};       // width, height, backlight, LED (bits r g b), drawn, sound
+static char s_zone[48] = "UTC";
+static void to_worker(void) { js_to_worker(s_stack); }
+static void to_app(void) { js_to_app(); }
+#define DRAWN() (s_state[4]++)
+#elif defined _WIN32
 // a fiber of Windows; only the three calls, because windows.h brings names an app may use itself
 __declspec(dllimport) void* __stdcall ConvertThreadToFiber(void* arg);
 __declspec(dllimport) void* __stdcall CreateFiber(size_t stack, void(__stdcall* fn)(void*), void* arg);
@@ -49,6 +73,10 @@ static int64_t s_wake = -1;                 // when the worker goes on; -1: ther
 static bool s_in_worker;
 static void (*s_fn)(void);
 
+#if !defined DRAWN
+#define DRAWN() ((void)0)
+#endif
+
 static void step(void) {
     s_ms++;
     if (s_wake >= 0 && s_ms >= s_wake) {
@@ -56,8 +84,12 @@ static void step(void) {
         to_worker();
         s_in_worker = false;
     }
+#if defined __wasm__
+    if (s_ms >= s_until) s_until = js_frame((double)s_ms);
+#else
     while (s_next < s_argc && s_ms >= atoi(strchr(s_argv[s_next], ':') + 1)) event(s_argv[s_next++]);
     if (s_next >= s_argc) exit(0);
+#endif
 }
 void tgxs_wait(int ms) {
     if (s_in_worker) {
@@ -65,7 +97,12 @@ void tgxs_wait(int ms) {
         to_app();
     } else for (int i = 0; i < ms; i++) step();
 }
-static void work(void) {
+#if defined __wasm__
+EXPORT("tgxs_work")
+#else
+static
+#endif
+void work(void) {
     s_fn();
     s_wake = -1;
     to_app();
@@ -77,7 +114,9 @@ bool tgxs_worker(void (*fn)(void), int stack) {
     if (s_fn) return false;
     s_fn = fn;
     // a PC needs more than a board; the board's figure is on its console
-#if defined _WIN32
+#if defined __wasm__
+    s_stack = (char*)aligned_alloc(16, 256 * 1024) + 256 * 1024;
+#elif defined _WIN32
     s_app = ConvertThreadToFiber(NULL);
     s_work = CreateFiber(512 * 1024, work_fiber, NULL);
 #else
@@ -122,15 +161,37 @@ bool tgxs_save(const char* key, const void* value, size_t size) {
     return true;
 }
 
-void bl_set(int percent) { s_bl = percent; bl_touched = true; }
+void bl_set(int percent) {
+    s_bl = percent;
+    bl_touched = true;
+#if defined __wasm__
+    s_state[2] = percent;
+#endif
+}
 bool bl_dimmable(void) { return DEV_BL_GPIO_PWM; }
 #if APP_FEAT_SOUND
+#if defined __wasm__
+void snd_beep(int ms) { js_beep(0, ms); }
+bool snd_pattern(const snd_step_t* steps, int n, bool urgent) {
+    static int64_t busy;
+    if (s_ms < busy && !urgent) return false;
+    int at = 0;
+    for (int i = 0; i < n; i++) { js_beep(at, steps[i].on_ms); at += steps[i].on_ms + steps[i].off_ms; }
+    busy = s_ms + at;
+    return true;
+}
+#else
 void snd_beep(int ms) { (void)ms; }
 bool snd_pattern(const snd_step_t* steps, int n, bool urgent) { (void)steps; (void)n; (void)urgent; return true; }
+#endif
 bool snd_default_on(void) { return DEV_SOUND_DEFAULT_ON; }
 #endif
 #if APP_FEAT_LED
+#if defined __wasm__
+void led_set(int r, int g, int b) { s_state[3] = 8 | (r != 0) << 2 | (g != 0) << 1 | (b != 0); }
+#else
 void led_set(int r, int g, int b) { (void)r; (void)g; (void)b; }
+#endif
 #endif
 #if APP_FEAT_IMU
 bool imu_read(float* x, float* y, float* z) { *x = 0.03f; *y = -0.45f; *z = -0.94f; return true; }
@@ -145,9 +206,14 @@ bool bat_text(char* out, int n) {
 #endif
 }
 
+#if defined __wasm__
+int64_t tk_now(void) { return (int64_t)(js_epoch() + (double)s_ms / 1000); }
+const char* tk_zone(void) { return s_zone; }
+#else
 int64_t tk_now(void) { return s_notime ? 0 : 1798299907 + s_ms / 1000; }
 const char* tk_zone(void) { return s_notime ? "" : "Europe/Berlin"; }
-bool tk_local(tk_time_t* t) { return tk_zone_time("Europe/Berlin", t); }
+#endif
+bool tk_local(tk_time_t* t) { return tk_zone_time(tk_zone(), t); }
 cell_state_t tk_battery(void) { return CELL_UNKNOWN; }
 const char* tk_battery_text(void) { return "RTC battery not judged yet"; }
 bool tk_local_text(char* out, int n) {
@@ -163,6 +229,7 @@ extern const uint8_t font8x16[95][16];
 
 void disp_blit(int x, int y, int w, int h, const uint16_t* px) {
     for (int r = 0; r < h; r++) memcpy(s_fb + (size_t)(y + r) * DEV_DISP_W + x, px + (size_t)r * w, (size_t)w * 2);
+    DRAWN();
 }
 void disp_fill(int x, int y, int w, int h, uint16_t c) {
     if (x < 0) { w += x; x = 0; }
@@ -171,8 +238,10 @@ void disp_fill(int x, int y, int w, int h, uint16_t c) {
     if (y + h > DEV_DISP_H) h = DEV_DISP_H - y;
     for (int r = y; r < y + h; r++)
         for (int q = x; q < x + w; q++) s_fb[r * DEV_DISP_W + q] = c;
+    DRAWN();
 }
 void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale) {
+    DRAWN();
     for (; *s; s++, x += 8 * scale) {
         unsigned char ch = (unsigned char)*s;
         const uint8_t* g = font8x16[(ch < 32 || ch > 126 ? '?' : ch) - 32];
@@ -184,20 +253,41 @@ void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale)
 
 static int s_px, s_py;
 static int64_t s_up = -1;
+#if defined __wasm__
+EXPORT("tgxs_finger") void tgxs_finger(int x, int y, int down) {
+    s_px = x < 0 ? 0 : x >= DEV_DISP_W ? DEV_DISP_W - 1 : x;
+    s_py = y < 0 ? 0 : y >= DEV_DISP_H ? DEV_DISP_H - 1 : y;
+    if (down && !s_down) s_up = s_ms + 60;          // a very short tap is seen as well
+    s_down = down;
+}
+EXPORT("tgxs_state") int* tgxs_state(void) { return s_state; }
+EXPORT("tgxs_zone") char* tgxs_zone(void) { return s_zone; }        // the page writes the visitor's time zone here before the start
+EXPORT("tgxs_picture") uint32_t* tgxs_picture(void) {
+    for (int i = 0; i < DEV_DISP_W * DEV_DISP_H; i++) {
+        uint32_t v = s_fb[i], r = v >> 11, g = v >> 5 & 63, b = v & 31;
+        s_rgba[i] = 0xFF000000u | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | (r << 3 | r >> 2);
+    }
+    return s_rgba;
+}
+#define FINGER() (s_down || s_ms < s_up)
+#else
+#define FINGER() (s_ms < s_up)
+#endif
 bool touch_read(int* x, int* y) {
-    if (s_ms >= s_up) return false;
+    if (!FINGER()) return false;
     *x = s_px;
     *y = s_py;
     return true;
 }
 #if APP_FEAT_MULTITOUCH
 int touch_points(touch_point_t* out, int max) {
-    if (s_ms >= s_up || max < 1) return 0;
+    if (!FINGER() || max < 1) return 0;
     out[0] = (touch_point_t){s_px, s_py};
     return 1;
 }
 #endif
 
+#if !defined __wasm__
 static void save(const char* path) {
     FILE* f = fopen(path, "wb");
     if (!f || fwrite(s_fb, sizeof s_fb, 1, f) != 1) exit(3);
@@ -222,6 +312,8 @@ static void event(char* e) {
         if (sscanf(e, "tap:%d:%d:%d", &ms, &x, &y) == 3) { s_px = x * (DEV_DISP_W - 1) / 100; s_py = y * (DEV_DISP_H - 1) / 100; s_up = s_ms + 100; }
     }
 }
+
+#endif
 
 // ---- LVGL into the same picture -------------------------------------------------------------------------------
 #if APP_UI_LVGL
@@ -259,10 +351,12 @@ static void inspect(lv_obj_t* o, const char* shot) {
     for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) inspect(lv_obj_get_child(o, (int32_t)i), shot);
 }
 
+#if !defined __wasm__
 static void look(const char* shot) {
     lv_refr_now(NULL);
     inspect(lv_screen_active(), shot);
 }
+#endif
 
 void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) {
     static uint8_t buf[DEV_DISP_W * 40 * 2] __attribute__((aligned(64)));
@@ -284,6 +378,9 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) {
     for (;;) {
         if (s_ms >= next) { next = s_ms + tick_ms; tick(); }
         lv_timer_handler();
+#if defined __wasm__
+        if (s_ms % 1000 < 5) inspect(lv_screen_active(), "now");
+#endif
         tgxs_wait(5);
     }
 }
@@ -291,10 +388,18 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) {
 
 void app_main(void);
 int main(int argc, char** argv) {
+#if !defined __wasm__
     s_argc = argc;
     s_argv = argv;
+#endif
     for (int i = 1; i < argc; i++) if (strncmp(argv[i], "notime", 6) == 0) s_notime = true;
-#if DEV_TOUCH_CALIBRATE
+#if defined __wasm__
+    setvbuf(stdout, NULL, _IOLBF, 0);
+#if APP_FEAT_SOUND
+    s_state[5] = 1;
+#endif
+#endif
+#if DEV_TOUCH_CALIBRATE && !defined __wasm__
     // the first corner of the calibration, as touch_cal.c shows it
     if (argc > 1 && strncmp(argv[1], "cal:0:", 6) == 0) {
         cal_screen();

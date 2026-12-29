@@ -1,6 +1,6 @@
 # App prompt for Target-XS
 
-<!-- Target-XS P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **For you, the person.** Copy this file, fill in **part B**, leave part A as it is. Give both to the AI: this prompt as the message,
 > `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 75 KB will do. Lines beginning with `>` are for you; the AI may
@@ -54,7 +54,7 @@ Then wait. I answer, or I say **go**.
 
 **Step 2 - the app, after "go".** Deliver every file completely, each in a code block of its own with its path above it, in this order:
 `requires.yaml`, the files in `main/`, `README.md`, `VERSION.md`, `NOTICE.md`. No excerpts, no "unchanged", no "...". If the answer gets too long, end
-after a complete file, say which files follow, and go on when I say so. Then give me the commands to preview, build and flash it.
+after a complete file, say which files follow, and go on when I say so. Then give me the commands to see it live (studio), preview, build and flash it.
 
 **Step 3 - corrections.** I send you what the tools say, pictures of the preview, or what I see on the board. Find the cause before you
 change anything; say it in one sentence. Deliver each changed file completely, with the release number raised by one in all files.

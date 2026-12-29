@@ -2,7 +2,7 @@
 
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R14 | Magic: TGXS-P1V1R14-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R15 | Magic: TGXS-P1V1R15-20261228 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
 800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
@@ -14,6 +14,9 @@ und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein e
 
 Was die Displays oben zeigen, ist nicht für das Bild gezeichnet: Es ist die Ausgabe von Seite 2 des Smoketests, aus einem Satz Quellen, die Boards
 in ihrer echten Größe zueinander (`tools/preview.py`, `tools/mkhero.py`).
+
+**Ohne Board ausprobieren:** [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Der Smoketest läuft dort auf allen vier Boards zugleich, und
+du kannst auf die Bildschirme tippen.
 
 ## Wegweiser
 
@@ -80,7 +83,7 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R14.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R15.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -147,13 +150,23 @@ Dateien. Leg sie in einen Ordner neben diesen, dann:
 
 ```
 ./factory.sh fits ../meine-app                  welche Boards passen, Layout und Urteil auf jedem
-./factory.sh preview ../meine-app               die echte App am PC, ein Bild je Board: erst ansehen, dann flashen
+./factory.sh studio ../meine-app                die echte App live im Browser, auf jedem Board: antippen, und beim Speichern wird neu gebaut
+./factory.sh preview ../meine-app               dasselbe als Bilder, mit Bericht: erst ansehen, dann flashen
 ./build.sh --app ../meine-app --all             die Images, nach ../meine-app/firmware
 ./factory.sh flash --app ../meine-app           bestimmt das Board und flasht das Image dafür
 ```
 
-und gib der KI zurück, was sie sagen. Die Vorschau braucht gcc und Linux oder WSL; alles andere holen sich die Werkzeuge selbst
-nach `_local/`.
+und gib der KI zurück, was sie sagen. `studio` und unter Windows auch `preview` holen sich ihren Compiler einmal selbst (etwa 100 MB); unter Linux nutzt
+`preview` gcc. Alles liegt in `_local/`, installiert wird nichts.
+
+**Das Studio** ist eine Seite auf dem eigenen PC (`http://127.0.0.1:8415`, von nirgendwo sonst erreichbar). Sie zeigt die laufende App auf jedem Board, zu dem sie
+passt, nebeneinander im selben Maßstab. Geschrieben wird im gewohnten Editor: Beim Speichern wird die App in wenigen Sekunden neu gebaut. Was der Compiler sagt,
+steht auf der Seite, und solange läuft die letzte gute Fassung weiter. Unter jedem Board steht das Urteil über das Layout und welcher Text abgeschnitten ist.
+`./factory.sh live ../meine-app` macht daraus eine Datei, die ohne Internet öffnet, zum Weitergeben oder für eine Website. Nötig ist Chrome oder Edge ab 137,
+Firefox ab 153 oder Safari ab 27.
+
+Die App ist C mit einer Endlosschleife, wie auf dem Board. Wo sie wartet (`tgxs_wait()` oder in `tgxs_lvgl_run()`), gibt sie an den Browser ab und macht im
+nächsten Bild an derselben Stelle weiter. Zu sehen sind der Bildschirm und was ein Finger bewirkt, nicht das Tempo eines Boards und nicht seine anderen Teile.
 
 **Was eine App außer LVGL nutzen kann:** Quellen, die sie mit einem anderen Programm teilt (`sources: [../core]`), einen Worker-Task neben
 dem Bildschirm mit Ringpuffern zur Übergabe (`tgxs_worker.h`), Tonmuster, die nie warten (`snd_pattern`), mehrere Finger (`touch_points`), einen
@@ -275,8 +288,16 @@ beschrieben hat, hält den Build an.
 
 Die SBOM-Dateien darf jeder für alles verwenden (CC0 1.0). `build.sh` schreibt die SBOM zu jedem Image, mit `--all` auch die Seiten.
 
-## Was getestet ist (P1V1R14)
+## Was getestet ist (P1V1R15)
 
+- P1V1R15: Die Live-Vorschau in Chrome 159, alle vier Boards zugleich: beide Seiten des Smoketests, das Tippen auf den Kopf, der Punkt unter dem Finger; eine
+  C++-App mit Worker; das Studio mit einer gespeicherten Datei, einem Tippfehler und seiner Korrektur. Mit Python für Windows (x64, unter Wine) entstehen Byte
+  für Byte dieselben Programme wie unter Linux. In QEMU: Die Probe für den ESP32-S3 sagt ohne Seriell-Brücke nichts auf dem UART; ein Wort vom PC während des
+  Starts hält den Start nicht mehr an (das tat es im Emulator; an einem Board nie gesehen). **Offen:** Firefox und
+  Safari; das Studio auf einem echten Windows-PC; die Probe mit ihrem neuen Ausgabeweg auf den Waveshare-Boards.
+- P1V1R14 an den Boards (28.12.2026): Das Image für das ws28b, absichtlich auf ein ws43b geflasht, hält bei der Boardprüfung an („GPIO 15 not pulled up“) und
+  steuert nichts an; mit dem richtigen Image läuft das Board wieder. Smoketest mit dem kleineren Stack auf ws43b und fnk0114s, 3120 und 4736 von 7168 Bytes nie
+  benutzt; der Ton-Task erstmals gemessen, 580 von 3072 Bytes benutzt; der Analyzer mit korrigiertem Lesen. Die Vorschau lief unter Windows ARM64.
 - P1V1R14: Die SBOM aller acht Images gegen das Schema von CycloneDX 1.6; in den Tests gehört jede zu dem Image daneben, jedes Teil hat Version, Anbieter, Lizenz und
   Bytes, die Teile ergeben zusammen das Programm, und die Seiten laden nichts aus dem Internet. Dazu die SBOM einer eigenen App (C++, Quellen außerhalb ihres Ordners).
   Die Images selbst unterscheiden sich von P1V1R13 nur in der Version; an den Boards gibt es nichts Neues auszuprobieren.
