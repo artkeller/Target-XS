@@ -1,5 +1,5 @@
 # Target-XS - test app in C++: a shared core outside main/, a worker, a ring, sound patterns, a QR code, an image
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: cpp_app
 name: C++ test app

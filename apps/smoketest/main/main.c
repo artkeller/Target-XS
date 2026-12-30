@@ -1,5 +1,5 @@
 // Target-XS - Smoketest app: shows that a board is what its board file says, and that each part moves
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board, and the example of how an app uses Target-XS. It knows no pin, no chip and no size:
@@ -138,9 +138,10 @@ static void create(void) {
 
 static void tick(void) {
     if (!s_fresh) lines();
+    static const uint8_t LED[4][3] = {{0, 0, 0}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255}};      // how bright 255 is: led: in requires.yaml
     static int led;
     led = (led + 1) % 4;
-    led_set(led == 1, led == 2, led == 3);
+    led_rgb(LED[led][0], LED[led][1], LED[led][2]);
 }
 
 void app_main(void) {

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Target-XS - makes docs/target-xs-model.md, the description of Target-XS for whoever writes an app without the repository
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
-    python tools/mkmodel.py [--check]     tools/target-xs-model.template.md + the sources of this release -> docs/target-xs-model.md
+    python tools/mkmodel.py [--check]     the templates beside it + the sources of this release -> docs/target-xs-model.md, the
+                                          rules and interfaces, and docs/target-xs-examples.md, complete apps
 
-Interfaces, tables and examples are taken from the files themselves. --check: exit 1 when the document is out of date."""
+Interfaces, tables and examples are taken from the files themselves. --check: exit 1 when one of the two is out of date."""
 import json
 import os
 import re
@@ -19,10 +20,10 @@ import resolve  # noqa: E402
 import tgxs  # noqa: E402
 
 ROOT = tgxs.ROOT
-OUT = os.path.join(ROOT, "docs", "target-xs-model.md")
+DOCS = ("target-xs-model", "target-xs-examples")
 IFACE = {  # the capability as an app uses it; anything not here has no interface yet
     "display": "LVGL, or `disp_fill`, `disp_text`", "backlight": "`bl_set`", "backlight_dim": "`bl_set` with values between; `bl_dimmable()`",
-    "touch": "LVGL's events, or `touch_read`", "multitouch": "`touch_points`; LVGL itself follows one finger", "sound": "`snd_beep`, `snd_pattern`, `snd_default_on`", "led": "`led_set`", "imu": "`imu_read`",
+    "touch": "LVGL's events, or `touch_read`", "multitouch": "`touch_points`; LVGL itself follows one finger", "sound": "`snd_beep`, `snd_pattern`, `snd_default_on`", "led": "`led_rgb`", "imu": "`imu_read`",
     "rtc": "`tk_local`; the time survives a restart", "rtc_battery": "`tk_battery`, `tk_battery_text`", "psram": "`heap_caps_malloc(n, MALLOC_CAP_SPIRAM)` from `esp_heap_caps.h`; `tgxs_mem()`",
     "battery": "`bat_text`"}
 
@@ -30,6 +31,12 @@ IFACE = {  # the capability as an app uses it; anything not here has no interfac
 def _read(*p):
     with open(os.path.join(ROOT, *p), encoding="utf-8") as f:
         return f.read().rstrip()
+
+
+def _hello(*p):
+    """the app the studio begins a new one with, as it comes out"""
+    put = {"app": "hello", "title": "Hello", "ID": "HELLO", "date": tgxs.HEADER.split("-")[2][:8], "copyright": "(C) 2026 Your Name"}
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: put[m.group(1)], _read("tools", "template", *p))
 
 
 def _macros(dev, app):
@@ -74,6 +81,7 @@ def make():
         "TGXS_H": _read("boards", "esp32", "board", "include", "tgxs.h"), "LVGL_H": _read("boards", "esp32", "lvgl_port", "include", "tgxs_lvgl.h"),
         "TIMEKEEP": "\n".join([clock[clock.index("// The RTC battery, as a line"):clock.index("// Another command on the console")].rstrip(), "",
                                clock[clock.index("// The RTC, read now"):]]),
+        "HELLO_REQ": _hello("requires.yaml"), "HELLO_MAIN": _hello("main", "main.c"),
         "ZONES": str(len(tz["zones"])), "IANA": tz["iana"],
         "SMOKE_REQ": _read("apps", "smoketest", "requires.yaml"), "SMOKE_MAIN": _read("apps", "smoketest", "main", "main.c"),
         "SMOKE_PAGES_H": _read("apps", "smoketest", "main", "pages.h"), "SMOKE_DIRECT": _read("apps", "smoketest", "main", "page_direct.c"),
@@ -84,26 +92,29 @@ def make():
         "CPP_REQ": _read("tests", "cpp_app", "app", "requires.yaml"), "CPP_MAIN": _read("tests", "cpp_app", "app", "main", "app.cpp"),
         "CPP_CORE": _read("tests", "cpp_app", "core", "counter.h"), "CPP_PIC": _read("tests", "cpp_app", "app", "main", "picture.c"),
         "LV_REQ": _read("tests", "lvgl_app", "requires.yaml"), "LV_MAIN": _read("tests", "lvgl_app", "main", "main.c")}
-    t = _read("tools", "target-xs-model.template.md") + "\n"
-    names = set(re.findall(r"\{\{([A-Z_]+)\}\}", t))
+    ts = [_read("tools", n + ".template.md") + "\n" for n in DOCS]
+    names = {x for t in ts for x in re.findall(r"\{\{([A-Z_]+)\}\}", t)}
     if names != set(v):
-        sys.exit("mkmodel: template and values differ: %s" % ", ".join(sorted(names ^ set(v))))
-    return re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: v[m.group(1)], t)
+        sys.exit("mkmodel: templates and values differ: %s" % ", ".join(sorted(names ^ set(v))))
+    return [re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: v[m.group(1)], t) for t in ts]
 
 
 def main(argv):
     if argv[1:] not in ([], ["--check"]):
         print(__doc__)
         return 2
-    s = make()
-    if argv[1:]:
-        same = os.path.isfile(OUT) and _read("docs", "target-xs-model.md") + "\n" == s
-        print("mkmodel: docs/target-xs-model.md is %s" % ("up to date" if same else "OUT OF DATE"))
-        return 0 if same else 1
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(s)
-    print("mkmodel: docs/target-xs-model.md written (%d lines, %d KB)" % (s.count("\n"), len(s.encode()) // 1024))
-    return 0
+    bad = 0
+    for n, s in zip(DOCS, make()):
+        f = os.path.join(ROOT, "docs", n + ".md")
+        if argv[1:]:
+            same = os.path.isfile(f) and _read("docs", n + ".md") + "\n" == s
+            bad += not same
+            print("mkmodel: docs/%s.md is %s" % (n, "up to date" if same else "OUT OF DATE"))
+            continue
+        with open(f, "w", encoding="utf-8") as x:
+            x.write(s)
+        print("mkmodel: docs/%s.md written (%d lines, %d KB)" % (n, s.count("\n"), len(s.encode()) // 1024))
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

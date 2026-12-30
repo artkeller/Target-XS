@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -26,7 +26,7 @@
 # files). TGXS_VERBOSITY=quiet|normal|verbose sets it for a chain; -q / -v on the command line win.
 #
 #   ./build.sh ws28b                          the Smoketest for one board
-#   ./build.sh --all                          both analyzers and the Smoketest for every board
+#   ./build.sh --all                          both analyzers, the Smoketest and the other apps of apps/ for every board
 #   ./build.sh --app ../my-app ws28b          an app in its own folder, for one board
 #   ./build.sh --app ../my-app --all          and for every board it fits
 #   ./build.sh --analyzers                    the board analyzers and the probes only (one image each per chip target)
@@ -34,12 +34,13 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VB="${TGXS_VERBOSITY:-normal}"
 APP=smoketest
+MANY=1                          # --all without --app: everything a release has
 args=()
 while [ $# -gt 0 ]; do
     case "$1" in
         -q|--quiet) VB=quiet;;
         -v|--verbose) VB=verbose;;
-        --app) [ $# -gt 1 ] || { echo "build: --app needs a name or a folder" >&2; exit 2; }; APP="$2"; shift;;
+        --app) [ $# -gt 1 ] || { echo "build: --app needs a name or a folder" >&2; exit 2; }; APP="$2"; MANY=0; shift;;
         *) args+=("$1");;
     esac
     shift
@@ -53,11 +54,12 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R17"
+VERSION="P1V1R19"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
 [ -n "${TGXS_ENV:-}" ] && VENV="$TGXS_ENV/tgxs-venv"
+[ -d "$VENV/Scripts" ] && VENV="$VENV-linux"            # as in factory.sh: that one is Windows' own
 PY="${PYTHON:-}"
 if [ -z "$PY" ]; then
     if ! [ -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c "import yaml, jsonschema" 2>/dev/null; then
@@ -74,13 +76,21 @@ idf_install() {
     command -v git >/dev/null || die "build: git is missing - install it with your package manager, then run this again"
     command -v python3 >/dev/null || die "build: python3 is missing - install it with your package manager, then run this again"
     python3 -c "import venv, ensurepip" 2>/dev/null || die "build: python3 has no venv/ensurepip (on Debian/Ubuntu: the package python3-venv) - install it, then run this again"
-    # a copy left half-made by an earlier attempt is made anew (only our own folders)
-    if [ -e "$idf" ]; then say "build: the copy in $idf is incomplete - making it anew"; rm -rf -- "$idf"; fi
-    [ -e "$tools" ] && rm -rf -- "$tools"
+    # ESP-IDF's installer tries its debugger, which we do not use, and gives up when this library is missing
+    if [ "$(uname -s)" = Linux ] && ! PATH="$PATH:/usr/sbin:/sbin" ldconfig -p 2>/dev/null | grep -q 'libusb-1\.0\.so\.0'; then
+        die "build: the library libusb-1.0 is missing (on Debian/Ubuntu: sudo apt install libusb-1.0-0) - install it, then run this again"
+    fi
     mkdir -p "$HERE/_local"
+    if [ "$(cat "$HERE/_local/esp-idf.cloned" 2>/dev/null)" = "$IDF_WANT" ] && [ -f "$idf/install.sh" ]; then
+        say "build: step 1 of 2 - ESP-IDF ${IDF_WANT#v} is there from the last attempt"
+    else
+    # a copy left half-made by an earlier attempt is made anew (only our own folders); tools already loaded are kept
+    if [ -e "$idf" ]; then say "build: the copy in $idf is incomplete - making it anew"; rm -rf -- "$idf"; fi
     say "build: step 1 of 2 - ESP-IDF ${IDF_WANT#v} from github.com/espressif/esp-idf (sources and submodules, some 100 MB)"
     git clone $([ "$VB" = verbose ] && echo --progress || echo -q) --depth 1 --branch "$IDF_WANT" --recursive --shallow-submodules -c advice.detachedHead=false \
-        https://github.com/espressif/esp-idf.git "$idf"
+        https://github.com/espressif/esp-idf.git "$idf" || die "build: loading ESP-IDF failed - run this again"
+    echo "$IDF_WANT" > "$HERE/_local/esp-idf.cloned"
+    fi
     say "build: step 2 of 2 - its tools for esp32 and esp32s3 (compiler, cmake, ninja, Python packages; several 100 MB)"
     IDF_TOOLS_PATH="$tools" logrun "$HERE/_local/esp-idf-install.log" "$idf/install.sh" esp32,esp32s3 \
         || { tail -20 "$HERE/_local/esp-idf-install.log" >&2; die "build: installing the tools failed (log: _local/esp-idf-install.log)"; }
@@ -138,6 +148,19 @@ if [ "$1" != --analyzers ]; then
     [ -z "$notes" ] || say "$notes"
 fi
 
+# One image from the parts of a build, starting at the bootloader's address, with the esptool of the ESP-IDF environment.
+# That is esptool 4 or 5, as ESP-IDF's own list of versions says at the time; 4 calls the command merge_bin, 5 merge-bin.
+merge_image() {
+    local build="$1" target="$2" boot="$3" img="$4" word=merge-bin said
+    case "$(python -c 'import esptool; print(esptool.__version__)' 2>/dev/null)" in [0-4].*) word=merge_bin;; esac
+    rm -f "$img" "$img.sha256" "$img.json"
+    if ! said="$(cd "$build" && python -m esptool --chip "$target" "$word" --target-offset "$boot" -o "$img" @flash_args 2>&1)" || [ ! -s "$img" ]; then
+        printf '%s\n' "$said" | tail -5 >&2
+        echo >&2 "build: putting the parts together failed - no $(basename "$img")"
+        return 1
+    fi
+}
+
 build_one() {
     local id="$1" out="$APP_DIR/out/$1" common="$HERE/boards/esp32/app" target
     target="$("$PY" "$HERE/tools/tgxs.py" target "$id")"
@@ -170,7 +193,7 @@ build_one() {
     [ "$target" = "esp32" ] && boot=0x1000
     # one image for the release, starting at the bootloader's address (esptool from the ESP-IDF environment)
     mkdir -p "$FW"
-    ( cd "$out/build" && python -m esptool --chip "$target" merge-bin --target-offset "$boot" -o "$img" @flash_args 2>&1 >/dev/null | { grep -v "Deprecated: Option" >&2 || true; } )
+    merge_image "$out/build" "$target" "$boot" "$img" || return 1
     ( cd "$FW" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
     printf '{"app": "%s", "device": "%s", "target": "%s", "version": "%s", "target_xs": "%s", "address": "%s", "file": "%s"}\n' \
         "$APP_NAME" "$id" "$target" "$APP_VERSION" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
@@ -200,7 +223,7 @@ build_analyzer() {
     [ "$target" = "esp32" ] && boot=0x1000
     mkdir -p "$HERE/firmware"
     local img="$HERE/firmware/analyzer_${target}_${VERSION}.bin"
-    ( cd "$out/build" && python -m esptool --chip "$target" merge-bin --target-offset "$boot" -o "$img" @flash_args 2>&1 >/dev/null | { grep -v "Deprecated: Option" >&2 || true; } )
+    merge_image "$out/build" "$target" "$boot" "$img" || return 1
     ( cd "$HERE/firmware" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
     printf '{"analyzer": true, "target": "%s", "version": "%s", "address": "%s", "file": "%s"}\n' \
         "$target" "$VERSION" "$boot" "$(basename "$img")" > "$img.json"
@@ -257,14 +280,19 @@ release_list() {
 
 case "$1" in
     --all)
-        [ "$APP_HOME" != "$HERE" ] || for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done
+        [ "$MANY" = 0 ] || for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             rc=0
             build_one "$id" || rc=$?
             [ $rc -eq 0 ] || [ $rc -eq 3 ] || exit $rc
         done
         release_list
-        if [ "$APP_HOME" = "$HERE" ]; then sbom_pages "$FW"/*_"$VERSION".cdx.json "$FW"/*_"$VERSION".*.integration.cdx.json; else sbom_pages "$FW"/"$APP_NAME"_*_"$APP_VERSION".cdx.json "$FW"/"$APP_NAME"_*_"$APP_VERSION".*.integration.cdx.json; fi ;;
+        if [ "$MANY" = 1 ]; then sbom_pages "$FW"/*_"$VERSION".cdx.json "$FW"/*_"$VERSION".*.integration.cdx.json; else sbom_pages "$FW"/"$APP_NAME"_*_"$APP_VERSION".cdx.json "$FW"/"$APP_NAME"_*_"$APP_VERSION".*.integration.cdx.json; fi
+        # the other apps of this folder, each on its own
+        [ "$MANY" = 0 ] || for a in "$HERE"/apps/*/requires.yaml; do
+            a="$(basename "$(dirname "$a")")"
+            [ "$a" = "$APP_NAME" ] || "$HERE/build.sh" --app "$a" --all || exit 1
+        done ;;
     --analyzers)
         for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done ;;
     *)

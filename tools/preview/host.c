@@ -1,5 +1,5 @@
 // Target-XS - PC preview: the interface of tgxs.h, tgxs_worker.h and tgxs_lvgl.h on a PC
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The app's own sources run unchanged, app_main() included. Time is simulated: it goes on only while the app's loop
@@ -8,7 +8,7 @@
 // millisecond by millisecond, not beside it: the picture stays the same every time.
 // In the browser (WebAssembly, tools/live.py) the same file runs live: time is real, the finger is the mouse, and the
 // clock is the visitor's. Where the app waits it gives the browser its turn and goes on in the next frame (js_frame).
-//   argv: events in the order of their time - shot:<ms>:<file>   tap:<ms>:<x %>:<y %>   notime:0 (no clock set)   cal:0:<file> (the calibration)
+//   argv: events in the order of their time - shot:<ms>:<file>   tap:<ms>:<x %>:<y %>   light:<ms> (says the backlight)   notime:0 (no clock set)   cal:0:<file> (the calibration)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,7 +51,7 @@ static double s_until;
 static char* s_stack;
 static bool s_down;
 static uint32_t s_rgba[DEV_DISP_W * DEV_DISP_H];
-static int s_state[6] = {DEV_DISP_W, DEV_DISP_H, 0, 0, 1, 0};       // width, height, backlight, LED (bits r g b), drawn, sound
+static int s_state[6] = {DEV_DISP_W, DEV_DISP_H, 0, 0, 1, 0};       // width, height, backlight, LED (1 << 24 when there is one, then r g b), drawn, sound
 static char s_zone[48] = "UTC";
 static void to_worker(void) { js_to_worker(s_stack); }
 static void to_app(void) { js_to_app(); }
@@ -168,7 +168,15 @@ void bl_set(int percent) {
     s_state[2] = percent;
 #endif
 }
+int bl_get(void) { return s_bl; }
 bool bl_dimmable(void) { return DEV_BL_GPIO_PWM; }
+// asleep: the light is off and nothing is drawn; the rest is the board's (doze.c)
+void doze_begin(void) { bl_set(0); }
+bool doze(int ms, bool touch, bool boot) { (void)touch; (void)boot; tgxs_wait(ms); return false; }
+bool doze_end(void) { return true; }
+bool touch_down(void) { int x, y; return touch_read(&x, &y); }
+bool boot_pressed(void) { return false; }
+void tgxs_restart(void) { exit(6); }
 #if APP_FEAT_SOUND
 #if defined __wasm__
 void snd_beep(int ms) { js_beep(0, ms); }
@@ -188,9 +196,10 @@ bool snd_default_on(void) { return DEV_SOUND_DEFAULT_ON; }
 #endif
 #if APP_FEAT_LED
 #if defined __wasm__
-void led_set(int r, int g, int b) { s_state[3] = 8 | (r != 0) << 2 | (g != 0) << 1 | (b != 0); }
+static int lit(int v) { return (v < 0 ? 0 : v > 255 ? 255 : v) * APP_LED_MAX / 100; }       // as the eye sees it
+void led_rgb(int r, int g, int b) { s_state[3] = 1 << 24 | lit(r) << 16 | lit(g) << 8 | lit(b); }
 #else
-void led_set(int r, int g, int b) { (void)r; (void)g; (void)b; }
+void led_rgb(int r, int g, int b) { (void)r; (void)g; (void)b; }
 #endif
 #endif
 #if APP_FEAT_IMU
@@ -307,6 +316,8 @@ static void event(char* e) {
         look(name);
         save(path);
         if (s_bl <= 0) printf("finding %s: the backlight is off\n", name);
+    } else if (strncmp(e, "light:", 6) == 0) {
+        printf("light at %d: %d\n", atoi(e + 6), s_bl);
     } else {
         int ms;
         double px, py;
@@ -328,7 +339,8 @@ static void read(lv_indev_t* dev, lv_indev_data_t* data) {
     static int x, y;
     static bool was, gone;
     bool down = touch_read(&x, &y);
-    if (down && !was) gone = s_swallow && s_swallow();
+    if (down && !was) gone = tgxs_idle_finger(true) || (s_swallow && s_swallow());
+    else if (down) tgxs_idle_finger(false);
     was = down;
     data->point.x = x;
     data->point.y = y;
@@ -371,14 +383,18 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) {
     lv_indev_t* in = lv_indev_create();
     lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(in, read);
-    create();
-    tick();
+    if (tick_ms <= 0) tick_ms = 1000;
+    tgxs_background(lv_screen_active());
+    if (create) create();
+    else tgxs_page(lv_screen_active());
+    if (tick) tick();
     lv_refr_now(d);
     if (!bl_touched) bl_set(100);
     int64_t next = s_ms + tick_ms;
     for (;;) {
-        if (s_ms >= next) { next = s_ms + tick_ms; tick(); }
+        if (s_ms >= next) { next = s_ms + tick_ms; if (tick) tick(); }
         lv_timer_handler();
+        tgxs_idle();
 #if defined __wasm__
         if (s_ms % 1000 < 5) inspect(lv_screen_active(), "now");
 #endif

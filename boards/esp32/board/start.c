@@ -1,5 +1,5 @@
 // Target-XS - board: the start of every app, the state of its parts, its few settings
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +9,7 @@
 #include "esp_image_format.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -24,6 +25,7 @@ static bool s_touch;
 
 int64_t tgxs_ms(void) { return esp_timer_get_time() / 1000; }
 void tgxs_wait(int ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
+void tgxs_restart(void) { esp_restart(); }
 
 tgxs_mem_t tgxs_mem(void) {
     static size_t size, used;

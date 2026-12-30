@@ -1,5 +1,5 @@
 // Target-XS - board: is this the board the build is for? Decided before anything is driven.
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The check itself is the devguard component (boards/esp32/devguard), the same the board analyzer runs; the

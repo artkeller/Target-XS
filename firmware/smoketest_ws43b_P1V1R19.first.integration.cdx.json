@@ -1,0 +1,753 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:48a1d533-57ff-5169-ac61-ffa45318da81",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-30T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "build"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R19",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "device",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_ws43b_P1V1R19 on Waveshare ESP32-S3-Touch-LCD-4.3B",
+   "version": "P1V1R19 on first",
+   "description": "Integration BOM: a board of this variant with this image on it",
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R19-20261230"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "ws43b"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:parts_used",
+     "value": "10"
+    },
+    {
+     "name": "tgxs:parts_left_alone",
+     "value": "4"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "firmware",
+   "bom-ref": "image:smoketest_ws43b_P1V1R19.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_ws43b_P1V1R19",
+   "version": "P1V1R19",
+   "description": "smoketest for ws43b",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "b9f76ea3954b3293b5a805a08d2947073a98f1ab8a39869ff32ee2e3aba76f17"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "763ef29ffcdf33e19241f1cd364545eeb2ea281bf73c89f84b2223c6d7efbfeba1cd633435773ba8f533a272756e0ac75ad4618e133086a78d1e7d87c539a5e1"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f7eb6367-6cfa-5137-a150-a4661564a612/1",
+     "comment": "SBOM of the image: smoketest_ws43b_P1V1R19.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "4112e75952ed8378bf57671b4deb2a6f94d6ce2c22af18dd0c7c219d8e5a38a2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "board:ws43b",
+   "manufacturer": {
+    "name": "Waveshare"
+   },
+   "name": "Waveshare ESP32-S3-Touch-LCD-4.3B",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 3 recordings",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1",
+     "comment": "board BOM: ws43b-first.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "4d49007f1f32fc9e46728286983a134dcdd705d4961354df6be104d0c754db10"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-S3 (QFN56)",
+   "version": "v0.2",
+   "description": "microcontroller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#chip",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-S3 ROM code",
+   "version": "v0.2",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#chip-rom",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "manufacturer": {
+    "name": "XMC (Wuhan Xinxin Semiconductor Manufacturing)"
+   },
+   "name": "XMC flash 464018",
+   "description": "flash memory, 16 MB: holds the image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#flash",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "psram",
+   "manufacturer": {
+    "name": "AP Memory"
+   },
+   "name": "PSRAM in the chip's package",
+   "description": "external RAM, octal 8192 KB",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#psram",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "module",
+   "manufacturer": {
+    "name": "Espressif Systems"
+   },
+   "name": "ESP32-S3-WROOM-1-N16R8",
+   "description": "module with the chip and its flash",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#module",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "rgb_only",
+   "name": "display panel",
+   "description": "display panel on RGB timing alone; its controller is not named by the vendor",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#rgb_only",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "gt911",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "name": "GT911",
+   "description": "capacitive touch controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#gt911",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "gt911-firmware",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "name": "GT911 firmware",
+   "version": "0x1060",
+   "description": "the touch controller's own program, not part of our image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#gt911-firmware",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ch422g",
+   "manufacturer": {
+    "name": "WCH (Nanjing Qinheng Microelectronics)"
+   },
+   "name": "CH422G",
+   "description": "port expander",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#ch422g",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "pcf85063",
+   "manufacturer": {
+    "name": "NXP Semiconductors"
+   },
+   "name": "PCF85063ATL",
+   "description": "real-time clock",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#pcf85063",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: rtc"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "tja1051",
+   "manufacturer": {
+    "name": "NXP Semiconductors"
+   },
+   "name": "TJA1051T/3",
+   "description": "CAN transceiver",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#tja1051",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "no"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "the image did not ask for: can"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "sp3485",
+   "manufacturer": {
+    "name": "MaxLinear"
+   },
+   "name": "SP3485EN",
+   "description": "RS485 transceiver",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#sp3485",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "no"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "the image did not ask for: rs485"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "pc817x",
+   "manufacturer": {
+    "name": "Sharp"
+   },
+   "name": "PC817X3CSP9F",
+   "description": "optocouplers of the isolated inputs and outputs",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#pc817x",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "no"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "our code does not touch it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "pc814x",
+   "manufacturer": {
+    "name": "Sharp"
+   },
+   "name": "PC814X1CSP9F",
+   "description": "optocouplers of the isolated inputs and outputs",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#pc814x",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "no"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "our code does not touch it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "cs8501",
+   "name": "CS8501",
+   "description": "lithium battery charger and booster",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#cs8501",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ap3032",
+   "manufacturer": {
+    "name": "Diodes Incorporated"
+   },
+   "name": "AP3032KTR-G1",
+   "description": "switching regulator",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#ap3032",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "sy8293",
+   "manufacturer": {
+    "name": "Silergy"
+   },
+   "name": "SY8293FCC",
+   "description": "switching regulator",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#sy8293",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "sgm2212",
+   "manufacturer": {
+    "name": "SG Micro"
+   },
+   "name": "SGM2212-3.3",
+   "description": "3.3 V regulator",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:6fb8db99-2d83-5988-a3ac-d5a25e05be0b/1#sgm2212",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "device",
+   "dependsOn": [
+    "board:ws43b",
+    "image:smoketest_ws43b_P1V1R19.bin"
+   ]
+  },
+  {
+   "ref": "image:smoketest_ws43b_P1V1R19.bin",
+   "dependsOn": [
+    "ch422g",
+    "chip",
+    "chip-rom",
+    "flash",
+    "gt911",
+    "gt911-firmware",
+    "module",
+    "pcf85063",
+    "psram",
+    "rgb_only"
+   ]
+  },
+  {
+   "ref": "board:ws43b",
+   "dependsOn": [
+    "ap3032",
+    "ch422g",
+    "cs8501",
+    "gt911",
+    "module",
+    "pc814x",
+    "pc817x",
+    "pcf85063",
+    "rgb_only",
+    "sgm2212",
+    "sp3485",
+    "sy8293",
+    "tja1051"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom",
+    "psram"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "psram",
+   "dependsOn": []
+  },
+  {
+   "ref": "module",
+   "dependsOn": [
+    "chip",
+    "flash"
+   ]
+  },
+  {
+   "ref": "rgb_only",
+   "dependsOn": []
+  },
+  {
+   "ref": "gt911",
+   "dependsOn": [
+    "gt911-firmware"
+   ]
+  },
+  {
+   "ref": "gt911-firmware",
+   "dependsOn": []
+  },
+  {
+   "ref": "ch422g",
+   "dependsOn": []
+  },
+  {
+   "ref": "pcf85063",
+   "dependsOn": []
+  },
+  {
+   "ref": "tja1051",
+   "dependsOn": []
+  },
+  {
+   "ref": "sp3485",
+   "dependsOn": []
+  },
+  {
+   "ref": "pc817x",
+   "dependsOn": []
+  },
+  {
+   "ref": "pc814x",
+   "dependsOn": []
+  },
+  {
+   "ref": "cs8501",
+   "dependsOn": []
+  },
+  {
+   "ref": "ap3032",
+   "dependsOn": []
+  },
+  {
+   "ref": "sy8293",
+   "dependsOn": []
+  },
+  {
+   "ref": "sgm2212",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:ws43b"
+   ]
+  }
+ ]
+}

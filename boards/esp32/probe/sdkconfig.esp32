@@ -1,5 +1,5 @@
 # Target-XS - the probe for the esp32
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 CONFIG_IDF_TARGET="esp32"
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y

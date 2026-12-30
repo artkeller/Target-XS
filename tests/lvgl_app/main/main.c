@@ -1,5 +1,5 @@
 // Target-XS - test app with ui: lvgl: a value that changes, a button that counts, both kept over a restart
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"
@@ -11,9 +11,7 @@ static void tapped(lv_event_t* e) {
     s_count++;
     lv_label_set_text_fmt(s_taps, "taps: %d", s_count);
     tgxs_save("taps", &s_count, sizeof s_count);
-#if APP_FEAT_SOUND
     if (snd_default_on()) snd_beep(25);
-#endif
 }
 
 static void create(void) {

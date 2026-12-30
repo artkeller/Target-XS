@@ -1,5 +1,5 @@
-# Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Target-XS - Smoketest: what the app asks of any board, and how its pages are arranged
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -7,6 +7,7 @@ ui: lvgl
 copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
 requires: [display, backlight, touch]
 optional: [sound, led, imu, rtc, battery]
+led: {max: 40}                          # how bright the LED gets at most, in percent as the eye sees it; the board file has a limit of its own
 note: >
   Two pages with the same content: page 1 drawn directly, page 2 with LVGL; a tap on the top changes the page.
   A board without touch is not a board for this app: it is skipped at build time, with the reason, and has
@@ -22,29 +23,37 @@ note: >
 #   touch       a check, not a switch: is the region large enough for a finger? center asks for 7 mm, edge for 9, corner for 12.
 #               The picture stays the same, the verdict under the board changes. What a tap does is in the code
 #   show: "..." a fixed text, without code; with align: and color: if wanted
+#   {board.name}, {board.id}, {board.status}, {version}, {app.name}, {app.version}, {copyright}: filled in for each board
+#   away        the copyright line slides down out of the screen: after so many seconds. strip: what stays there, height in percent.
+#               logo: a small PNG above the strip - at: left, center or right, or it wanders: seconds from side to side (page 2)
+#               back: what brings it back - touch at the lower edge (anywhere: on the whole screen), imu: the board is moved,
+#               page: another page is shown, 300: every 300 seconds. Without away: the line stays
+#   align       left, center or right: of the text in show, and of the copyright line
 design:
   kind: regions
   min_px: {short: 240, long: 320}       # the least screen; short is the shorter side, whichever way the board stands
   portrait:
-    - {name: name,      gap: 0.5, x: 4, w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}   # h: 7 mm for a finger on the smallest board; x: clear of the corner marks
-    - {name: version,   x: 3, w: 94, h: 5.8, text: {longest: "Target-XS P1V1R17 tested  2/2", group: head}}                                  # 3 % free at the left and the right
-    - {name: check,     x: 3, w: 94, h: 5.8, text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: name,      gap: 0.5, x: 4, w: 92, h: 12.5, touch: center, text: {longest: "{board.name}", lines: 2}}   # h: 7 mm for a finger on the smallest board; x: clear of the corner marks
+    - {name: version,   x: 3, w: 94, h: 5.8, text: {longest: "Target-XS {version} {board.status}  2/2", group: head}}                                  # 3 % free at the left and the right
+    - {name: check,     x: 3, w: 94, h: 5.8, text: {longest: "board check passed: {board.id}", group: head}}
     - {name: bars,      gap: 0.4, x: 0, w: 100, h: rest, touch: center}
     - {name: touch,     gap: 1, x: 3, w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
     - {name: out,       x: 3, w: 94, h: 6.6, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
     - {name: imu,       x: 3, w: 94, h: 6.6, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
     - {name: rtc,       x: 3, w: 94, h: 6.6, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
-    - {name: copyright, gap: 1, x: 3, w: 95.5, h: 4.6}                    # w: the line is 229 px wide in the smallest font, and 240 px have to do
+    - {name: copyright, gap: 1, x: 2, w: 96, h: 4.6,
+       away: &away {after: 10, strip: {h: 1, color: "#3A4450"}, logo: {file: logo.png, wander: 40},
+               back: [touch, imu, page, 300]}}
   landscape:
-    - {name: name,      gap: 0.5, x: 3, w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}             # h: 7 mm for a finger
-    - {name: version,   x: 3, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R17 tested  2/2", group: head}}
-    - {name: check,     x: 3, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: name,      gap: 0.5, x: 3, w: 94, h: 12.6, touch: center, text: {longest: "{board.name}"}}             # h: 7 mm for a finger
+    - {name: version,   x: 3, w: 94, h: 6.4, text: {longest: "Target-XS {version} {board.status}  2/2", group: head}}
+    - {name: check,     x: 3, w: 94, h: 6.4, text: {longest: "board check passed: {board.id}", group: head}}
     - {name: bars,      gap: 1.1, x: 0, w: 100, h: rest, touch: center}
     - {name: touch,     gap: 1, x: 2, w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
     - {name: imu,       y: same, x: 50, w: 48, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
     - {name: out,       x: 2, w: 96, h: 8, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
     - {name: rtc,       x: 2, w: 96, h: 8, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
-    - {name: copyright, gap: 0.4, x: 2, w: 96, h: 5.6}
+    - {name: copyright, gap: 0.4, x: 2, w: 96, h: 5.6, away: *away}         # as above
   ergonomics: {profile: handheld, mode: report}
 
 # Page 1, drawn directly with an 8 x 16 font. Its basic design, on an abstract screen of 240 x 320: the app knows its proportions and the least

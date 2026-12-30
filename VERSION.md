@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R17** (P1 = proof of concept, V1 = first version, R17 = its eighteenth release) |
-| Magic | `TGXS-P1V1R17-20261230` |
+| Version | **P1V1R19** (P1 = proof of concept, V1 = first version, R19 = its twentieth release) |
+| Magic | `TGXS-P1V1R19-20261230` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
@@ -11,7 +11,41 @@
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R17
+## New in P1V1R19
+
+**An app may have no code for its screen at all: the clock in `apps/clock` is a program of three lines.**
+
+- `apps/clock`: time, day, a picture, made-up weather that says so. `README.md` prints both of its files in full, and a test compares them with what runs.
+- `requires.yaml`, `background:` a PNG behind the page, cut around a point you choose, scaled for each board, and made darker behind a text only where the text needs it.
+- `requires.yaml`, values that live in `show:` `{time}`, `{date}`, `{weekday}`, each with a form if wanted: `{time:HH:MM:SS}`, `{date:DD.MM.YYYY}`, `{weekday:de}`.
+- `requires.yaml`, `demo:` a value nothing measures yet. The word *demo* stands behind it on the screen; an app cannot leave it out.
+- `requires.yaml`, `idle:` the light goes down after a while (`dim:`), then the board sleeps (`sleep:`), and a touch, a movement or the BOOT key brings it back (`wake:`). The touch that wakes
+  presses nothing. An app can object (`tgxs_stay_awake`) and be woken at a time (`tgxs_wake_at`). While a PC is on the chip's own USB the board stays dark and does not sleep.
+- `tgxs_lvgl_run(NULL, NULL, 0)`: the page is what `requires.yaml` says of it.
+- `build.sh` works with the helpers ESP-IDF's installer brings, whatever their version; before, it needed those of our own PC. It stops when an image cannot be put together,
+  says at once that libusb is missing, and a second attempt keeps what is loaded.
+- One folder may be used from Windows and WSL: each has its own Python environment and compiler there.
+- `factory flash` without an image for the app says how to make it, with the lines to type.
+- `build.sh --all` builds every app in `apps/`.
+- Noted as boards to come: Waveshare ESP32-S3-Touch-AMOLED-1.43, the first round one, and ESP32-C6-Touch-LCD-1.47-M, the first with a RISC-V chip.
+
+## P1V1R18
+
+**The studio finds your apps, and nothing in `requires.yaml` is measured by hand any more.**
+
+- Studio, first page: all apps of Target-XS and in folders beside it, one from any other folder, or a new one that runs at once (`tools/template/`).
+- Studio, many boards: a list to search and to pick from instead of a row of buttons; four unlike ones to begin with, the others are built after them.
+- Studio: a `.md` is shown the way it is meant to be read; the button for the folder says what happened, and the path can be copied.
+- `requires.yaml`: `{board.name}`, `{board.id}`, `{board.status}`, `{version}`, `{app.name}`, `{app.version}`, `{copyright}` in `longest` and `show` are filled in for each
+  board. A board with a longer name gets the font that fits.
+- The copyright line may step aside: `away:` says after how many seconds, what stays in its place, and what brings it back: touch, a movement of the board, another page, a time.
+  Meanwhile a small logo of the app can stand above the strip, or wander slowly from side to side. The line itself can stand left, in the middle or right.
+- The LED has a brightness: `led_rgb()` takes 0 to 255 for each colour, in even steps for the eye; `led: {max: 40}` in `requires.yaml` is the app's wish, `max_duty` in the board file
+  the limit that protects LED and supply. `led_set()` still switches on and off.
+- `docs/target-xs-model.md` is half as long: the rules in short at the beginning, the checks at the end, one small complete app. The larger ones are in `docs/target-xs-examples.md`.
+  The prompt asks an AI six questions about it before the first line of code.
+
+## P1V1R17
 
 **Change `requires.yaml`, and leave the code alone.**
 

@@ -1,0 +1,64 @@
+{
+ "app": "clock",
+ "board": "fnk0114b",
+ "fonts": {
+  "lv_font_montserrat_14": 13649,
+  "tgxs_num_72": 14070,
+  "tgxs_text_16": 12014,
+  "tgxs_text_20": 16850,
+  "tgxs_text_9": 5424
+ },
+ "image": 711872,
+ "iram": 60656,
+ "magic": "TGXS-P1V1R19-20261230",
+ "parts": {
+  "app": {
+   "flash": 17,
+   "iram": 0,
+   "ram": 0
+  },
+  "fonts": {
+   "flash": 62007,
+   "iram": 0,
+   "ram": 0
+  },
+  "gaps": {
+   "flash": 4542,
+   "iram": 0,
+   "ram": 0
+  },
+  "idf": {
+   "flash": 170969,
+   "iram": 59386,
+   "ram": 12563
+  },
+  "libc": {
+   "flash": 42254,
+   "iram": 1270,
+   "ram": 953
+  },
+  "lvgl": {
+   "flash": 201059,
+   "iram": 0,
+   "ram": 564
+  },
+  "target_xs": {
+   "flash": 185627,
+   "iram": 0,
+   "ram": 3408
+  },
+  "texts": {
+   "flash": 45397,
+   "iram": 0,
+   "ram": 10
+  }
+ },
+ "ram": 17498,
+ "room": 3145728,
+ "signs": false,
+ "stacks": {
+  "clock": 5120,
+  "main": 7168
+ },
+ "version": "P1V1R19"
+}

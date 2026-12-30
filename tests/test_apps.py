@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob
@@ -263,11 +263,18 @@ def localtime():
 
 def model():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mkmodel.py"), "--check"], capture_output=True, text=True)
-    ok(r.returncode == 0, "docs/target-xs-model.md is up to date %s" % (r.stdout + r.stderr).strip())
-    s = open(os.path.join(ROOT, "docs", "target-xs-model.md"), encoding="utf-8").read()
+    ok(r.returncode == 0, "the model and its examples are up to date %s" % (r.stdout + r.stderr).strip())
+    core = open(os.path.join(ROOT, "docs", "target-xs-model.md"), encoding="utf-8").read()
+    ok(len(core.encode()) < 50000, "the model stays short enough to be read to the end: %d KB" % (len(core.encode()) // 1024))
+    heads = re.findall(r"^## (\d+) ", core, re.M)
+    ok(heads == [str(i) for i in range(16)] and max(int(x) for x in re.findall(r"section (\d+)", core)) < 16, "its sections are numbered from the rules in short to the last check")
+    app = core[core.index("## 11 "):core.index("## 12 ")]
+    ok("#if" not in app and "{{" not in core, "the small app in it keeps the rules")
+    s = open(os.path.join(ROOT, "docs", "target-xs-examples.md"), encoding="utf-8").read()
+    ok(not re.search(r"^\s*#\s*if.*APP_(FEAT|HAS)", s, re.M), "no example has a condition of the preprocessor on a part")
     files = ["main.c", "page_direct.c", "page_smooth.c", "pages.h"]
     for f in ["apps/smoketest/requires.yaml"] + ["apps/smoketest/main/" + x for x in files] + ["tests/lvgl_app/main/main.c"]:
-        ok(open(os.path.join(ROOT, f), encoding="utf-8").read().rstrip() in s, "the model has %s completely" % f)
+        ok(open(os.path.join(ROOT, f), encoding="utf-8").read().rstrip() in s, "the examples have %s completely" % f)
     ok(sorted(os.listdir(os.path.join(ROOT, "apps", "smoketest", "main"))) == files, "and these are all sources of the Smoketest")
     src = "".join(open(os.path.join(ROOT, "apps", "smoketest", "main", f), encoding="utf-8").read() for f in files)
     inc = set(re.findall(r'#include [<"]([^>"]+)[>"]', src))

@@ -1,0 +1,24 @@
+# Clock - this is the whole design
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: clock
+name: Clock
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+optional: [rtc, imu]
+demo: {weather: "9° clear"}
+idle:
+  dim: {after: 2 min, to: 20}
+  wake: [touch, imu, boot]
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  background: {file: silk.png, focus: [54, 49]}
+  portrait: &page
+    - {name: weather,   x: 5, w: 90, h: 8, gap: 3, show: "{weather}", color: "#FFFFFF"}
+    - {name: time,      x: 3, w: 94, h: 38, gap: 16, show: "{time}", align: center, color: "#FFFFFF"}
+    - {name: day,       x: 5, w: 90, h: 9, show: "{weekday}, {date}", align: center, color: "#FFFFFF"}
+    - {name: copyright, x: 2, w: 96, y: 94, h: 5, away: {after: 10, back: [touch, imu]}}
+  landscape: *page
+  ergonomics: {profile: handheld, mode: report}

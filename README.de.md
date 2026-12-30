@@ -1,8 +1,13 @@
 # Target-XS
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/target-xs-logo-dark.svg">
+  <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="420">
+</picture>
+
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
 800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
@@ -12,10 +17,68 @@ eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt be
 erzeugt für jedes passende Board die Konfiguration der App, prüft beim Start, dass es das richtige Board ist,
 und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein eigenes Boardwissen.
 
-Was die Displays oben zeigen, ist nicht für das Bild gezeichnet: Es ist die Ausgabe von Seite 2 des Smoketests, aus einem Satz Quellen, die Boards
+Was die Displays oben zeigen, ist nicht für das Bild gezeichnet: Es ist die Ausgabe der App, die hier folgt, aus einem Satz Quellen, die Boards
 in ihrer echten Größe zueinander (`tools/preview.py`, `tools/mkhero.py`).
 
-**Ohne Board ausprobieren:** [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Der Smoketest läuft dort auf allen vier Boards zugleich, und
+## Die App von oben, vollständig
+
+Das ist das ganze Programm:
+
+```c
+// Clock - this is the whole program
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// (C) 2026 Thomas Walloschke, secon trust consult
+#include "tgxs_lvgl.h"
+
+void app_main(void) {
+    tgxs_start();
+    tgxs_lvgl_run(NULL, NULL, 0);
+}
+```
+
+Das ist das ganze Design:
+
+```yaml
+# Clock - this is the whole design
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: clock
+name: Clock
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+optional: [rtc, imu]
+demo: {weather: "9° clear"}
+idle:
+  dim: {after: 2 min, to: 20}
+  wake: [touch, imu, boot]
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  background: {file: silk.png, focus: [54, 49]}
+  portrait: &page
+    - {name: weather,   x: 5, w: 90, h: 8, gap: 3, show: "{weather}", color: "#FFFFFF"}
+    - {name: time,      x: 3, w: 94, h: 38, gap: 16, show: "{time}", align: center, color: "#FFFFFF"}
+    - {name: day,       x: 5, w: 90, h: 9, show: "{weekday}, {date}", align: center, color: "#FFFFFF"}
+    - {name: copyright, x: 2, w: 96, y: 94, h: 5, away: {after: 10, back: [touch, imu]}}
+  landscape: *page
+  ergonomics: {profile: handheld, mode: report}
+```
+
+Und so kommt sie auf ein Board:
+
+```
+./build.sh --app clock ws28b            nur nach einer Änderung; die Images dieser App sind bei Target-XS dabei (Linux oder WSL unter Windows)
+factory.cmd flash --app clock           stellt fest, welches Board es ist, und flasht das passende Image
+```
+
+Die Arbeit ist nicht verschwunden. Sie steckt in Target-XS und wird dort einmal gemacht statt in jeder App neu: vier Display-Treiber, zwei Arten Touch, die passenden Schriften, das
+Bild, für jeden Bildschirm zugeschnitten und dort abgedunkelt, wo ein Text es braucht, die Uhr mit ihren Zeitzonen, das Licht, das zurückgeht, wenn niemand da ist. Lege dein
+eigenes Bild an die Stelle von `silk.png`, dann ist es deine Uhr.
+
+Das Wetter ist erfunden, und der Bildschirm sagt das auch. Target-XS hat noch keinen Funk; sobald es ihn hat, ändert sich die Quelle des Wertes und die Seite nicht.
+
+**Ohne Board ausprobieren:** [docs/live-clock.html](docs/live-clock.html) oder für den Boardtest [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Die App läuft dort auf allen vier Boards zugleich, und
 du kannst auf die Bildschirme tippen.
 
 ## Wegweiser
@@ -43,7 +106,8 @@ English (Standard): [README.md](README.md)
 ## Das Studio: eine App ändern und sofort sehen
 
 ```
-factory.cmd studio                      der Smoketest, die App, die bei Target-XS dabei ist
+factory.cmd studio                      alle Apps: eine öffnen, eine aus einem anderen Ordner dazunehmen, eine neue anfangen
+factory.cmd studio smoketest            die App, die bei Target-XS dabei ist
 factory.cmd studio ..\meine-app         deine eigene App: ihr Ordner         (Linux, macOS: ./factory.sh studio ...)
 ```
 
@@ -65,7 +129,14 @@ der Code noch in ein Feld schreibt, das du gelöscht hast, und wo. Die Kommentar
 Bei einem Fehler im Code steht die Meldung des Compilers über dem Text und führt zur Zeile; die letzte gute App läuft weiter. Unter jedem Board siehst du, ob das Layout dort gut zu
 lesen ist und welcher Text abgeschnitten wird. So ist eine Änderung auf vier Boards geprüft, bevor du eines flashst.
 
-Jeder andere Editor geht auch: Das Studio merkt, wenn eine Datei gespeichert wird. Die Seite ist nur von deinem PC erreichbar, fasst nur die Dateien dieser einen App an und ist nach
+**Eine neue App** beginnt mit drei Feldern: Kurzname, Name auf dem Bildschirm, dein Name. Das Studio legt einen Ordner mit einer kleinen App an, die sofort läuft: eine Uhr mit einem Knopf.
+
+**Viele Boards.** Vier sind zu sehen, möglichst verschiedene. Der Knopf *Boards* öffnet die Liste aller Boards, zum Suchen und Auswählen. Die Boards, die gerade niemand ansieht,
+werden nach den anderen gebaut; ein Fehler auf einem davon wird also auch gemeldet.
+
+**Lesen.** Eine `.md` der App erscheint so, wie sie gelesen werden soll; *Text* führt zur Quelle. Auf der ersten Seite steht ebenso das Modell, `docs/target-xs-model.md`.
+
+Jeder andere Editor geht auch: Das Studio merkt, wenn eine Datei gespeichert wird. Die Seite ist nur von deinem PC erreichbar, fasst nur die Dateien der offenen App und den Ordner einer neuen an und ist nach
 Strg+C weg. Nötig ist Chrome oder Edge ab 137, Firefox ab 153 oder Safari ab 27.
 
 ## Boards
@@ -111,7 +182,7 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R17.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R19.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -171,7 +242,7 @@ keine Größen: Das Manifest sagt, was die App braucht und wie ihr Bildschirm au
 
 | was | wo |
 |---|---|
-| die ganze Beschreibung: Manifest, Design, Schriften, Schnittstellen, der Smoketest als Beispiel | [docs/target-xs-model.md](docs/target-xs-model.md) (englisch) |
+| die ganze Beschreibung: Regeln, Manifest, Design, Schriften, Schnittstellen, eine kleine vollständige App | [docs/target-xs-model.md](docs/target-xs-model.md) (englisch) |
 | der Prompt für eine KI: ein fester Rahmen und ein Teil für deine App | [prompt/app-prompt.de.md](prompt/app-prompt.de.md), [English](prompt/app-prompt.md) |
 
 **Mit einer KI:** Prompt kopieren, Teil B ausfüllen, `docs/target-xs-model.md` anhängen. Die KI antwortet erst mit einem Konzept; nach „go“ liefert sie die
@@ -293,10 +364,14 @@ Gebaut mit ESP-IDF 5.5.6 unter Linux. Selbst bauen (Linux oder WSL unter Windows
 nicht): `./build.sh <id>` oder `--all` (schreibt auch die Freigabeliste; übersprungene Boards mit Grund).
 `build.sh` nimmt ESP-IDF von `idf.py` im PATH, sonst aus `IDF_PATH`, sonst aus seiner Kopie in `_local/`. Gibt
 es nichts davon, installiert es ESP-IDF 5.5.6 einmalig selbst nach `_local/esp-idf` (Werkzeuge in
-`_local/esp-tools`) und sagt, was es tut (braucht git, python3 mit venv und Internet; kein sudo, nichts
-außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit Warnung: deren Images sind nicht
+`_local/esp-tools`) und sagt, was es tut (braucht git, python3 mit venv, die Bibliothek libusb-1.0 und Internet;
+kein sudo, nichts außerhalb des Ordners; einige GB). Eine andere ESP-IDF-Version baut auch, mit Warnung: deren Images sind nicht
 byteidentisch mit den freigegebenen. Ein selbst gebautes Image ist eine
 eigene Version (Name und Version siehe NOTICE.md). Nutzung der Images auf eigenes Risiko.
+
+**Unter Windows** läuft es in WSL. Einmalig, in Ubuntu (tippe `wsl`): `sudo apt install git python3 python3-venv libusb-1.0-0`. Der Ordner darf derselbe sein wie unter Windows,
+als `/mnt/c/Users/...`; jedes System hat dort seine eigene Python-Umgebung. Schneller geht es im Heimordner von Ubuntu. Findet `factory flash` kein Image deiner App, nennt es
+die beiden Zeilen, die du tippen musst.
 
 ### Woraus ein Image besteht
 
@@ -327,8 +402,17 @@ SBOM und Board-Stückliste mit Nummer und SHA-256 und sagt zu jedem Teil, ob die
 - Nichts darin unterscheidet dein Board von einem anderen derselben Art: keine MAC-Adresse, keine Seriennummer.
 - Schwachstellen stehen in keiner der drei Listen. Sie gehören in ein VEX-Dokument, das per BOM-Link auf jedes Teil zeigen kann.
 
-## Was getestet ist (P1V1R17)
+## Was getestet ist (P1V1R19)
 
+- P1V1R19: Dimmen, Schlafen und Aufwachen in der Vorschau auf allen vier Boards (`tests/test_idle.py`): Die Berührung, die weckt, drückt nichts; eine App kann widersprechen und sich zu
+  einer Zeit wecken lassen. In QEMU schläft die Firmware so weit ein, wie der Emulator folgen kann; den Schlaf des Chips kennt er nicht. **Offen, auf den Boards:** der Schlaf selbst und
+  jeder Weg heraus: Berühren, Bewegen, BOOT; vor allem das Bild danach auf den beiden Boards mit RGB-Panel.
+- P1V1R19: eine App, gebaut mit ESP-IDF 5.5.6, wie dessen Installer es unter WSL auf Windows ARM64 einrichtet (Ubuntu 26.04, Python 3.14; esptool 4, esp-idf-size 1), auf einem echten PC
+  und mit Ersatzprogrammen in `tests/test_buildtools.py`: Das Image ist Byte für Byte dasselbe wie mit den neueren Helfern.
+- P1V1R19: `tests/test_clockapp.py`: Was diese Seite abdruckt, ist das, was läuft; jeder Text der Uhr hebt sich auf allen vier Boards mindestens 4,5 : 1 von seinem Bild ab.
+- P1V1R18: in der Vorschau: Die Copyright-Zeile rutscht nach ihrer Zeit weg, der Streifen bleibt, ein Finger am unteren Rand holt sie zurück; Boardnamen jeder Länge. Das Studio in
+  Chrome: die erste Seite, eine neue App, eine `.md` mit Tabelle, Listen und Links, 24 Boards, von denen vier zu sehen sind. **Offen, auf den Boards:** wie hell die LED bei
+  `led: {max: 40}` ist, und ob Bewegen des ws28b die Copyright-Zeile zurückholt.
 - P1V1R17: `tests/test_cleaner.py`: der Smoketest, nur in `requires.yaml` geändert (ein Feld an ein Teil gebunden, gelöscht, umbenannt, neu) und jedes Mal übersetzt; 17
   Fehler, jeder mit einer verständlichen Meldung auf Englisch und Deutsch; eine App mit `#if` wird weiter gebaut. `docs/settime.html` in Chrome mit einem Ersatz für das Board.
 - P1V1R16 auf den Boards (2026-12-30): das Studio mit seinen Dateien unter Windows ARM64; `factory options` nennt Board und Anschluss am Freenove 4,0″ und am 4.3B.

@@ -1,5 +1,5 @@
 # Target-XS - the compiler for the PC and the browser, and Pillow (pinned); fetched into _local/kit on the first call
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Used by the preview on Windows, and by the live preview everywhere. ziglang is the Zig compiler as a Python package; it brings Clang
 # and the C libraries of Windows and WebAssembly. Checked for Windows ARM64 and x64, Linux x64.

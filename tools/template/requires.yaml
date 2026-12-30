@@ -1,0 +1,30 @@
+# {{title}} - what the app asks of any board, and how its page is arranged
+# Version: P1V1R1 | Magic: {{ID}}-P1V1R1-{{date}} | ID: P={{ID}} U=<login at runtime>
+# {{copyright}}
+app: {{app}}
+name: {{title}}
+version: P1V1R1
+ui: lvgl
+copyright: "{{copyright}}"
+requires: [display, backlight, touch]
+optional: [sound, rtc]
+# idle: {dim: {after: 30 s, to: 5}, sleep: {after: 10 min}, wake: [touch, boot]}    # take away the first # and it dims, then sleeps
+
+# The page as regions, in percent of the screen. A region stands below the one before it; the font is the largest in which
+# "longest" fits. Every key is explained in docs/target-xs-model.md of Target-XS, section 6.
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait:
+    - {name: title,     gap: 2, x: 4, w: 92, h: 10, show: "{app.name}", align: center, color: "#8fbcd0"}
+    - {name: time,      gap: 3, x: 4, w: 92, h: 26, text: {longest: "00:00:00"}}
+    - {name: said,      x: 4, w: 92, h: rest, text: {longest: "tapped 000 times"}}
+    - {name: button,    x: 12, w: 76, h: 16, touch: center, text: {longest: "Tap me"}}
+    - {name: copyright, gap: 4, x: 2, w: 96, h: 5}
+  landscape:
+    - {name: title,     gap: 2, x: 4, w: 92, h: 11, show: "{app.name}", align: center, color: "#8fbcd0"}
+    - {name: time,      gap: 2, x: 4, w: 92, h: 34, text: {longest: "00:00:00"}}
+    - {name: said,      x: 4, w: 92, h: rest, text: {longest: "tapped 000 times"}}
+    - {name: button,    x: 28, w: 44, h: 18, touch: center, text: {longest: "Tap me"}}
+    - {name: copyright, gap: 4, x: 2, w: 96, h: 6}
+  ergonomics: {profile: handheld, mode: report}

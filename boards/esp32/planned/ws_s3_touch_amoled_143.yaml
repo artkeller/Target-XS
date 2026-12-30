@@ -1,0 +1,35 @@
+# Target-XS - planned: Waveshare ESP32-S3-Touch-AMOLED-1.43 (round, without case)
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Planned boards are notes with sources, not board files (see cyd_2432s028r.yaml).
+# Waveshare is a trademark of its owner; not affiliated.
+id: ws143a
+name: Waveshare ESP32-S3-Touch-AMOLED-1.43 (without case)
+vendor: Waveshare
+state: ordered
+chip: ESP32-S3R8, 16 MB flash, 8 MB PSRAM (octal by the chip's name; to be measured)
+display: "466 x 466, 1.43 inch, ROUND, AMOLED, QSPI (CS 9, CLK 10, D0-D3 11-14, reset 21, power on 42); the vendor names two controllers, SH8601 or CO5300, and not how to tell them apart"
+touch: "FT3168, capacitive, I2C (SDA 47, SCL 48); the vendor's shop also names FT6146. Interrupt and reset lines are not named"
+connectors:
+  - {name: battery, family: mx125, note: "3.7 V lithium; type and order not stated on the page, to be measured"}
+  - {name: RTC cell, family: sh10, note: "the shop page says SH1.0 and that it charges; order not stated"}
+  - {name: I2C, family: sh10, note: "4 pins; type and order not stated, to be measured"}
+battery: "a header for a lithium cell; its voltage reaches GPIO4 (BAT_ADC), the divider is not stated"
+options: "the MAX17048 (0x36) on the I2C header; the bus is shared with touch, IMU and RTC"
+recognition:
+  - "I2C on SDA 47, SCL 48: motion sensor QMI8658 (0x6A or 0x6B), RTC PCF85063 (0x51), touch FT3168 (0x38, from its data sheet). No other board of ours has its bus there"
+  - "SH8601 or CO5300, FT3168 or FT6146: variants of one board. The fingerprint has to tell them apart before an image goes on: a case for 'factory doctor'"
+needs:
+  - "a QSPI display driver, for two controllers"
+  - "a light without a backlight: an AMOLED is made darker by a command. 'backlight' and 'backlight_dim' stay the words of the app; black pixels are off"
+  - "a round screen: the resolver has to know the shape. The largest square inside is 330 x 330 px, 25.7 mm; a region in a corner of 466 x 466 is not visible. The page is square, so neither portrait nor landscape"
+  - "care for the panel: what stands still for hours burns in. Dim, wander or sleep by default (idle:, away: wander)"
+  - "driver FT3168 / FT6146"
+  - "markers for the analyzer, with the release that brings the driver"
+first_steps:
+  - "factory backup, then factory verify"
+  - "factory probe, and send the lines: which controller, which touch"
+sources:
+  - {what: vendor documentation with pins, url: "https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43"}
+  - {what: "shop page (both controllers, both touch chips, SH1.0 for the RTC cell)", url: "https://www.waveshare.com/product/esp32-related/displays/esp32-s3-touch-amoled-1.43.htm"}
+  - {what: schematic, url: "https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.43/ESP32-S3-Touch-AMOLED-1.43-Schematic.pdf"}

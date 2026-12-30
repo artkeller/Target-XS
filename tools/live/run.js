@@ -1,5 +1,5 @@
 // Target-XS - live preview: one app on one board, as WebAssembly in the browser
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The app is C code with an endless loop, as on the board. Where it waits, it yields: tools/preview/host.c calls frame(),

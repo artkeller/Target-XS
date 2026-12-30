@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // tk_start() reads the zone kept in NVS and the board's RTC, sets the chip's own clock from it, and starts a
@@ -29,13 +29,16 @@ typedef struct {        // how to reach the PCF85063: registers from <reg> on, a
     bool (*write)(const uint8_t* buf, int n);
 } tk_rtc_t;
 
-// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R17". power: was the board without power
+// nvs_flash_init() first; rtc NULL: the board has none. app: "P1V1R19". power: was the board without power
 // before this start, as far as it can tell. Prints the clock line once.
 void tk_start(const char* board, const char* app, const tk_rtc_t* rtc, tk_power_t power);
 
 // The RTC battery, as a line for the screen: "RTC battery ok", "RTC battery missing or empty", "RTC battery not judged yet".
 cell_state_t tk_battery(void);
 const char* tk_battery_text(void);
+
+// The time from the RTC once more, where there is one: after the chip has slept.
+void tk_again(void);
 
 // Another command on the console the clock service listens on, by its whole line; before tk_start(). The function
 // runs in the clock's task. One is enough so far ("options?").

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.
@@ -40,6 +40,8 @@ INC = ["boards/esp32/board/include", "boards/esp32/board", "boards/esp32/timekee
 PX_PER_MM = 10
 WIN = os.name == "nt"
 KIT = os.path.join(ROOT, "_local", "kit")
+if os.path.isdir(os.path.join(KIT, "ziglang")) and not os.path.isfile(os.path.join(KIT, "ziglang", "zig.exe" if WIN else "zig")):
+    KIT += "-win" if WIN else "-linux"                  # one folder for Windows and WSL: the other system has its own there
 SANE = [] if WIN else ["-fsanitize=address,undefined"]
 
 
@@ -155,7 +157,7 @@ def compile_app(app, dev_id, tmp, web=False):
     src = sorted(glob.glob(os.path.join(i["dir"], "main", "*.c")) + glob.glob(os.path.join(i["dir"], "main", "*.cpp"))) + files
     src += [os.path.join(HERE, "preview", "host.c")] + [os.path.join(esp, "timekeep", f) for f in ("tz.c", "tz_data.c", "localtime.c")]
     src += [os.path.join(esp, "board", f) for f in ("ring.c", "font8x16.c", "cal_screen.c")]
-    src += [os.path.join(esp, "lvgl_port", f) for f in ("flow.c", "shows.c")] if i["ui"] == "lvgl" else []
+    src += [os.path.join(esp, "lvgl_port", f) for f in ("flow.c", "shows.c", "away.c", "back.c", "idle.c")] if i["ui"] == "lvgl" else []
     cpp = any(f.endswith(".cpp") for f in src)
     if cpp and not web and not WIN and not shutil.which("g++"):
         sys.exit("preview: g++ is missing - %s has C++ sources" % name)

@@ -1,27 +1,29 @@
 <!DOCTYPE html>
 <!-- Target-XS - live preview: one app on every board, in the browser -->
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 <!-- (C) 2026 Thomas Walloschke, secon trust consult -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Target-XS live preview</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%20width=%22512%22%20height=%22512%22%3E%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22104%22%20fill=%22%2313202B%22/%3E%3Cg%20transform=%22translate(300%20218)%20scale(2.35)%22%3E%3Cpath%20fill=%22%23F4F7F6%22%20d=%22M-100.00%20-55.00A7%207%200%200%201%20-93.00%20-62.00L-13.00%20-62.00A7%207%200%200%201%20-6.00%20-55.00L-6.00%20-28.00L-28.00%20-28.00L-28.00%20-6.00L-93.00%20-6.00A7%207%200%200%201%20-100.00%20-13.00ZM6.00%20-56.00A7%207%200%200%201%2013.00%20-63.00L42.00%20-63.00A7%207%200%200%201%2049.00%20-56.00L49.00%20-13.00A7%207%200%200%201%2042.00%20-6.00L28.00%20-6.00L28.00%20-28.00L6.00%20-28.00ZM6.00%2028.00L28.00%2028.00L28.00%206.00L55.00%206.00A7%207%200%200%201%2062.00%2013.00L62.00%2083.00A7%207%200%200%201%2055.00%2090.00L13.00%2090.00A7%207%200%200%201%206.00%2083.00ZM-49.00%2013.00A7%207%200%200%201%20-42.00%206.00L-28.00%206.00L-28.00%2028.00L-6.00%2028.00L-6.00%2056.00A7%207%200%200%201%20-13.00%2063.00L-42.00%2063.00A7%207%200%200%201%20-49.00%2056.00Z%22/%3E%3Crect%20x=%22-17%22%20y=%22-17%22%20width=%2234%22%20height=%2234%22%20rx=%222%22%20fill=%22%231CCB8E%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d2126; --dim:#5b636c; --line:#c9cbc8; --acc:#0b5f73; --accfg:#fff; --bad:#a63a12; --card:#fff; --mm:#e6e9ea; --cm:#ced8dd; --ok:#1c7a42; --warn:#8a5a00;
           --k:#8a2f8f; --t:#0b5f73; --s:#9a3d12; --n:#1a5fb4; --c:#5f6d63; --f:#5a4a00; --m:#1c7a42; }
   @media (prefers-color-scheme: dark) { :root { --bg:#15181b; --fg:#e6e8e8; --dim:#9aa3aa; --line:#3a4147; --acc:#5fb7cb; --accfg:#0c1a1e; --bad:#f0916a; --card:#1d2125; --mm:#1c2125; --cm:#2a3238; --ok:#6fca92; --warn:#e2b04a;
           --k:#d59ae0; --t:#5fb7cb; --s:#f0a07a; --n:#8fbcf5; --c:#8f9c93; --f:#dccb7c; --m:#6fca92; } }
-  * { box-sizing:border-box; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
   body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
   header { padding:28px 24px 14px; max-width:980px; }
   h1 { margin:0 0 6px; font-size:clamp(26px,4vw,40px); line-height:1.15; letter-spacing:-.01em; text-wrap:balance; }
+  .brand { display:flex; align-items:center; gap:10px; margin:0 0 14px; font-weight:700; font-size:18px; letter-spacing:-.01em; }
   header p { margin:0; max-width:64ch; color:var(--dim); }
   .bar { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:10px 24px; border-block:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:5; }
   .bar label { display:flex; gap:10px; align-items:center; font-size:14px; color:var(--dim); }
   .set { display:flex; flex-wrap:wrap; gap:6px; }
   button { font:inherit; font-size:14px; min-height:36px; padding:5px 13px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
   button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:var(--accfg); }
   button:focus-visible, input:focus-visible, canvas:focus-visible, summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
   input[type=range] { width:150px; accent-color:var(--acc); }
@@ -45,7 +47,7 @@
   summary { cursor:pointer; }
   #log { margin:8px 0 0; font:12px/1.5 ui-monospace,monospace; max-height:220px; overflow:auto; white-space:pre-wrap; }
   /* the studio: the app's files on one side, the app on the other */
-  .work { flex:1; display:flex; flex-direction:column; }
+  .work { flex:1; display:flex; flex-direction:column; } .work[hidden] { display:none; }
   #app { background:var(--card); border-bottom:1px solid var(--line); padding:16px 24px 20px; min-width:0; }
   #app[hidden] { display:none; }
   #app h2 { margin:0 0 4px; font-size:18px; }
@@ -92,6 +94,30 @@
     .studio main { min-width:0; overflow:auto; }
     .opened #edit { flex:1 1 320px; min-height:320px; display:flex; flex-direction:column; } .opened .code { flex:1; height:auto; min-height:0; }
   }
+  /* which boards are to be seen */
+  #pick { border-bottom:1px solid var(--line); background:var(--card); padding:12px 24px 16px; }
+  #pick[hidden], #home[hidden], #read[hidden], #back[hidden] { display:none; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:10px; font-size:14px; }
+  .in { position:relative; display:inline-flex; } .in input { font:inherit; font-size:14px; min-height:36px; width:min(320px,70vw); padding:5px 38px 5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .in button { position:absolute; right:1px; top:1px; bottom:1px; width:34px; min-height:0; padding:0; border:0; background:none; color:var(--dim); font-size:17px; }
+  select { font:inherit; font-size:14px; min-height:36px; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  #list { list-style:none; margin:0; padding:0; max-height:min(46vh,420px); overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:4px 18px; }
+  #list label { display:grid; grid-template-columns:22px 1fr auto; gap:0 6px; align-items:baseline; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:14px; } #list label:hover { background:var(--bg); }
+  #list small { grid-column:2 / 4; color:var(--dim); font-size:12.5px; } #list input { accent-color:var(--acc); width:16px; height:16px; } #list .no { cursor:default; opacity:.75; }
+  /* the first page: all apps */
+  #home { flex:1; padding:8px 24px 40px; max-width:1180px; width:100%; } #home h2 { font-size:18px; margin:26px 0 8px; } #home p { max-width:70ch; margin:0 0 10px; color:var(--dim); font-size:14px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; list-style:none; margin:0; padding:0; }
+  .cards button { width:100%; height:100%; text-align:left; padding:12px 14px; background:var(--card); display:flex; flex-direction:column; gap:3px; justify-content:flex-start; } .cards button:hover { border-color:var(--acc); }
+  .cards b { font-size:16px; } .cards small { color:var(--dim); font-size:12.5px; overflow-wrap:anywhere; } .cards .bad { color:var(--bad); }
+  form { display:grid; gap:10px; max-width:620px; font-size:14px; } form label { display:grid; gap:3px; } form .in input { width:100%; } form .in { display:flex; }
+  #dirs { list-style:none; margin:0 0 10px; padding:4px; border:1px solid var(--line); border-radius:6px; background:var(--card); max-height:260px; overflow:auto; max-width:620px; } #dirs button { width:100%; text-align:left; border:0; background:none; min-height:32px; } #dirs button:hover { background:var(--bg); }
+  .bad { color:var(--bad); }
+  /* a .md as it is meant to be read */
+  #view { flex:1; overflow:auto; padding:6px 20px 24px; font-size:15px; } .code + #view { height:min(62vh,640px); } #view[hidden], .code[hidden] { display:none; }
+  .md { overflow-wrap:break-word; } .md > * { max-width:78ch; } .md h1 { font-size:26px; margin:18px 0 8px; } .md h2 { font-size:20px; margin:24px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); } .md h3, .md h4, .md h5, .md h6 { font-size:16px; margin:18px 0 6px; }
+  .md p, .md ul, .md ol { margin:0 0 10px; } .md li { margin:2px 0; } .md code { font:.87em ui-monospace,Consolas,monospace; background:var(--bg); padding:1px 5px; border-radius:4px; } .md pre { max-width:none; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow:auto; font:13px/1.5 ui-monospace,Consolas,monospace; } .md pre code { background:none; padding:0; font:inherit; }
+  .md .wide { max-width:none; overflow:auto; margin:0 0 12px; } .md table { border-collapse:collapse; font-size:14px; } .md th, .md td { border:1px solid var(--line); padding:5px 9px; text-align:left; vertical-align:top; } .md th { background:var(--bg); } .md blockquote { margin:0 0 10px; padding:6px 14px; background:var(--bg); border-radius:6px; } .md img { max-width:100%; height:auto; } .md a { color:var(--acc); }
+  #read { flex:1; padding:0 24px 40px; }
   figcaption details { padding:0; border:0; margin-top:4px; background:none; } figcaption summary { color:var(--warn); }
   footer { padding:14px 24px; font-size:13px; color:var(--dim); text-align:left; }
   footer p { margin:0 0 6px; max-width:90ch; }
@@ -99,11 +125,13 @@
 </head>
 <body>
 <header>
+  <div class="brand"><svg viewBox="11 12 160 151" width="34" height="32" aria-hidden="true"><g transform="translate(110 74)"><path fill="currentColor" d="M-99 -54A7 7 0 0 1 -92 -61L-12 -61A7 7 0 0 1 -5 -54L-5 -22L-22 -22L-22 -5L-92 -5A7 7 0 0 1 -99 -12ZM5 -55A7 7 0 0 1 12 -62L41 -62A7 7 0 0 1 48 -55L48 -12A7 7 0 0 1 41 -5L22 -5L22 -22L5 -22ZM5 22L22 22L22 5L54 5A7 7 0 0 1 61 12L61 82A7 7 0 0 1 54 89L12 89A7 7 0 0 1 5 82ZM-48 12A7 7 0 0 1 -41 5L-22 5L-22 22L-5 22L-5 55A7 7 0 0 1 -12 62L-41 62A7 7 0 0 1 -48 55Z"/><rect x="-13" y="-13" width="26" height="26" rx="2" fill="var(--ok)"/></g></svg><span>Target-XS</span></div>
   <h1 id="title"></h1>
   <p id="lead"></p>
 </header>
 <div class="bar">
-  <div class="set" id="which" role="group"></div>
+  <button id="back"></button>
+  <button id="which" aria-expanded="false" aria-controls="pick"></button>
   <label><span data-t="size"></span><input type="range" id="scale" min="2" max="12" step="0.5" value="5"></label>
   <div class="set">
     <button id="sound" aria-pressed="false" data-t="sound"></button>
@@ -112,17 +140,39 @@
   </div>
   <span id="status" class="dim" role="status"></span>
 </div>
+<section id="pick" hidden>
+  <div class="row"><span class="in"><input id="find" type="text"><button type="button" data-x="find">&times;</button></span><select id="how"></select><select id="lie"></select><span id="count" class="dim"></span></div>
+  <ul id="list"></ul>
+</section>
+<section id="home" hidden>
+  <ul id="apps" class="cards"></ul>
+  <h2 data-t="addHead"></h2><p data-t="addText"></p>
+  <div class="row"><button id="up" data-t="up"></button><code id="at"></code></div>
+  <ul id="dirs"></ul>
+  <div class="row"><button id="take" data-t="take" disabled></button><span id="took" class="bad" role="status"></span></div>
+  <h2 data-t="newHead"></h2><p data-t="newText"></p>
+  <form id="fresh">
+    <label><span data-t="newApp"></span><span class="in"><input id="nApp" type="text" autocomplete="off" spellcheck="false" maxlength="24"><button type="button" data-x="nApp">&times;</button></span></label>
+    <label><span data-t="newTitle"></span><span class="in"><input id="nTitle" type="text" autocomplete="off" maxlength="40"><button type="button" data-x="nTitle">&times;</button></span></label>
+    <label><span data-t="newHolder"></span><span class="in"><input id="nHolder" type="text" autocomplete="name" maxlength="60"><button type="button" data-x="nHolder">&times;</button></span></label>
+    <div class="row"><button type="submit" data-t="make"></button><code id="nWhere"></code><span id="made" class="bad" role="status"></span></div>
+  </form>
+  <h2 data-t="docs"></h2><p data-t="docsText"></p>
+  <div class="row" id="docs"></div>
+</section>
+<article id="read" class="md" hidden></article>
 <pre id="error" hidden></pre>
 <ul id="notes" hidden></ul>
 <div class="work">
 <section id="app" hidden>
   <h2 data-t="files"></h2>
   <ol id="steps"></ol>
-  <div class="where"><span class="dim" data-t="where"></span><code id="dir"></code><button id="folder" data-t="folder"></button></div>
+  <div class="where"><span class="dim" data-t="where"></span><code id="dir"></code><button id="folder" data-t="folder"></button><button id="copy" data-t="copy"></button><span id="opened" class="dim" role="status"></span></div>
   <ul id="files"></ul>
   <div class="edit" id="edit" hidden>
-    <div class="tools"><b id="name"></b><span class="dim" id="what"></span><span class="say" id="said" role="status"></span><button id="save" data-t="save" disabled></button><button id="undo" data-t="undo"></button><button id="shut">&times;</button></div>
+    <div class="tools"><b id="name"></b><span class="dim" id="what"></span><span class="say" id="said" role="status"></span><span class="set" id="mode" hidden><button id="asView" data-t="view"></button><button id="asText" data-t="text"></button></span><button id="save" data-t="save" disabled></button><button id="undo" data-t="undo"></button><button id="shut">&times;</button></div>
     <div class="code"><pre id="nums" aria-hidden="true"></pre><div class="paper"><pre id="paint" aria-hidden="true"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
+    <article id="view" class="md" hidden></article>
   </div>
   <p class="next" id="next"></p>
 </section>
@@ -132,7 +182,7 @@
 <footer>
   <p id="note"></p>
   <p data-t="marks"></p>
-  <div>(C) 2026 Thomas Walloschke, secon trust consult &middot; Target-XS P1V1R17</div>
+  <div>(C) 2026 Thomas Walloschke, secon trust consult &middot; Target-XS P1V1R19</div>
 </footer>
 <script>/*RUN*/</script>
 <script>
@@ -146,7 +196,14 @@ const T = {
     files: "The files of this app", steps: ["Pick a file. requires.yaml says what stands where on the screen, the files in main/ say what happens.", "Change something small: a text, a colour, a number.", "Save (Ctrl+S). The app starts again from its beginning and every board shows the change; if the compiler objects, it says where, and the last good app keeps running."],
     where: "Folder", folder: "Open folder", save: "Save", undo: "Back to the start", undoTip: "this file as it was when the studio was started", shut: "Close the file", changed: "changed", unsaved: "not saved yet", saved: "saved", outside: "This file was changed in another program meanwhile. Close it and open it again; what you typed here is lost then.", drop: "Close without saving?", failed: "not saved: ", label: "Text of the file",
     next: "You can use any other editor as well, the studio notices when a file is saved. On to a real board, from the Target-XS folder: ",
-    all: "All", size: "Size", sound: "Sound", again: "Restart", log: "What the app says", lang: "Deutsch",
+    shown: (n, of) => n === of ? "Boards: all " + of : "Boards: " + n + " of " + of, find: "Name, size or chip", anyHow: "every verdict", anyLie: "every shape", clear: "Clear the field", portrait: "portrait", landscape: "landscape",
+    sum: (ok, warn, fail, no, rest) => [ok && ok + " fine", warn && warn + " with notes", fail && fail + " too small in places", no && no + (no === 1 ? " does not fit" : " do not fit"), rest && rest + " still to be checked"].filter(Boolean).join(", "),
+    back: "All apps", homeTitle: "Which app?", homeLead: "An app is a folder with a requires.yaml. Pick one: it runs here on every board it fits, beside the files it is made of.", whereIs: { own: "comes with Target-XS", beside: "beside Target-XS", added: "added by you" }, broken: "requires.yaml has a mistake; open the app to repair it",
+    addHead: "Add an app from another folder", addText: "Go to the folder of the app. A folder with an app is marked. It stays where it is, the studio only remembers it.", up: "One folder up", take: "Add this app", hasApp: "an app", noapp: "There is no requires.yaml of an app in this folder.", cannot: "This folder cannot be opened: ",
+    newHead: "Begin a new app", newText: "A small app that runs at once: the time, a button and a counter. It gets a folder of its own inside the folder shown above.", newApp: "Short name, for the folder: small letters, digits, _", newTitle: "Name on the screen", newHolder: "Your name, for the copyright line", make: "Begin", inside: "in ",
+    badname: "The short name takes 2 to 24 small letters, digits or _, beginning with a letter.", badtext: "Name and copyright are needed, without quotation marks, backslashes or braces.", noparent: "This folder is not there any more.", exists: "There is already a folder of this name.",
+    docs: "Read", docsText: "The model explains everything an app can use: what goes into requires.yaml, the functions, the boards.", view: "View", text: "Text", copy: "Copy path", copied: "copied", opened: "The folder is open. If you do not see it, it is behind this window.", notOpened: "The folder could not be opened. Copy the path instead.",
+    size: "Size", sound: "Sound", again: "Restart", log: "What the app says", lang: "Deutsch",
     note: "The boards stand on millimetre paper at one scale, so their sizes compare. Sensor values are samples, the time is yours. This shows the screen and what a finger does, not the board's speed or its other parts.",
     stays: " Nothing you do here leaves your browser.", staysPc: " Nothing you do here leaves this PC; saving changes the file in the folder of the app.",
     marks: "Waveshare, Freenove, Espressif and ESP32 are trademarks or names of their owners; Target-XS is independent of them. The graphics are drawn with LVGL.",
@@ -158,14 +215,21 @@ const T = {
     files: "Die Dateien dieser App", steps: ["Wähle eine Datei. In requires.yaml steht, was wo auf dem Bildschirm ist, in den Dateien unter main/, was passiert.", "Ändere etwas Kleines: einen Text, eine Farbe, eine Zahl.", "Speichern (Strg+S). Die App beginnt von vorn, und jedes Board zeigt die Änderung; passt dem Compiler etwas nicht, sagt er wo, und die letzte gute App läuft weiter."],
     where: "Ordner", folder: "Ordner öffnen", save: "Speichern", undo: "Zurück zum Anfang", undoTip: "diese Datei, wie sie beim Start des Studios war", shut: "Datei schließen", changed: "geändert", unsaved: "noch nicht gespeichert", saved: "gespeichert", outside: "Diese Datei wurde inzwischen in einem anderen Programm geändert. Schließe sie und öffne sie neu; was du hier getippt hast, geht dabei verloren.", drop: "Schließen, ohne zu speichern?", failed: "nicht gespeichert: ", label: "Text der Datei",
     next: "Jeder andere Editor geht auch, das Studio merkt, wenn eine Datei gespeichert wird. Weiter auf ein echtes Board, aus dem Ordner von Target-XS: ",
-    all: "Alle", size: "Größe", sound: "Ton", again: "Neu starten", log: "Was die App meldet", lang: "English",
+    shown: (n, of) => n === of ? "Boards: alle " + of : "Boards: " + n + " von " + of, find: "Name, Größe oder Chip", anyHow: "jedes Urteil", anyLie: "jede Form", clear: "Feld leeren", portrait: "hochkant", landscape: "quer",
+    sum: (ok, warn, fail, no, rest) => [ok && ok + " gut", warn && warn + " mit Hinweis", fail && fail + " stellenweise zu klein", no && no + (no === 1 ? " passt nicht" : " passen nicht"), rest && rest + " noch zu prüfen"].filter(Boolean).join(", "),
+    back: "Alle Apps", homeTitle: "Welche App?", homeLead: "Eine App ist ein Ordner mit einer requires.yaml. Wähle eine aus: Sie läuft hier auf jedem Board, auf das sie passt, neben den Dateien, aus denen sie besteht.", whereIs: { own: "gehört zu Target-XS", beside: "neben Target-XS", added: "von dir hinzugefügt" }, broken: "In der requires.yaml ist ein Fehler; öffne die App, um ihn zu beheben",
+    addHead: "Eine App aus einem anderen Ordner hinzufügen", addText: "Gehe zum Ordner der App. Ordner mit einer App sind gekennzeichnet. Sie bleibt, wo sie ist, das Studio merkt sie sich nur.", up: "Ein Ordner höher", take: "Diese App hinzufügen", hasApp: "eine App", noapp: "In diesem Ordner gibt es keine requires.yaml einer App.", cannot: "Dieser Ordner lässt sich nicht öffnen: ",
+    newHead: "Eine neue App anfangen", newText: "Eine kleine App, die sofort läuft: Uhrzeit, Knopf und Zähler. Sie bekommt einen eigenen Ordner in dem Ordner, der oben zu sehen ist.", newApp: "Kurzname, für den Ordner: Kleinbuchstaben, Ziffern, _", newTitle: "Name auf dem Bildschirm", newHolder: "Dein Name, für die Copyright-Zeile", make: "Anfangen", inside: "in ",
+    badname: "Der Kurzname hat 2 bis 24 Kleinbuchstaben, Ziffern oder _ und beginnt mit einem Buchstaben.", badtext: "Name und Copyright sind nötig, ohne Anführungszeichen, Backslash oder geschweifte Klammern.", noparent: "Diesen Ordner gibt es nicht mehr.", exists: "Einen Ordner mit diesem Namen gibt es schon.",
+    docs: "Lesen", docsText: "Das Modell erklärt alles, was eine App benutzen kann: was in die requires.yaml gehört, die Funktionen, die Boards. Auf Englisch.", view: "Ansicht", text: "Text", copy: "Pfad kopieren", copied: "kopiert", opened: "Der Ordner ist offen. Siehst du ihn nicht, liegt er hinter diesem Fenster.", notOpened: "Der Ordner ließ sich nicht öffnen. Kopiere stattdessen den Pfad.",
+    size: "Größe", sound: "Ton", again: "Neu starten", log: "Was die App meldet", lang: "English",
     note: "Die Boards stehen im selben Maßstab auf Millimeterpapier, die Größen lassen sich also vergleichen. Sensorwerte sind Beispiele, die Uhrzeit ist deine. Zu sehen sind der Bildschirm und was ein Finger bewirkt, nicht das Tempo des Boards und nicht seine anderen Teile.",
     stays: " Nichts davon verlässt deinen Browser.", staysPc: " Nichts davon verlässt diesen PC; beim Speichern ändert sich die Datei im Ordner der App.",
     marks: "Waveshare, Freenove, Espressif und ESP32 sind Marken oder Namen ihrer Inhaber; Target-XS ist davon unabhängig. Gezeichnet wird mit LVGL.",
     old: "Diese Seite braucht einen Browser, der WebAssembly anhalten kann: Chrome oder Edge ab 137, Firefox ab 153, Safari ab 27.",
     touch: { capacitive: "kapazitiver Touch", resistive: "resistiver Touch" }, light: "Licht", building: "baut …", first: "(beim ersten Mal dauert es ein, zwei Minuten)", built: "gebaut", ended: "angehalten: ", skipped: "passt nicht", open: "Layout", gone: "das Studio wurde beendet", approved: " mit freigegebenen Abweichungen", hints: (n) => n + (n === 1 ? " Hinweis" : " Hinweise") + " zur Größe", left: "nicht auf diesem Board: ", needs: "braucht " } };
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
-let lang = (navigator.language || "en").startsWith("de") ? "de" : "en", state = null, only = null, audio = null;
+let lang = (navigator.language || "en").startsWith("de") ? "de" : "en", state = null, reading = null, audio = null;
 const boards = new Map();                           // id -> {info, app, figure, canvas, cap, finds, led, light}
 const t = () => T[lang];
 
@@ -186,7 +250,7 @@ function caption(b) {
   const i = b.info, c = b.cap;
   c.replaceChildren(el("b", "", i.name), el("div", "dim", i.diag_in + " in · " + i.w + " × " + i.h + " · " + (t().touch[i.touch] || i.touch)));
   const now = el("div", "dim", t().light + " " + (b.light == null ? "-" : b.light) + " % ");
-  if (b.led & 8) { const d = el("span", "led"); d.style.background = "rgb(" + [4, 2, 1].map((m) => b.led & m ? 255 : 40) + ")"; now.append(" LED ", d); }
+  if (b.led >> 24) { const d = el("span", "led"); d.style.background = "rgb(" + [16, 8, 0].map((n) => 40 + (b.led >> n & 255) * 215 / 255 | 0) + ")"; now.append(" LED ", d); }
   c.append(now);
   if (!DATA) {
     const v = el("div", "", t().open + ": ");
@@ -255,6 +319,113 @@ const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-T
 const CODE = /(?<c>\/\/[^\n]*|\/\*[^]*?(?:\*\/|$))|(?<s>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(?<k>^[ \t]*#[ \t]*\w+|\b(?:if|else|for|while|do|switch|case|default|break|continue|return|goto|sizeof|static|const|extern|volatile|inline|typedef|struct|enum|union|class|namespace|using|template|public|private|protected|virtual|override|new|delete|this|auto|constexpr|true|false|NULL|nullptr)\b)|(?<t>\b(?:void|char|bool|int|short|long|unsigned|signed|float|double|size_t|\w+_t)\b)|(?<n>\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|(?<m>\b[A-Z][A-Z\d]*_[A-Z\d_]*\b)|(?<f>\b[A-Za-z_]\w*(?=\())/gm;
 const LIST = /(?<c>(?<![^\s])#[^\n]*)|(?<f>"(?:\\.|[^"\\\n])*"(?=\s*:)|[A-Za-z_$][\w.$-]*(?=:(?:\s|$)))|(?<s>"(?:\\.|[^"\\\n])*"?|(?<![\w])'(?:''|[^'\n])*'?)|(?<n>(?<![\w.-])-?\d+(?:\.\d+)?(?![\w.-]))|(?<k>(?<![\w-])(?:true|false|null|rest|same)(?![\w-]))/gm;
 const PROSE = /(?<k>^#{1,6} [^\n]*)|(?<s>`[^`\n]+`)|(?<c><!--[^]*?(?:-->|$))/gm;
+
+// ---- a .md as it is meant to be read: headings, lists, tables, code, links, pictures. Nothing in it runs: all is put in as text
+function inline(to, text) {
+  const re = /(?<code>`+)(?<c>[^]*?[^`])\k<code>(?!`)|!\[(?<alt>[^\]]*)\]\((?<src>[^)\s]+)[^)]*\)|\[(?<t>(?:[^\[\]]|\[[^\]]*\])*)\]\((?<href>[^)\s]+)[^)]*\)|\*\*(?<b>(?:[^*]|\*(?!\*))+)\*\*|(?<![\w*])[*_](?<i>[^*_\s](?:[^*_]*[^*_\s])?)[*_](?![\w*])|<(?<url>https?:[^>\s]+)>|<!--[^]*?-->|<\/?[a-zA-Z][^>]*>|\\(?<esc>[\\`*_{}[\]()#+.!|<>-])/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > at) to.append(text.slice(at, m.index));
+    at = m.index + m[0].length;
+    const g = m.groups;
+    if (g.c !== undefined) to.append(el("code", "", g.c));
+    else if (g.src !== undefined) {
+      const i = el("img");
+      i.alt = g.alt;
+      if (/^https?:/.test(g.src) || reading) { to.append(g.alt); continue; }              // nothing is fetched from elsewhere
+      i.src = "/picture?name=" + encodeURIComponent(from(g.src));
+      to.append(i);
+    } else if (g.href !== undefined || g.url !== undefined) to.append(way(g.href || g.url, g.t || g.url));
+    else if (g.b !== undefined) inline(to.appendChild(el("strong")), g.b);
+    else if (g.i !== undefined) inline(to.appendChild(el("em")), g.i);
+    else if (g.esc !== undefined) to.append(g.esc);
+  }
+  if (at < text.length) to.append(text.slice(at));
+}
+
+const from = (path) => {                               // a path in a .md, seen from the folder of the app
+  const out = (file.name || "").split("/").slice(0, -1);
+  for (const x of path.split("#")[0].split("/")) if (x === ".." && out.length && out.at(-1) !== "..") out.pop(); else if (x !== "." && x) out.push(x);
+  return out.join("/");
+};
+const slug = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
+
+function way(href, text) {
+  const a = el("a");
+  inline(a, text);
+  if (/^https?:/.test(href)) return Object.assign(a, { href, target: "_blank", rel: "noopener noreferrer" });
+  const box = reading ? $("read") : $("view");
+  if (href.startsWith("#")) a.onclick = (e) => { e.preventDefault(); const h = [...box.querySelectorAll("h1,h2,h3,h4")].find((x) => slug(x.textContent) === href.slice(1)); if (h) h.scrollIntoView(); };
+  else if (!reading && state.app && state.app.files.some((f) => f.name === from(href))) { const n = from(href); a.onclick = (e) => { e.preventDefault(); open(n); }; }
+  else return el("span", "", a.textContent);           // leads to something the studio does not show
+  a.href = "#";
+  return a;
+}
+
+function markdown(text) {
+  const ls = text.replace(/\r/g, "").replace(/^<!--[^]*?-->[ \t]*$/gm, "").split("\n"), root = document.createDocumentFragment();
+  const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((x) => x.trim());
+  const starts = (l, next) => /^\s*$|^#{1,6}\s|^\s*(```|~~~)|^\s*>|^\s*([-*_])(\s*\2){2,}\s*$/.test(l) || item.test(l) || (l.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(next || "") && /\|/.test(next || ""));
+  for (let i = 0; i < ls.length;) {
+    const l = ls[i];
+    let m;
+    if (/^\s*$/.test(l)) i++;
+    else if ((m = /^\s*(```|~~~)/.exec(l))) {
+      const code = [];
+      for (i++; i < ls.length && !ls[i].trim().startsWith(m[1]); i++) code.push(ls[i]);
+      i++;
+      const p = el("pre");
+      p.append(el("code", "", code.join("\n")));
+      root.append(p);
+    } else if ((m = /^(#{1,6})\s+(.*?)\s*#*$/.exec(l))) { inline(root.appendChild(el("h" + m[1].length)), m[2]); i++; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { root.append(el("hr")); i++; }
+    else if (/^\s*>/.test(l)) {
+      const q = [];
+      for (; i < ls.length && /^\s*>/.test(ls[i]); i++) q.push(ls[i].replace(/^\s*>\s?/, ""));
+      root.appendChild(el("blockquote")).append(markdown(q.join("\n")));
+    } else if (item.test(l)) {
+      const stack = [];                                  // {deep, list}
+      for (; i < ls.length; i++) {
+        if ((m = item.exec(ls[i]))) {
+          const deep = m[1].length;
+          const kind = /\d/.test(m[2]) ? "OL" : "UL";
+          while (stack.length && (stack.at(-1).deep > deep || stack.at(-1).deep === deep && stack.at(-1).list.tagName !== kind)) stack.pop();
+          if (!stack.length || stack.at(-1).deep < deep) {
+            const list = el(kind);
+            if (kind === "OL") list.start = parseInt(m[2], 10);
+            (stack.length && stack.at(-1).list.lastElementChild || root).append(list);
+            stack.push({ deep, list });
+          }
+          let text = m[3];
+          while (i + 1 < ls.length && /^\s+\S/.test(ls[i + 1]) && !starts(ls[i + 1], ls[i + 2])) text += "\n" + ls[++i].trim();
+          inline(stack.at(-1).list.appendChild(el("li")), text);
+        } else if (!(/^\s*$/.test(ls[i]) && item.test(ls[i + 1] || ""))) break;
+      }
+    } else if (starts(l, ls[i + 1])) {
+      const t = el("table"), head = t.createTHead().insertRow(), body = t.createTBody();
+      cells(l).forEach((x) => inline(head.appendChild(el("th")), x));
+      for (i += 2; i < ls.length && ls[i].includes("|"); i++) { const r = body.insertRow(); cells(ls[i]).forEach((x) => inline(r.insertCell(), x.replace(/\\\|/g, "|"))); }
+      root.appendChild(el("div", "wide")).append(t);
+    } else {
+      const p = [l];
+      for (i++; i < ls.length && !starts(ls[i], ls[i + 1]); i++) p.push(ls[i]);
+      inline(root.appendChild(el("p")), p.join("\n"));
+    }
+  }
+  return root;
+}
+
+let asText = false;                                     // a .md is shown to be read, until someone wants its text
+function mode() {
+  const md = /\.md$/.test(file.name || ""), view = md && !asText;
+  $("mode").hidden = !md;
+  $("asView").setAttribute("aria-pressed", String(view));
+  $("asText").setAttribute("aria-pressed", String(!view));
+  document.querySelector(".code").hidden = view;
+  $("view").hidden = !view;
+  if (view) $("view").replaceChildren(markdown($("text").value));
+}
+
 let painted = null;
 
 function paint() {
@@ -295,9 +466,11 @@ async function open(name, line) {
     const x = await r.json();
     Object.assign(file, { name, hash: x.hash, text: x.text });
     $("text").value = x.text;
-    $("text").scrollTop = $("text").scrollLeft = 0;
+    $("text").scrollTop = $("text").scrollLeft = $("view").scrollTop = 0;
     tell("");
   }
+  if (line) asText = true;
+  mode();
   $("edit").hidden = false;
   $("app").classList.add("opened");
   if (innerWidth >= 1100) { scrollTo(0, document.querySelector("header").offsetHeight); $("app").scrollTop = $("app").scrollHeight; }      // text and boards fill the window
@@ -334,6 +507,7 @@ async function follow() {                               // saved in another edit
   Object.assign(file, { hash: x.hash, text: x.text });
   $("text").value = x.text;
   $("text").scrollTop = at;
+  mode();
   numbers();
 }
 
@@ -398,13 +572,17 @@ $("text").oninput = () => { tell(dirty() ? t().unsaved : ""); numbers(); $("undo
 $("text").onscroll = numbers;
 $("text").onkeydown = (e) => { if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); $("text").setRangeText("    ", $("text").selectionStart, $("text").selectionEnd, "end"); $("text").oninput(); } };
 $("save").onclick = save;
-$("folder").onclick = () => post("/folder", {});
+$("folder").onclick = async () => { $("opened").textContent = ""; let ok = false; try { ok = (await post("/folder", {})).ok; } catch (e) { /* the studio is gone */ } $("opened").textContent = ok ? t().opened : t().notOpened; };
+$("copy").onclick = async () => { await navigator.clipboard.writeText(state.app.dir); $("opened").textContent = t().copied; };
+$("asView").onclick = () => { asText = false; mode(); };
+$("asText").onclick = () => { asText = true; mode(); numbers(); };
 $("shut").onclick = () => { if (dirty() && !confirm(t().drop)) return; file.name = null; file.text = ""; $("text").value = ""; $("edit").hidden = true; listing(); };
 $("undo").onclick = async () => {
   const r = await fetch("/file?start&name=" + encodeURIComponent(file.name));
   if (!r.ok) return;
   $("text").value = (await r.json()).text;
   if (dirty()) await save(); else tell("");
+  mode();
   numbers();
 };
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && state && state.app) { e.preventDefault(); save(); } });
@@ -415,31 +593,149 @@ function words() {
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = t()[e.dataset.t];
   $("lang").textContent = t().lang;
   $("note").textContent = t().note + (DATA ? t().stays : t().staysPc);
-  $("title").textContent = DATA ? t().title(state.boards.length) : state ? state.title : "Target-XS studio";
-  $("lead").textContent = DATA ? t().lead : t().studio;
-  document.title = DATA ? "Target-XS: " + $("title").textContent : (state ? state.title + " - " : "") + "Target-XS studio";
+  const all = Boolean(state && state.apps);
+  $("title").textContent = DATA ? t().title(state.boards.length) : all ? t().homeTitle : state ? state.title : "Target-XS studio";
+  $("lead").textContent = DATA ? t().lead : all ? t().homeLead : t().studio;
+  for (const b of document.querySelectorAll("[data-x]")) b.setAttribute("aria-label", t().clear);
+  document.title = DATA ? "Target-XS: " + $("title").textContent : (state && state.title ? state.title + " - " : "") + "Target-XS studio";
   if (state) $("status").textContent = state.building ? t().building + (state.now ? " " + state.now : "") + (state.first ? " " + t().first : "") : state.took ? t().built + " " + state.took + " s" : "";
-  choose();
+  picker();
+  home();
   if (!DATA && state) { listing(); notes(); fault((lang === "de" && state.error_de || state.error) || ""); }
   for (const b of boards.values()) caption(b);
 }
 
-function choose() {
-  if (only && !boards.has(only)) only = null;
-  $("which").replaceChildren(...[null, ...boards.keys()].map((id) => {
-    const b = el("button", "", id || t().all);
-    b.setAttribute("aria-pressed", String(id === only));
-    b.onclick = () => { only = id; choose(); };
-    return b;
-  }), ...(state && state.skipped || []).map((s) => el("span", "dim", s.id + ": " + t().skipped + " (" + (lang === "de" && s.de || s.reason) + ")")));
-  for (const [id, b] of boards) b.figure.hidden = Boolean(only) && only !== id;
+// ---- which boards are to be seen: with many of them a list to search, not a row of buttons
+const seen = () => state && state.shown || (state ? state.boards.map((b) => b.id) : []);
+const lies = (i) => i.w > i.h ? "landscape" : "portrait";
+
+function picker() {
+  const all = state ? state.boards : [], no = state && state.skipped || [], on = seen(), rest = state && state.rest || 0;
+  const count = (v) => all.filter((b) => b.verdict === v).length;
+  $("which").hidden = $("scale").parentNode.hidden = $("again").hidden = $("sound").hidden = !all.length;
+  $("which").textContent = t().shown(on.length, all.length) + (no.length ? " (+" + no.length + ")" : "");
+  if (!all.length) $("pick").hidden = true;
+  $("which").setAttribute("aria-expanded", String(!$("pick").hidden));
+  if ($("pick").hidden) return;
+  $("find").setAttribute("aria-label", $("find").placeholder = t().find);
+  for (const [id, any, vs] of [["how", t().anyHow, ["ok", "warn", "fail"]], ["lie", t().anyLie, ["portrait", "landscape"]]]) {
+    const was = $(id).value;
+    $(id).setAttribute("aria-label", any);
+    $(id).replaceChildren(...["", ...vs].map((v) => Object.assign(el("option", "", v === "" ? any : t()[v] || v), { value: v })));
+    $(id).value = was;
+  }
+  $("how").hidden = Boolean(DATA);
+  $("count").textContent = t().sum(count("ok"), count("warn"), count("fail"), no.length, rest);
+  const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (text) => words.every((w) => text.toLowerCase().includes(w));
+  $("list").replaceChildren(
+    ...all.filter((i) => hit([i.id, i.name, i.chip, i.diag_in, i.w + "x" + i.h].join(" ")) && (!$("how").value || i.verdict === $("how").value) && (!$("lie").value || lies(i) === $("lie").value)).map((i) => {
+      const li = el("li"), l = el("label"), c = el("input");
+      c.type = "checkbox";
+      c.checked = on.includes(i.id);
+      c.onchange = () => pick(c.checked ? [...seen(), i.id] : seen().filter((x) => x !== i.id));
+      l.append(c, el("span", "", i.name), DATA ? "" : el("span", "v " + i.verdict, i.verdict), el("small", "", i.id + " · " + i.diag_in + " in · " + i.w + " × " + i.h + " · " + i.chip));
+      li.append(l);
+      return li;
+    }),
+    ...no.filter((s) => !$("how").value && !$("lie").value && hit(s.id)).map((s) => {
+      const li = el("li"), l = el("label", "no");
+      l.append(el("span"), el("span", "", s.id), el("span", "v", t().skipped), el("small", "", lang === "de" && s.de || s.reason));
+      li.append(l);
+      return li;
+    }));
 }
+
+function pick(ids) {
+  if (!ids.length) return picker();                     // one at least
+  state = { ...state, shown: ids };
+  if (DATA) show(state);
+  else { post("/show", { boards: ids }); picker(); }
+}
+
+$("which").onclick = () => { $("pick").hidden = !$("pick").hidden; picker(); };
+$("find").oninput = $("how").onchange = $("lie").onchange = picker;
+for (const b of document.querySelectorAll("[data-x]")) b.onclick = () => { const i = $(b.dataset.x); i.value = ""; i.focus(); i.dispatchEvent(new Event("input")); };
+
+// ---- the first page: all apps, one from elsewhere, a new one
+let dir = null;                                         // the folder one stands in, as the studio answered
+const go = async (d) => {
+  if (dirty() && !confirm(t().drop)) return;
+  file.name = null;
+  file.text = $("text").value = "";
+  reading = null;
+  await post("/open", { dir: d });
+  scrollTo(0, 0);
+};
+
+function home() {
+  const apps = state && state.apps;
+  $("back").hidden = Boolean(DATA) || !state || Boolean(apps) && !reading;
+  $("back").textContent = "\u2190 " + t().back;
+  $("home").hidden = !apps || Boolean(reading);
+  $("read").hidden = !reading;
+  document.querySelector("header").hidden = Boolean(reading);
+  $("boards").parentNode.hidden = Boolean(apps);
+  if (!apps) return;
+  $("apps").replaceChildren(...apps.map((a) => {
+    const li = el("li"), b = el("button");
+    b.append(el("b", "", a.name || a.app), el("small", "", a.app + (a.version ? " " + a.version : "") + " · " + t().whereIs[a.where]), a.error ? el("small", "bad", t().broken) : el("small", "", a.what), el("small", "", a.dir));
+    b.onclick = () => go(a.dir);
+    li.append(b);
+    return li;
+  }));
+  if (!$("docs").childElementCount) for (const [n, w] of [["docs/target-xs-model.md", "The model"], ["docs/BOARDS.md", "The boards"], ["README.md", "README"], ["README.de.md", "README (Deutsch)"]]) { const b = el("button", "", w); b.onclick = () => doc(n); $("docs").append(b); }
+  if (dir === null) walk(null);
+  else shelf();
+}
+
+async function doc(name) {
+  const r = await fetch("/doc?name=" + encodeURIComponent(name));
+  if (!r.ok) return;
+  reading = name;
+  $("read").replaceChildren(markdown(await r.text()));
+  words();
+  scrollTo(0, 0);
+}
+
+async function walk(to) {
+  dir = dir || { path: "", dirs: [] };
+  const r = await post("/dirs", { dir: to }), x = await r.json();
+  $("took").textContent = r.ok ? "" : t().cannot + x.error;
+  if (r.ok) dir = x;
+  shelf();
+}
+
+function shelf() {
+  $("at").textContent = dir.path;
+  $("up").disabled = dir.up === null || dir.up === undefined;
+  $("take").disabled = !dir.app;
+  $("nWhere").textContent = t().inside + dir.path;
+  $("dirs").replaceChildren(...dir.dirs.map((d) => {
+    const li = el("li"), b = el("button", "", d.name);
+    if (d.app) b.append(el("span", "v ok", " · " + t().hasApp));
+    b.onclick = () => walk(d.path);
+    li.append(b);
+    return li;
+  }));
+}
+$("up").onclick = () => walk(dir.up);
+$("take").onclick = async () => { const r = await post("/add", { dir: dir.path }); if (r.ok) go(dir.path); else $("took").textContent = t().noapp; };
+$("fresh").onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await post("/new", { dir: dir.path, app: $("nApp").value.trim(), title: $("nTitle").value, holder: $("nHolder").value }), x = await r.json();
+  $("made").textContent = r.ok ? "" : t()[x.error] || x.error;
+  if (r.ok) go(x.dir);
+};
+$("back").onclick = () => { if (reading) { reading = null; words(); } else go(null); };
 
 function show(next) {
   state = next;
   $("error").hidden = !state.error;
-  for (const id of [...boards.keys()]) if (!state.boards.some((x) => x.id === id)) { const b = boards.get(id); b.app && b.app.stop(); b.figure.remove(); boards.delete(id); }
-  for (const info of state.boards) {
+  const on = state.boards.filter((x) => seen().includes(x.id) && (DATA || x.hash));
+  if (state.boards.length || state.apps || !state.building)
+    for (const id of [...boards.keys()]) if (!on.some((x) => x.id === id)) { const b = boards.get(id); b.app && b.app.stop(); b.figure.remove(); boards.delete(id); }
+  for (const info of on) {
     let b = boards.get(info.id);
     const fresh = !b || b.info.hash !== info.hash;
     if (!b) { b = make(info); boards.set(info.id, b); $("boards").append(b.figure); }

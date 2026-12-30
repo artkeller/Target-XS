@@ -1,5 +1,5 @@
 // Target-XS - LVGL on a board: display, touch and the loop
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 #include "esp_heap_caps.h"
@@ -23,7 +23,8 @@ static void read(lv_indev_t* dev, lv_indev_data_t* data) {
     static bool was, gone;                      // a finger is down; this touch is swallowed
     if (touch_read(&x, &y)) seen = tgxs_ms();
     bool down = tgxs_ms() - seen < HOLD_MS;
-    if (down && !was) gone = s_swallow && s_swallow();
+    if (down && !was) gone = tgxs_idle_finger(true) || (s_swallow && s_swallow());
+    else if (down) tgxs_idle_finger(false);
     was = down;
     data->point.x = x;
     data->point.y = y;
@@ -49,18 +50,22 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) {
     lv_indev_t* in = lv_indev_create();
     lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(in, read);
-    create();
-    tick();
+    if (tick_ms <= 0) tick_ms = 1000;
+    tgxs_background(lv_screen_active());
+    if (create) create();
+    else tgxs_page(lv_screen_active());
+    if (tick) tick();
     lv_refr_now(d);
     if (!bl_touched) bl_set(100);
     int64_t next = tgxs_ms() + tick_ms;
     for (;;) {
         if (tgxs_ms() >= next) {
             next = tgxs_ms() + tick_ms;
-            tick();
+            if (tick) tick();
         }
         uint32_t w = lv_timer_handler();
         tgxs_care();
+        tgxs_idle();
         tgxs_wait(w < 5 ? 5 : w > 20 ? 20 : (int)w);
     }
 }

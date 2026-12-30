@@ -1,10 +1,11 @@
-# Target-XS - P1V1R17
+# Target-XS - P1V1R19
 _local/
 backups/
 apps/*/out/
 __pycache__/
 *.pyc
 boards/esp32/analyzer/out/
+boards/esp32/probe/out/
 tests/*/out/
 tests/*/firmware/
 tests/*/preview/

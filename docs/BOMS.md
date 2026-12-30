@@ -1,6 +1,6 @@
 # What the boards are made of
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Written by `python tools/boardbom.py boards` from the released variants (`governance/variants/`), the board files and
 `boards/esp32/parts.yaml`. For programs: `boms/*.cdx.json`, CycloneDX 1.6.

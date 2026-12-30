@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The resolver sits between the layers and is platform-neutral:
 
@@ -28,6 +28,7 @@ the element: approved (it lapses when the element is worse than its frozen value
     python tools/resolve.py <app|manifest.yaml> --json [--governance <folder>] [board ...]
     python tools/resolve.py <app|manifest.yaml> --summary <board>       one line of JSON for the release list
 """
+import copy
 import json
 import math
 import os
@@ -395,6 +396,12 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
     if side not in g:
         return "the design has no %s layout, and this board stands that way" % side
     names, own = {}, tgxs.own_fonts(m)
+    g = copy.deepcopy(g)                                    # {board.name} and the like: filled in for this board
+    for r in g[side]:
+        if "show" in r:
+            r["show"] = tgxs.fill(r["show"], m, d, longest=False)
+        if "text" in r:
+            r["text"]["longest"] = tgxs.fill(r["text"]["longest"], m, d)
     for s in ("portrait", "landscape"):
         seen = []
         for r in g.get(s, []):
@@ -412,7 +419,11 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
         x0, y0 = round(r["x"] * W / 100), round(r["y"] * H / 100)
         o = {"name": r["name"], "page": r.get("page", "main"), "x": x0, "y": y0, "w": round((r["x"] + r["w"]) * W / 100) - x0,
              "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None, "keys": None, "flow": None,
-             "show": r.get("show"), "align": r.get("align", "left"), "color": r.get("color")}
+             "show": r.get("show"), "align": r.get("align", "left"), "color": r.get("color"), "away": r.get("away")}
+        if o["away"] and o["name"] != "copyright":
+            raise SystemExit("resolve: %s: region %s has away; only the line copyright can slide away" % (side, o["name"]))
+        if o["away"]:
+            _away_macros({"regions": [o]}, {"h": H})        # says now when the logo is too high
         if r.get("keys"):
             o["keys"] = _keys(o, r["keys"], min(W, H))
             if min(o["keys"]["w"], o["keys"]["h"]) < 1:
@@ -457,10 +468,27 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
         for o in regions:
             if o.get("group") == grp:
                 o["font"] = small
+    back = g.get("background")
+    if back:                                            # the texts in front of it: the picture is shaded where they are too weak
+        texts = []
+        for o in regions if back.get("shade", True) else []:
+            if o["font"] and o["page"] == regions[0]["page"]:
+                said = m["copyright"] if o["name"] == "copyright" else next(r for r in g[side] if r["name"] == o["name"])["text"]["longest"]
+                lines = said.split("\n")
+                tw = min(o["w"], max(text_width(o["font"], x) for x in lines))
+                th = min(o["h"], o["font"]["line_h"] * max(len(lines), 1))
+                left = {"left": 0, "center": (o["w"] - tw) // 2, "right": o["w"] - tw}[o["align"]] if o["show"] or o["name"] == "copyright" else 0
+                c = o["color"] or "#FAFAFA"
+                texts.append([o["x"] + left, o["y"] + (o["h"] - th) // 2, tw, th, [int(c[i:i + 2], 16) for i in (1, 3, 5)]])
+                if not o["show"] and o["name"] != "copyright":          # the code writes there, and how it aligns is not known
+                    texts[-1][0], texts[-1][2] = o["x"], o["w"]
+        out["_back"] = {"file": back["file"], "focus": back.get("focus", [50, 50]), "texts": texts}
     # the font of everything without a region of its own (LVGL's widgets, lists): the smallest that is easy to read
     text = [f for f in fs if "H" in f["adv16"]]
     base = next((f for f in text if arcmin(f["cap_px"] * pitch, view) >= prof["text_rec_arcmin"]["value"]), text[-1])
     out["layout"] = {"kind": "regions", "side": side, "regions": regions, "base": base, "names": list(names)}
+    if back:
+        out["layout"]["back"] = out.pop("_back")
 
     def judge(eid, what, f):
         mm = f["cap_px"] * pitch
@@ -521,7 +549,7 @@ def region_macros(r):
                 f = o["flow"]
                 L.append("#define %-28s ((tgxs_flow_t){{%d, %d, %d, %d}, {%s}, %d, %d, %d})" % (
                     "APP_Z_" + N, o["x"], o["y"], o["w"], o["h"], ", ".join("&" + x["name"] for x in f["steps"]), len(f["steps"]), f["start"], f["pad"]))
-    return L + _show_macros(lay)
+    return L + _show_macros(lay) + _away_macros(lay, r)
 
 
 def empty(N):
@@ -531,17 +559,42 @@ def empty(N):
 
 
 def _show_macros(lay):
-    """the fixed texts (show:), and the places by which boards/esp32/lvgl_port/shows.c knows the screen of a page"""
+    """the texts of requires.yaml (show:), and the places by which boards/esp32/lvgl_port/shows.c knows the screen of a page"""
     shows = [o for o in lay["regions"] if o.get("show")]
     L = ["#define %-28s %d" % ("APP_SHOWS", len(shows))]
+    L += ["#define %-28s %d" % ("APP_LIVE", any(c < "\x09" for o in shows for c in o["show"]))]
     if shows:
         pages = sorted({o["page"] for o in lay["regions"]})
         at = lambda o: "%d, {%d, %d, %d, %d}" % (pages.index(o["page"]), o["x"], o["y"], o["w"], o["h"])                      # noqa: E731
-        L += ["#define %-28s %d" % ("APP_PAGES", len(pages)),
+        L += ["#define %-28s %d" % ("APP_PAGES", len(pages)), "#define %-28s %d" % ("APP_PAGE_MAIN", pages.index("main") if "main" in pages else 0),
               "#define %-28s {%s}" % ("APP_PLACE_LIST", ", ".join("{%s}" % at(o) for o in lay["regions"])),
               "#define %-28s {%s}" % ("APP_SHOW_LIST", ", ".join("{%s, &%s, LV_TEXT_ALIGN_%s, %s, %s}" % (
                   at(o), o["font"]["name"], o["align"].upper(), "0x" + o["color"][1:] if o["color"] else "-1", tgxs._c_str(o["show"])) for o in shows))]
     return L
+
+
+def _away_macros(lay, r):
+    """the copyright line that slides away (away:), for boards/esp32/lvgl_port/away.c"""
+    line = next((o for o in lay["regions"] if o["name"] == "copyright"), {})
+    a, L = line.get("away"), ["#define %-28s LV_TEXT_ALIGN_%s" % ("APP_A_COPYRIGHT", line.get("align", "left").upper())]
+    if not a:
+        return L + ["#define %-28s 0" % n for n in ("APP_AWAY", "APP_AWAY_STRIP_H", "APP_AWAY_STRIP_COLOR")]
+    back, strip = a.get("back", []), a.get("strip")
+    every = next((int(x * 1000) for x in back if not isinstance(x, str)), 0)
+    bits = sum(b for n, b in (("touch", 1), ("anywhere", 2), ("imu", 4), ("page", 8)) if n in back)
+    high = max(1, round(strip.get("h", 1) * r["h"] / 100)) if strip is not None else 0
+    g = a.get("logo")
+    L += ["#define %-28s %d" % ("APP_AWAY_LOGO", 1 if g else 0)]
+    if g:
+        room = r["h"] - high - line["y"] - 1
+        tall = max(4, round(g["h"] * r["h"] / 100)) if "h" in g else room
+        if tall > room:
+            raise SystemExit("resolve: the logo of away is %d px high, above the strip there are %d; leave h out, and it takes what is there" % (tall, room))
+        lay["logo"] = {"file": g["file"], "h": tall}
+        L += ["#define %-28s %d" % ("APP_AWAY_LOGO_AT", ("left", "center", "right").index(g.get("at", "left"))), "#define %-28s %d" % ("APP_AWAY_WANDER_MS", int(g.get("wander", 0) * 1000))]
+    return L + ["#define %-28s 1" % "APP_AWAY", "#define %-28s %d" % ("APP_AWAY_AFTER_MS", int(a["after"] * 1000)), "#define %-28s %d" % ("APP_AWAY_EVERY_MS", every),
+            "#define %-28s %d" % ("APP_AWAY_BACK", bits), "#define %-28s %d" % ("APP_AWAY_STRIP_H", high),
+            "#define %-28s 0x%s" % ("APP_AWAY_STRIP_COLOR", (strip or {}).get("color", "#3A4450")[1:])]
 
 
 def _propose(out, element, what, text):

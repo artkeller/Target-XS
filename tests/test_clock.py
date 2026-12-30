@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the clock: line format, RTC registers, battery judgement, and 'factory settime' in the emulator
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # The first part needs a C compiler. The second builds tests/clock_app (idf.py on the PATH) and runs it in
@@ -21,6 +21,8 @@ sys.path.insert(0, HERE)
 import clocklink                                            # noqa: E402
 from test_factory_qemu import find_qemu, free_port          # noqa: E402
 FAILS = []
+# esptool 5 and 4 name the same thing differently
+MERGE = ["merge-bin", "--pad-to-size"] if subprocess.run(["python", "-c", "import esptool; print(esptool.__version__)"], capture_output=True, text=True).stdout[:2] != "4." else ["merge_bin", "--fill-flash-size"]
 T = 1798300000                                              # 2026-12-26 15:46:40 UTC
 
 
@@ -147,7 +149,7 @@ def emulator():
         ok(False, "the test app builds: %s" % (r.stdout + r.stderr)[-1500:])
         return
     flash = os.path.join(tmp, "flash.bin")
-    subprocess.check_call(["python", "-m", "esptool", "--chip", "esp32", "merge-bin", "--pad-to-size", "4MB", "-o", flash, "@flash_args"],
+    subprocess.check_call(["python", "-m", "esptool", "--chip", "esp32", *MERGE, "4MB", "-o", flash, "@flash_args"],
                           cwd=os.path.join(tmp, "b"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def start(*args, tz="Europe/Berlin", log=None):

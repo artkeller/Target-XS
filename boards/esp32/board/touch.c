@@ -1,5 +1,5 @@
 // Target-XS - board: touch, GT911 (I2C, capacitive) or XPT2046-type (SPI, resistive)
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -95,6 +95,11 @@ bool touch_read(int* x, int* y) {
     *x = s_pt[0].x;
     *y = s_pt[0].y;
     return true;
+}
+
+bool touch_down(void) {
+    int x, y;
+    return touch_read(&x, &y);
 }
 
 #if APP_FEAT_MULTITOUCH
@@ -198,6 +203,12 @@ static void tp_xy(int* x, int* y) {
 void touch_stats(char* out, int n) {
     snprintf(out, n, "touch reads %d, presses %d, refused %d, last raw x %d y %d z %d", s_reads, s_presses, s_refused,
              s_lx, s_ly, s_lz);
+}
+
+bool touch_down(void) {
+    bool down = s_ok && tp_pressure() >= TP_PRESSED;
+    tp_cmd(0x90);                      // power-down, pen interrupt on
+    return down;
 }
 
 bool touch_raw(int* rx, int* ry) {

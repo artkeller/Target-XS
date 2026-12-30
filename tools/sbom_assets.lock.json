@@ -1,6 +1,6 @@
 {
  "comment": "Web libraries put into the SBOM pages by tools/sbom_report.py, from the npm registry. Rewritten only by --relock.",
- "magic": "TGXS-P1V1R17-20261230",
+ "magic": "TGXS-P1V1R19-20261230",
  "assets": [
   {
    "package": "bootstrap",

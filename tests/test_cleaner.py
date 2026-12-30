@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the cleaner: requires.yaml is changed, the code is not, and the app still builds; and what it says in both languages
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The Smoketest is changed as a user would, in requires.yaml only: a region bound to a part, taken away, renamed, added. After each
 change the app is compiled for a board. Needs a compiler (gcc, or the kit in _local/); without one the sayings are tested alone."""
@@ -83,6 +83,21 @@ def builds(app, board, out, shot=False):
 
 def line_out(name):
     return r"^    - \{name: %s, .*\n" % name, ""
+
+
+def aligned(app, out):
+    """the copyright line of both pages, left and right"""
+    if not (shutil.which("gcc") or os.path.isfile(os.path.join(preview.KIT, "ready.txt"))):
+        return
+    where = {}
+    for side in ("left", "right"):
+        app.change(("h: 4.6,\n", "h: 4.6, align: %s,\n" % side))
+        p = preview.render(app.dir, "fnk0114s", out, dict(OPT, taps=[(50, 5, 2200)], shots=[("one", 1500), ("two", 3900)]))
+        for k in ("one", "two"):
+            im = p[k].convert("RGB").crop((18, 464, 302, 478))          # between the marks in the corners
+            where[side, k] = [sum(c for c, q in im.crop(b).getcolors(1 << 16) if q[0] > 100) for b in ((0, 0, 40, 14), (244, 0, 284, 14))]
+    ok(all(where["left", k][0] > 9 and where["right", k][1] > 9 and where["left", k][1] == 0 and where["right", k][0] == 0 for k in ("one", "two")), "align: on both pages (%s)" % where)
+    app.change()
 
 
 def heals(app, out):
@@ -217,18 +232,84 @@ def says(app):
         ("no width", ((P, P.replace("w: 92, ", "")),), "w is missing"),
         ("a bracket missing", ((P, P.replace("{", "")),), "cannot be read from here on"),
         ("no landscape", ((app.first[app.first.index("  landscape:"):app.first.index("  ergonomics:")], ""),), "no landscape layout"),
-        ("a text too long", (('"Target-XS P1V1R', '"%s P1V1R' % ("Target-XS" * 9)),), "does not fit region version"),
+        ("a text too long", (('"Target-XS {version}', '"%s {version}' % ("Target-XS" * 9)),), "does not fit region version"),
     ):
         app.change(*pairs)
         s = app.stop()
         g = words.de(s.split("\n")[-1] if s.startswith("tgxs") else s)
         ok(want in s and "%" + "d" not in s, "%s: %s" % (what, s.replace("\n", " ")[:150]))
         ok(g != (s.split("\n")[-1] if s.startswith("tgxs") else s) and not re.search(r"\b(region|reaches|missing|not possible|asks)\b", g), "   German: %s" % g[:150])
-    app.change(("touch: center, text: {longest: \"Freenove", "touch: edge, text: {longest: \"Freenove"))
+    app.change(("touch: center, text: {longest: \"{board.name}", "touch: edge, text: {longest: \"{board.name}"))
     r = resolve.resolve_board(app.dir, "fnk0114b")
     x = [p["text"] for p in r["proposal"] if p["state"] == "open"]
     ok(any("touch target name" in t for t in x), "touch: edge on region name of the smallest board: too small for a finger there, that is said")
     ok(all(words.de(t) != t for t in x if not t.startswith("line ")), "each note on size has its German")
+
+
+def filled(app, out):
+    """texts that name the board, the brightness of the LED, the line that slides away"""
+    n = {b: {o["name"]: o["font"]["size"] for o in resolve.resolve_board(app.dir, b)["layout"]["regions"] if o["font"]} for b in ("fnk0114b", "ws28b")}
+    app.change(('longest: "{board.name}", lines: 2', 'longest: "{board.name} with a much longer name, as another maker might have", lines: 2'))
+    ok(resolve.resolve_board(app.dir, "ws28b")["layout"]["regions"][0]["font"]["size"] < n["ws28b"]["name"], "a longer board name gets a smaller font, by itself")
+    app.change(('"{board.name}"', '"{bord.name}"'))
+    s = app.stop()
+    ok("is it {board.name}?" in s and words.de(s) != s, "a name in braces that is none: %s" % s[:90])
+    app.change(("away: *away}         # as above", "}"), ("touch, imu, page, 300", "anywhere, 60"))
+    m = {b: "\n".join(resolve.c_macros(resolve.resolve_board(app.dir, b))) for b in ("fnk0114b", "ws43b")}
+    ok(re.search(r"APP_AWAY_BACK +2\n", m["fnk0114b"]) and re.search(r"APP_AWAY_EVERY_MS +60000", m["fnk0114b"]) and re.search(r"APP_AWAY +0", m["ws43b"]) and re.search(r"APP_AWAY_STRIP_H +0", m["ws43b"]), "away: per layout")
+    app.change((re.search(r"optional: \[.*?\]", app.first).group(0), "optional: [sound, rtc]"))
+    f = [x["en"] for x in app.look()]
+    ok(any("back: imu" in x for x in f) and any("led: says" in x for x in f) and any("uses led" in x for x in f), "imu brings the line back, led: is set, and nobody asks for either: said")
+    app.change(("logo: {file: logo.png, wander: 40}", "logo: {file: logo.png, h: 20}"))
+    s = app.stop()
+    ok("above the strip there are" in s and words.de(s) != s, "a logo that is too high: %s" % s[:80])
+    for f, want in (("../x.png", "not in the folder"), ("requires.png", "is not a PNG")):
+        shutil.copy(app.yaml, os.path.join(app.dir, "requires.png"))
+        app.change(("file: logo.png", "file: " + f))
+        t = tempfile.mkdtemp()
+        try:
+            tgxs.gen("ws28b", t, app=app.dir)
+            s = ""
+        except SystemExit as e:
+            s = str(e.code)
+        shutil.rmtree(t)
+        ok(want in s and words.de(s) != s, "a logo that cannot be used: %s" % s[:80])
+    os.remove(os.path.join(app.dir, "requires.png"))
+    app.change(("h: 4.6,\n", "h: 4.6, align: right,\n"))
+    ok("LV_TEXT_ALIGN_RIGHT" in "\n".join(resolve.c_macros(resolve.resolve_board(app.dir, "ws28b"))) and "LV_TEXT_ALIGN_LEFT" in "\n".join(resolve.c_macros(resolve.resolve_board(app.dir, "ws43b"))), "align: moves the copyright line, per layout")
+    import png
+    try:
+        from PIL import Image
+        t = tempfile.mkdtemp()
+        im = Image.open(os.path.join(app.dir, "logo.png")).convert("RGBA").resize((37, 23))
+        good = True
+        for kind in ("RGBA", "RGB", "L", "LA", "P"):
+            f = os.path.join(t, kind + ".png")
+            (im.convert("RGB").convert("P") if kind == "P" else im.convert(kind)).save(f)
+            good &= png.read(f) == (37, 23, list(Image.open(f).convert("RGBA").getdata()))
+        shutil.rmtree(t)
+        ok(good, "PNG files are read as Pillow reads them: with and without transparency, grey, palette")
+    except ImportError:
+        print("skip  no Pillow: PNG is not compared")
+    app.change()
+    if not (shutil.which("gcc") or os.path.isfile(os.path.join(preview.KIT, "ready.txt"))):
+        return
+    t = tempfile.mkdtemp()
+    try:
+        def shots(*taps):
+            o = dict(OPT, taps=[(50, 5, 2200)] + [x for x in taps if x], shots=[("here", 4000), ("gone", 14500), ("end", 17000)], after=100)
+            p = preview.render("smoketest", "ws28b", t, o)
+            return [p[k].convert("RGB").crop((60, 608, 420, 640)) for k in ("here", "gone", "end")]
+        here, gone, end = shots()
+        lit = lambda im: sum(c for c, p in im.getcolors(1 << 16) if all(abs(a - b) < 14 for a, b in zip(p, (140, 150, 160))))      # noqa: E731
+        spot = lambda im: [x for x in range(im.width) for y in range(im.height) if im.getpixel((x, y))[1] > im.getpixel((x, y))[0] + 90]      # noqa: E731
+        strip = lambda im: sum(c for c, p in im.getcolors(1 << 16) if abs(p[0] - 0x3A) < 9 and abs(p[2] - 0x50) < 9)      # noqa: E731
+        ok(not spot(here) and spot(gone) and spot(end) and sum(spot(end)) / len(spot(end)) > sum(spot(gone)) / len(spot(gone)) + 4, "the logo is there while the line is away, and it wanders")
+        ok(lit(here) > 100 and lit(gone) < 5 and strip(gone) >= 360 * 5 and strip(here) < 360, "the copyright line is there, slides away after its time, and a strip stays (%d, %d, %d)" % (lit(here), lit(gone), strip(gone)))
+        ok(lit(end) < 5 and lit(shots((50, 98, 15000))[2]) > 100, "a finger at the lower edge brings it back")
+        ok(lit(shots((50, 50, 15000))[2]) < 5, "one on the bars does not")
+    finally:
+        shutil.rmtree(t, ignore_errors=True)
 
 
 def places():
@@ -251,6 +332,8 @@ def main():
         app = App(t)
         places()
         says(app)
+        filled(app, out)
+        aligned(app, out)
         heals(app, out)
         old_app(out)
         tops(out)

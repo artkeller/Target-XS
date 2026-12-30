@@ -7,9 +7,24 @@ it without having the repository at hand. It is made by `tools/mkmodel.py` from 
 tables and the example below are the real files, not a retelling. Where this file and your general knowledge of ESP32 boards
 disagree, this file is right. What is not in it does not exist: do not invent functions, macros, fonts or capabilities.
 
-Contents: 1 The idea - 2 What an app consists of - 3 The manifest - 4 Capabilities - 5 Boards - 6 Design and resolver -
-7 Fonts - 8 Interface of the board - 9 Interface to LVGL - 10 Time, battery, settings - 11 The complete Smoketest, explained -
-12 A complete small LVGL app, and one with a worker in C++ - 13 Building, previewing, flashing - 14 Mistakes to avoid - 15 What there is no interface for
+Contents: 0 The rules in short - 1 The idea - 2 What an app consists of - 3 The manifest - 4 Capabilities - 5 Boards - 6 Design and resolver -
+7 Fonts - 8 Interface of the board - 9 Interface to LVGL - 10 Time, battery, settings - 11 A complete small app - 12 Building, previewing, flashing -
+13 Mistakes to avoid - 14 What there is no interface for - 15 Before you deliver
+
+## 0 The rules in short
+
+If you keep only one page of this file in mind, keep this one. The number in brackets is the section that explains it.
+
+1. Only what stands in this file exists: functions, macros, fonts, capabilities (4, 7, 8, 9, 10). What is missing is said, not invented (14).
+2. The code names no board, no chip, no pin, no resolution (1). It contains no `#if` on a part or a board (13).
+3. Everything about places and sizes is in `requires.yaml`, in percent (6). The code uses `APP_R_<REGION>` and `APP_F_<REGION>` and calculates no layout.
+4. `portrait` and `landscape` have the same region names. Leave `y` out, use `gap` and one `h: rest`: then nothing overlaps (6).
+5. `text.longest` is the longest text the region will ever show, in every language of the app (6).
+6. An optional part is listed under `optional:` and used without asking; where it is missing it does nothing (4, 8).
+7. Two functions make an app: `create` builds the screen once, `tick` brings it up to date. Neither waits (9). A page with texts only (`show`) needs neither: `tgxs_lvgl_run(NULL, NULL, 0)`.
+8. No time is a state of its own: `tk_local()` returns false, and the app shows that, never an invented time (10).
+9. Settings are saved when the user has changed them, never in `tick` (10).
+10. The last region of the main page is `copyright`, with `APP_COPYRIGHT` as its text (6).
 
 ## 1 The idea
 
@@ -58,6 +73,9 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `version` | yes | `P<phase>V<version>R<release>`, e.g. `P1V1R1` |
 | `ui` | for LVGL | `lvgl`, or `draw` (the default: `disp_fill` and `disp_text` only, no LVGL in the image) |
 | `copyright` | for LVGL | the line the app shows at the bottom left, as `APP_COPYRIGHT` |
+| `idle` | no | nobody is there: `{dim: {after: 30 s, to: 5}, sleep: {after: 10 min}, wake: [touch, imu, boot]}`, each part if wanted. `to` in percent; a light that is only on or off stays on, unless `to: 0`. The touch that wakes presses nothing. For an app that has to be seen all the time leave `sleep` out |
+| `demo` | no | made-up values by name, `{weather: "9° clear"}`, for `show: "{weather}"`. The word *demo* stands behind them on the screen; use it for what nothing measures yet, never pretend |
+| `led` | no | `{max: 40}`: how bright the LED gets at 255, in percent as the eye sees it. A limit of the board holds besides |
 | `requires` | yes | capabilities without which the app makes no sense; always at least `[display, backlight, touch]` |
 | `optional` | no | capabilities the app uses where they are. The code uses them without asking: on a board without the part its functions do nothing |
 | `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
@@ -113,15 +131,19 @@ design:
   ergonomics: {profile: handheld, mode: report}
 ```
 
+Behind the first page there may be a picture, beside `min_px`: `background: {file: silk.png, focus: [50, 50]}`. A PNG in the folder of the app, up to 2048 x 2048, at least as
+large as the largest screen. It is cut around `focus` (percent of the picture), scaled for each board and shaded behind the texts as far as they need it; `shade: false` leaves it as it is. It
+takes flash, 2 bytes a pixel: 750 KB on the largest screen, and no memory. State in `NOTICE.md` where it comes from.
+
 | key of a region | meaning |
 |---|---|
 | `name` | `a-z 0-9 _`; becomes `APP_R_<NAME>`, `APP_F_<NAME>`, `APP_HAS_<NAME>` |
 | `x`, `w`, `h` | percent of the screen; `x + w` at most 100, all heights of a page together at most 100. `h: rest` (one per page): what the others leave |
 | `y`, `gap` | `y` is not needed: a region stands below the one before it, `gap` percent of the height further down. `y: same`: beside the one before it. A number fixes the place |
-| `show` | a fixed text, shown without any code; with `align` (`left`, `center`, `right`) and `color` (`"#ffb000"`). Do not write into such a region |
+| `show` | a text, shown without any code; it may hold `{time}`, `{date}`, `{weekday}`, with a form after a colon: `{time:HH:MM:SS}`, `{date:DD.MM.YYYY}`, `{weekday:de}`; without a time the board shows dashes; with `align` (`left`, `center`, `right`) and `color` (`"#ffb000"`). Do not write into such a region |
 | `page` | regions of one page must not overlap; those of different pages may. Default: `main`. One page is one LVGL screen or tab |
 | `when` | a capability: the region is there only where the part is built in; elsewhere it is empty, 0 wide, and what the app writes into it stays invisible. Its place stays free |
-| `text.longest` | the widest text the region will ever show; the resolver takes the largest font it fits in. Too short here means cut off on the board |
+| `text.longest` | the widest text the region will ever show; `{board.name}`, `{board.id}`, `{board.status}`, `{version}` (of Target-XS), `{app.name}`, `{app.version}`, `{copyright}` are filled in, here and in `show`; the resolver takes the largest font it fits in. Too short here means cut off on the board |
 | `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
 | `text.max_px` | no larger font than this |
@@ -136,7 +158,7 @@ smallest font. A region without `text` has a place but no font: for a list, a ch
 Regions are places on the whole screen: their parent is a screen - `lv_screen_active()`, or a further page made with `lv_obj_create(NULL)` and shown with
 `lv_screen_load()` - never a padded container inside one.
 
-What the app gets (example: `ws43b`, the app of section 12):
+What the app gets (example: `ws43b`, the app `lvgl_app` of the tests):
 
 ```c
 {{REGIONMACROS}}
@@ -158,9 +180,14 @@ and two keys do the zooming. Use it for every text that is longer than its place
 
 **The copyright line** is the one region with a name of its own: `copyright`. It is one line at the bottom left of the main page and gets micro
 type by itself - the smallest font with capitals of {{MICRO}} mm or more, so it looks equally small on every board. It needs no `text`; its width has to hold
-the line (95 % of the width on an upright 2.8 inch panel), its height 4.4 % there. Being below the legibility minimum is approved for this line in every
+the line (95 % of the width on an upright 2.8 inch panel, so take `x: 2, w: 96`), its height 4.6 % there. Being below the legibility minimum is approved for this line in every
 app, permanently (governance, `all-copyright-micro`): it shows as *approved*, not as *fail*. Do not make it larger, do not leave it out, and use
 micro type for nothing else.
+
+**It may step aside.** With `away: {after: 10, strip: {h: 1, color: "#3A4450"}, back: [touch, imu, page, 300]}` the line slides down out of the screen after 10
+seconds and leaves a strip of 1 percent; a finger at the lower edge, a movement of the board, another page or 300 seconds bring it back. `anywhere` instead of `touch`:
+a finger on any place. `logo: {file: logo.png, at: center}` puts a small PNG of the app above the strip; with `wander: 40` it goes from side to side, 40 seconds one
+way. `align: center` or `right` on the region itself moves the line. Its place stays free. There is nothing to do in the code. Without `away` it stays.
 
 **The verdict.** At {{VIEW}} mm viewing distance a capital letter has to reach {{MIN}} arc minutes (below: *fail*) and should reach {{REC}}
 (below: *warn*). A pixel is {{PITCH}} mm wide on the boards, so the same number of pixels is not the same size. The report names each
@@ -168,7 +195,7 @@ text and each touch target. A *fail* has to be designed away - larger region, sh
 the owner of the app.
 
 A design of kind **rows** (for pages drawn without LVGL) is what page 1 of the Smoketest uses: lines of text above and below one flexible area, in one bitmap
-font that is scaled in whole steps. It is shown completely in section 11.
+font that is scaled in whole steps. It is shown completely in `target-xs-examples.md`.
 
 ## 7 Fonts
 
@@ -238,130 +265,28 @@ settings_t kept;
 if (tgxs_load("settings", &kept, sizeof kept) && kept.version == 1) s_set = kept;
 ```
 
-## 11 The complete Smoketest, explained
+## 11 A complete small app
 
-The first app of Target-XS: it shows that a board is what its file says and that each part moves. It uses every part of the interface, and it
-has two pages with the same content: page 1 drawn directly in blocks, page 2 with LVGL. A tap on the top changes the page. Your app needs only the way of
-page 2; page 1 is there to compare, and for boards on which LVGL itself is in doubt. These are all of its files.
-
-| step | where | what to learn from it |
-|---|---|---|
-| say what is needed | `requires.yaml` | three requirements, five options; `design` in regions for page 2, `design_rows` for page 1 |
-| start | `tgxs_start()`, `tgxs_lvgl_run()` | board check, buses, clock, display, touch and its calibration; it returns only on the right board |
-| build a page | `smooth_screen()` | every place and font is a macro the resolver wrote: `APP_R_NAME`, `APP_F_NAME` |
-| the copyright line | `APP_R_COPYRIGHT`, `APP_F_COPYRIGHT` | bottom left, micro type, `APP_COPYRIGHT` as the text |
-| optional parts | `snd_pattern()`, `led_set()`, `imu_read()`; `if (APP_FEAT_IMU)` | used without asking, a missing part does nothing; a plain `if` only where the content differs. No `#if` anywhere |
-| a part that does not answer | `tgxs_part("touch")`, `imu_read()` | said on the screen; the app goes on |
-| no time | `line_rtc()` | orange, with the remedy, never a wrong time |
-| what changes | `tick()`, `line()` in page_smooth.c | nothing blocks; a label is set only when its text has changed |
-| two pages | `change_page()` | one LVGL screen each, `lv_screen_load()` |
-
-`apps/smoketest/requires.yaml`
-
-```yaml
-{{SMOKE_REQ}}
-```
-
-`apps/smoketest/main/main.c`
-
-```c
-{{SMOKE_MAIN}}
-```
-
-`apps/smoketest/main/pages.h`
-
-```c
-{{SMOKE_PAGES_H}}
-```
-
-`apps/smoketest/main/page_smooth.c`
-
-```c
-{{SMOKE_SMOOTH}}
-```
-
-`apps/smoketest/main/page_direct.c`
-
-```c
-{{SMOKE_DIRECT}}
-```
-
-What the resolver made of both designs for `ws28b` (from `devapp.h`; on another board the same names have other values):
-
-```c
-{{SMOKE_MACROS}}
-```
-
-## 12 A complete small LVGL app
-
-The pattern for `ui: lvgl`: regions, a value that changes, a button, a setting that is kept, an optional part. Built and run for all boards in the
-tests of this release.
+This is the app the studio begins with when you say "new app": regions, a fixed text without code, a value that changes, a button, an optional part, the
+copyright line. It is complete, builds without a warning and runs on every board of section 5. Three larger ones - the Smoketest with every part of the
+interface, one with a worker in C++, one with keys, running text and a font of its own - are in a second file, `target-xs-examples.md`. You do not need
+it for a usual app; ask for it when you need one of these.
 
 `requires.yaml`
 
 ```yaml
-{{LV_REQ}}
+{{HELLO_REQ}}
 ```
 
 `main/main.c`
 
 ```c
-{{LV_MAIN}}
+{{HELLO_MAIN}}
 ```
 
-**With a worker, in C++.** For an app whose heart runs in real time or calculates for long: the core has no idea of board or screen and lies outside
-`main/`, the worker drives it, rings connect it with the screen. The example also has a QR code, an image and a sound pattern. Files: `app/requires.yaml`,
-`app/main/app.cpp`, `app/main/picture.c`, `core/counter.h`, `core/counter.cpp`.
+Larger apps split `main/` into files by page and concern. A periodic change belongs into `tick`, or into an `lv_timer`; an event callback returns at once.
 
-`app/requires.yaml`
-
-```yaml
-{{CPP_REQ}}
-```
-
-`core/counter.h`
-
-```cpp
-{{CPP_CORE}}
-```
-
-`app/main/app.cpp`
-
-```cpp
-{{CPP_MAIN}}
-```
-
-`app/main/picture.c`
-
-```c
-{{CPP_PIC}}
-```
-
-Larger apps split `main/` into files by page and concern. A periodic change belongs into `tick`, or into an `lv_timer`; an event callback
-returns at once.
-
-**With keys, running text and a font of its own.** `fonts/` was made with `tools/mkuifont.py --own`; `approved-deviations/` holds the owner's decision
-on the size of the keys on the 2.8 inch boards.
-
-`requires.yaml`
-
-```yaml
-{{KEYS_REQ}}
-```
-
-`main/main.c`
-
-```c
-{{KEYS_MAIN}}
-```
-
-`approved-deviations/keys_app-2in8-pad.md`
-
-```
-{{KEYS_DEV}}
-```
-
-## 13 Building, previewing, flashing
+## 12 Building, previewing, flashing
 
 Done by the person who has the repository, from the folder of Target-XS; the app lies beside it. An AI without these tools asks for the
 output and works from it.
@@ -381,7 +306,7 @@ factory.cmd log                                   what the board writes on its c
 The preview runs `app_main()` in simulated time, with the clock at 2026-12-26 16:45:07 in Europe/Berlin, and reports labels whose text is cut
 off as findings. In the studio time is real, the finger is the mouse, and the app yields where it waits: a loop that never waits stops the page, as it would stop a board. `build.sh` runs on Linux (or WSL); all of `factory`, `preview` and `studio` included, on Windows as well (`factory.cmd`).
 
-## 14 Mistakes to avoid
+## 13 Mistakes to avoid
 
 - Pixel numbers, fixed font sizes or percentages computed in the code instead of regions. (Paddings and line widths of a few pixels are fine,
   derived from the font: `lv_font_get_line_height(APP_F_BASE) / 2`.)
@@ -403,11 +328,26 @@ off as findings. In the studio time is real, the finger is the mouse, and the ap
 - `snprintf` into a buffer that could be too short: the compiler counts and stops the build. Size buffers generously.
 - CMakeLists.txt, sdkconfig.defaults, Arduino code (`setup()`, `loop()`), other display libraries.
 
-## 15 What there is no interface for
+## 14 What there is no interface for
 
 In this release Target-XS gives apps no Wi-Fi, no Bluetooth, no network time, no memory card, no audio but a buzzer switched on and off, no camera, no screen
-rotation, no sleep modes, and nothing for the capabilities marked "none yet" in section 4. An app must not require or promise them. If an app
+rotation, no sleep but that of `idle:` (section 3), no moving pictures, and nothing for the capabilities marked "none yet" in section 4. An app must not require or promise them. If an app
 needs one, say so before writing code: it is an extension of Target-XS, not of the app.
+
+## 15 Before you deliver
+
+The rules once more, as questions to your own code. Answer each by looking at the line, not from memory.
+
+- Is every function and macro you call in section 6, 8, 9 or 10, with these arguments?
+- Does each `APP_R_` and `APP_F_` name a region that stands in **both** layouts?
+- Does each region that is written to have `text.longest`, or `show` and no code?
+- Is every part you use under `requires:` or `optional:`?
+- Is there an `#if`, a board's name, a pixel number, a `vTaskDelay`? Then it is wrong.
+- What does the screen show without a time, at the first start, when a part does not answer?
+- Is `copyright` there, at the bottom of the main page, in both layouts?
+
+Then let the tools decide: `factory studio <app>` builds it for every board and says in plain words what does not go together. Send its messages back
+to the AI, word for word.
 
 Trademarks: Waveshare, Freenove, Espressif, ESP32 and Adafruit are trademarks of their owners; LVGL is a project of LVGL Kft. This project is not
 affiliated with any of them.

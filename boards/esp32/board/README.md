@@ -1,6 +1,6 @@
 # The board layer
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../../README.md)
 
@@ -12,6 +12,7 @@
 | `CMakeLists.txt` | the ESP-IDF component |
 | `hal.h` | inside the layer: buses, expander, start of the parts |
 | `hal.c` | I2C, expander, backlight, LED and the sensors that are only read |
+| `doze.c` | light sleep, a quarter of a second at a time, and what ends it: touch, BOOT, a PC that speaks |
 | `start.c` | the start of every app, the state of its parts, its few settings |
 | `guard.c` | is this the right board? asks `devguard` |
 | `disp.c` | the display: SPI (ST7789, ST7796) or RGB (ST7701, or none to set up) |

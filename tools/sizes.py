@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - what an app takes on a board: flash, fixed memory and stacks, by who takes it
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/sizes.py <build folder> <generated folder> <sdkconfig> <app> <board> <version> <report without ending>
@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-MAGIC = "TGXS-P1V1R17-20261230"
+MAGIC = "TGXS-P1V1R19-20261230"
 OURS = ("board", "lvgl_port", "timekeep", "battery", "options", "devguard")
 # in this order in the report
 GROUPS = {"app": "the app itself", "fonts": "fonts", "lvgl": "LVGL", "target_xs": "Target-XS (board, clock, options)",
@@ -109,13 +109,23 @@ def report(r):
     return "\n".join(L)
 
 
+def files_json(python, mapfile):
+    """What esp_idf_size says of each file of a map, as subprocess gives it. ESP-IDF's own list of versions decides whether
+    that is esp_idf_size 1 or 2; 1 knows the format json2 only with --ng, 2 has it always. The answer is the same."""
+    for more in ([], ["--ng"]):
+        r = subprocess.run([python, "-m", "esp_idf_size", *more, "--files", "--format", "json2", mapfile], capture_output=True, text=True)
+        if not r.returncode or "invalid choice: 'json2'" not in r.stderr:
+            break
+    return r
+
+
 def main(argv):
     if len(argv) != 8:
         print(__doc__)
         return 2
     build, gen, cfg, app, board, version, out = argv[1:]
     m = os.path.join(build, app + ".map")
-    r = subprocess.run([sys.executable, "-m", "esp_idf_size", "--files", "--format", "json2", m], capture_output=True, text=True)
+    r = files_json(sys.executable, m)
     if r.returncode:
         print("sizes: esp_idf_size failed: %s" % (r.stderr.strip().splitlines() or ["?"])[-1], file=sys.stderr)
         return 1

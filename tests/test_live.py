@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # Target-XS - the live preview: an app in the browser; and the studio that builds it again when a file is saved
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The page in docs/ needs nothing. Building needs the compiler in _local/kit (fetched by the first 'factory studio' or 'factory live');
 running needs Chrome or Chromium. What is missing is skipped, and said.
 
     python tests/test_live.py                the tests
     python tests/test_live.py --picture      docs/studio.png anew: the Smoketest with one bar changed in the studio"""
+import datetime
+import copy
 import base64
 import gzip
 import hashlib
@@ -49,13 +51,13 @@ def get(url, host=None):
         return e.code, b""
 
 
-def the_page():
-    p = os.path.join(ROOT, "docs", "live.html")
+def the_page(name="live.html"):
+    p = os.path.join(ROOT, "docs", name)
     if not os.path.isfile(p):
-        return ok(False, "docs/live.html is there")
+        return ok(False, "docs/%s is there" % name)
     t = open(p, encoding="utf-8").read()
     d = json.loads(re.search(r"const DATA = (\{.*\});", t).group(1).replace("<\\/", "</"))
-    ok(tgxs.MAGIC in t and "Target-XS %s" % tgxs.VERSION in t and "secon trust consult" in t and "trademarks" in t, "docs/live.html is of this version, with copyright and trademarks")
+    ok(tgxs.MAGIC in t and "Target-XS %s" % tgxs.VERSION in t and "secon trust consult" in t and "trademarks" in t, "docs/" + name + " is of this version, with copyright and trademarks")
     ok([b["id"] for b in d["boards"]] == sorted(tgxs.raw_all()), "it has all %d boards" % len(d["boards"]))
     ok(not re.search(r'(?:src|href)="https?://|fetch\("http|import\(', t), "it loads nothing from the internet")
     for b in d["boards"]:
@@ -68,6 +70,12 @@ def the_page():
     try:
         n = len(d["boards"])
         ok(c.wait("[...document.querySelectorAll('figcaption')].filter(x => / 100 %%/.test(x.textContent)).length === %d" % n), "in the browser all %d boards start and run their backlight up to 100 %%" % n)
+        if name == "live-clock.html":
+            time.sleep(1)
+            seen = json.loads(c.ask("JSON.stringify([...boards.values()].map(b => { const d = b.canvas.getContext('2d').getImageData(0, 0, b.canvas.width, b.canvas.height).data, "
+                                    "s = new Set(); let w = 0; for (let i = 0; i < d.length; i += 4) { s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); w += d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 240; } return [s.size, w]; }))"))
+            return ok(all(a > 1500 and w > 500 for a, w in seen) and c.ask("[...boards.values()].every(b => b.app.running && !b.ended && !b.finds.size)"),
+                      "the clock shows its picture and its time on every board, no text is cut off: %s" % seen)
         # the top of the screen changes the page; then a finger on the bars: the app says where it was, in its own pixels
         at = json.loads(c.ask("scrollTo(0, 0); JSON.stringify([...document.querySelectorAll('canvas')].map(x => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }))"))
         first = c.ask("[...boards.values()].map(b => b.canvas.toDataURL().length).join()")
@@ -258,12 +266,134 @@ def the_studio():
         shutil.rmtree(t, ignore_errors=True)
 
 
+def the_first_page():
+    """without a name: all apps, a folder to pick, a new app; and many boards"""
+    if not os.path.isfile(os.path.join(preview.KIT, "ready.txt")):
+        return
+    t = os.path.realpath(tempfile.mkdtemp())
+    keep, studio.APPS = (studio.APPS, tgxs.raw_all), os.path.join(t, "apps.json")
+    s, stop = studio.Studio(None, []), threading.Event()
+    server = studio.serve(s, 0)
+    url = "http://127.0.0.1:%d" % server.server_address[1]
+    for f, a in ((server.serve_forever, ()), (s.watch, (stop,))):
+        threading.Thread(target=f, args=a, daemon=True).start()
+
+    def wait(what, secs=300):
+        end = time.time() + secs
+        while time.time() < end and not what(s.state):
+            time.sleep(0.1)
+        return what(s.state)
+
+    def ask(path, **x):
+        return post(url, x, s.key, path=path)
+    try:
+        ok([a["app"] for a in s.state["apps"] if a["where"] == "own"] == tgxs.app_names(), "studio without a name: the first page has the apps of Target-XS")
+        ok(get(url + "/file?name=requires.yaml")[0] == 404 and post(url, {"dir": t}, "0" * 32, path="/dirs")[0] == 403, "studio: no app open, no files; folders only for its own page")
+        os.makedirs(os.path.join(t, "work", ".hidden"))
+        open(os.path.join(t, "work", "secret.txt"), "w").close()
+        x = ask("/dirs", dir=t)[1]
+        ok(x["dirs"] == [{"name": "work", "path": os.path.join(t, "work"), "app": False}] and ask("/dirs", dir=os.path.join(t, "work"))[1]["dirs"] == [] and ask("/dirs", dir=os.path.join(t, "none"))[0] == 500, "studio: shows folders to pick from, no files, nothing hidden")
+        ok(ask("/add", dir=os.path.join(t, "work"))[0] == 404 and ask("/open", dir=t)[0] == 404, "studio: a folder without an app is not taken")
+        new = dict(dir=os.path.join(t, "work"), app="my_watch", title="My watch", holder="Test Person")
+        ok([ask("/new", **dict(new, **x))[0] for x in ({"app": "../x"}, {"app": "X"}, {"title": 'a"b'}, {"holder": " "}, {"dir": os.path.join(t, "none")})] == [409] * 5
+           and not os.path.exists(os.path.join(t, "x")) and sorted(os.listdir(os.path.join(t, "work"))) == [".hidden", "secret.txt"], "studio: a wrong name makes no folder")
+        a, x = ask("/new", **new)
+        top = os.path.join(t, "work", "my_watch")
+        ok(a == 200 and x["dir"] == top and ask("/new", **new)[0] == 409, "studio: begins a new app, and never over one that is there")
+        text = "".join(open(os.path.join(d, f), encoding="utf-8").read() for d, _, fs in os.walk(top) for f in fs)
+        ok("{{" not in text and "(C) %d Test Person" % datetime.date.today().year in text and "Walloschke" not in text, "studio: it carries the name of the one who made it")
+        ok(any(y["dir"] == top and y["where"] == "added" and not y["error"] for y in studio.find_apps()), "studio: and is on the list from now on")
+        ok(ask("/open", dir=top)[0] == 200 and wait(lambda x: x["app"] and not x["building"] and x["boards"]) and not s.state["error"] and not s.state["notes"] and all(b["verdict"] == "ok" and b["hash"] for b in s.state["boards"]),
+           "studio: it runs on every board, without a word of complaint")
+        with open(os.path.join(top, "p.png"), "wb") as f:
+            f.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
+        ok(get(url + "/picture?name=p.png")[0] == 200 and [get(url + "/picture?name=" + n)[0] for n in ("../../secret.txt", "requires.yaml", "../../../x.png")] == [404] * 3, "studio: gives out pictures of the app, nothing else")
+        open(os.path.join(top, "NOTES.md"), "w", encoding="utf-8").write(NOTES)
+        if chrome.find():
+            c = chrome.Page(url + "/", 1500, 1000)
+            try:
+                c.wait("state && state.app && state.app.files.some((f) => f.name === 'NOTES.md')", 30)
+                c.ask("open('NOTES.md')")
+                ok(c.wait("!$('view').hidden && Boolean($('view').querySelector('h1'))") and c.ask("document.querySelector('.code').hidden"), "studio: a .md is shown as it is meant to be read")
+                v = "$('view').%s"
+                ok(c.ask(v % "querySelectorAll('td').length") == 2 and c.ask(v % "querySelector('td code').textContent") == "a|b" and c.ask(v % "querySelectorAll('ul ul li').length") == 1 and c.ask(v % "querySelector('pre').textContent") == "x < y  **not bold**"
+                   and c.ask(v % "querySelector('strong').textContent") == "bold" and c.ask(v % "querySelector('blockquote').textContent.trim()") == "said" and c.ask(v % "querySelector('ol').start") == 3, "studio: table, lists in lists, code, bold, a quotation")
+                ok(c.wait(v % "querySelector('img').naturalWidth === 1") and c.ask(v % "querySelectorAll('img').length") == 1, "studio: a picture of the app is shown, one from the internet is not fetched")
+                ok(not c.ask(v % "querySelector('script, b, iframe')") and not c.ask("window.evil") and "javascript" not in c.ask("[...$('view').querySelectorAll('a')].map((a) => a.getAttribute('href')).join()"), "studio: nothing in it runs")
+                c.ask("[...$('view').querySelectorAll('a')].find((a) => a.textContent === 'code').click()")
+                ok(c.wait("file.name === 'main/main.c' && $('view').hidden && !document.querySelector('.code').hidden"), "studio: a link to a file of the app opens it")
+                c.ask("open('NOTES.md')")
+                c.wait("file.name === 'NOTES.md'")
+                c.ask("$('asText').click()")
+                ok(c.ask("$('view').hidden && $('text').value.startsWith('# Notes')"), "studio: and its text can be edited")
+                c.ask("$('back').click()")
+                ok(c.wait("!$('home').hidden && document.querySelectorAll('#apps button').length >= 2") and c.ask("boards.size") == 0, "studio: back to all apps")
+                c.ask("doc('docs/target-xs-model.md')")
+                ok(c.wait("document.querySelectorAll('#read h2').length === 16") and c.ask("document.querySelectorAll('#read table').length") > 5, "studio: the model can be read there")
+                c.ask("$('back').click()")
+
+                def raw(root=tgxs.ROOT):                 # what it will be like with many boards
+                    o = keep[1](root)
+                    for i in range(20):
+                        b = copy.deepcopy(o[("ws43b", "ws28b", "fnk0114b", "fnk0114s")[i % 4]])
+                        b.update(id="many%02d" % i, name="%s, no. %d" % (b["name"], i))
+                        o[b["id"]] = b
+                    return o
+                tgxs.raw_all = raw
+                ask("/open", dir=os.path.join(tgxs.ROOT, "apps", "smoketest"))
+                ok(wait(lambda x: x["app"] and not x["building"] and len(x["boards"]) == 24) and len(s.state["shown"]) == 4 and c.wait("boards.size === 4"), "studio: of 24 boards four are shown, not alike")
+                ok(len({(b["w"], b["h"]) for b in s.state["boards"] if b["id"] in s.state["shown"]}) == 4, "studio: each of another resolution")
+                c.ask("$('which').click()")
+                ok(c.ask("document.querySelectorAll('#list input').length") == 24 and c.ask("$('which').getBoundingClientRect().height") < 60, "studio: the others are in a list, the head of the page stays as it is")
+                c.ask("$('find').value = 'many07', $('find').oninput()")
+                ok(c.ask("document.querySelectorAll('#list input').length") == 1, "studio: the list can be searched")
+                c.ask("document.querySelector('#list input').click()")
+                ok(c.wait("boards.size === 5 && boards.has('many07')", 60), "studio: one more is picked, and it runs")
+                c.ask("document.querySelector('[data-x=find]').click()")
+                ok(c.ask("$('find').value === '' && document.querySelectorAll('#list input').length === 24"), "studio: the cross empties the field")
+                ok(wait(lambda x: not x["building"] and x["rest"] == 0 and all(b["hash"] for b in x["boards"]), 200), "studio: the boards nobody looks at are built after the others")
+            finally:
+                c.close()
+    finally:
+        studio.APPS, tgxs.raw_all = keep
+        stop.set()
+        server.shutdown()
+        shutil.rmtree(t, ignore_errors=True)
+
+
+NOTES = """# Notes
+<!-- a remark -->
+Some **bold** text and a way to the [code](main/main.c), one [out](https://example.org) and a [trap](javascript:evil=1).
+<script>window.evil = 1</script> <b onclick="evil=1">x</b>
+
+| a | b |
+|---|:-:|
+| `a\\|b` | 2 |
+
+- one
+  - inside
+- two
+
+3. third
+
+> said
+
+```c
+x < y  **not bold**
+```
+
+![dot](p.png) ![far](https://example.org/x.png)
+"""
+
+
 def main():
     if "--picture" in sys.argv:
         picture()
         return 0
     the_page()
+    the_page("live-clock.html")
     the_studio()
+    the_first_page()
     print("test_live: %d FAIL" % len(FAILS))
     return 1 if FAILS else 0
 

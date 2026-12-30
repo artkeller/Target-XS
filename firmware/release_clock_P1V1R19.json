@@ -1,0 +1,12 @@
+{
+  "app": "clock",
+  "version": "P1V1R19",
+  "target_xs": "P1V1R19",
+  "magic": "TGXS-P1V1R19-20261230",
+  "boards": [
+    {"board": "fnk0114b", "built": true, "file": "clock_fnk0114b_P1V1R19.bin", "sha256": "624e28a4850dfea7e72d7d77f2f41aeb828ba583de10da19e571cebc8e0e1eea", "size": {"flash": 711872, "ram": 17498}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114s", "built": true, "file": "clock_fnk0114s_P1V1R19.bin", "sha256": "e79c46c811827105b6a821e79ed9687cbeb91c0768720c66d4235deb0fc284f0", "size": {"flash": 913936, "ram": 17575}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws28b", "built": true, "file": "clock_ws28b_P1V1R19.bin", "sha256": "0ab2be50b2f7bfffea38db9d0261c45e57aebbca0ffe490a0d2c145e0156088e", "size": {"flash": 1335872, "ram": 20800}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws43b", "built": true, "file": "clock_ws43b_P1V1R19.bin", "sha256": "117b6d8099a018fd9ac54e9fb0b9e4b07f8b8a02814b73204f62cf9526b484e4", "size": {"flash": 1453120, "ram": 20649}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}}
+  ]
+}

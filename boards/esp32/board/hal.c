@@ -1,5 +1,5 @@
 // Target-XS - board: I2C, expander, backlight, sound, LED and the read-only sensors
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <string.h>
@@ -151,11 +151,14 @@ void bl_init(void) {
 }
 
 bool bl_touched;
+static int s_light;
+int bl_get(void) { return s_light; }
 
 void bl_set(int percent) {
     bl_touched = true;
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
+    s_light = percent;
 #if DEV_BL_GPIO_PWM
     ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, (uint32_t)(percent * 1023 / 100));
     ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
@@ -169,15 +172,28 @@ bool bl_dimmable(void) { return DEV_BL_GPIO_PWM; }
 // ---- LED (built in only where the board has one) ---------------------------------------------------
 #if APP_FEAT_LED
 void led_init(void) {
-    gpio_config_t c = {.pin_bit_mask = (1ULL << DEV_LED_R) | (1ULL << DEV_LED_G) | (1ULL << DEV_LED_B), .mode = GPIO_MODE_OUTPUT};
-    gpio_config(&c);
-    led_set(0, 0, 0);
+    static const int pin[3] = {DEV_LED_R, DEV_LED_G, DEV_LED_B};
+    ledc_timer_config_t tc = {.speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = LEDC_TIMER_12_BIT,
+                              .timer_num = LEDC_TIMER_1, .freq_hz = 1000, .clk_cfg = LEDC_AUTO_CLK};
+    ledc_timer_config(&tc);
+    for (int i = 0; i < 3; i++) {                       // channel 0 is the backlight
+        ledc_channel_config_t cc = {.gpio_num = pin[i], .speed_mode = LEDC_LOW_SPEED_MODE, .channel = (ledc_channel_t)(LEDC_CHANNEL_1 + i),
+                                    .timer_sel = LEDC_TIMER_1, .duty = 0, .flags.output_invert = DEV_LED_ACTIVE_LOW};
+        ledc_channel_config(&cc);
+    }
 }
 
-void led_set(int r, int g, int b) {
-    gpio_set_level(DEV_LED_R, DEV_LED_ACTIVE_LOW ? !r : r);
-    gpio_set_level(DEV_LED_G, DEV_LED_ACTIVE_LOW ? !g : g);
-    gpio_set_level(DEV_LED_B, DEV_LED_ACTIVE_LOW ? !b : b);
+// The eye sees half as bright at about a quarter of the light: the time on goes with the square. APP_LED_MAX is the app's
+// wish, in what the eye sees; DEV_LED_MAX_DUTY the board's limit, in time on. A colour that is not 0 is never quite off.
+void led_rgb(int r, int g, int b) {
+    const int v[3] = {r, g, b};
+    for (int i = 0; i < 3; i++) {
+        uint32_t s = (uint32_t)(v[i] < 0 ? 0 : v[i] > 255 ? 255 : v[i]) * APP_LED_MAX;             // 0..25500
+        uint32_t duty = (uint32_t)((uint64_t)s * s * 4095 * DEV_LED_MAX_DUTY / (25500ULL * 25500 * 100));
+        ledc_channel_t c = (ledc_channel_t)(LEDC_CHANNEL_1 + i);
+        ledc_set_duty(LEDC_LOW_SPEED_MODE, c, s && !duty ? 1 : duty);
+        ledc_update_duty(LEDC_LOW_SPEED_MODE, c);
+    }
 }
 #endif
 

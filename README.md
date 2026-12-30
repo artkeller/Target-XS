@@ -1,8 +1,13 @@
 # Target-XS
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/target-xs-logo-dark.svg">
+  <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="420">
+</picture>
+
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
 pixels, with resistive or capacitive touch, with or without PSRAM.
@@ -12,10 +17,68 @@ catalog; Target-XS decides which boards fit, says why the others do not, generat
 for each board that fits, checks at start that the board is the one the build is for, and flashes it (with a
 backup of the factory firmware first). Programs carry no board knowledge of their own.
 
-What the displays above show is not drawn for the picture: it is the output of the Smoketest's page 2, from one set of sources, in the
+What the displays above show is not drawn for the picture: it is the output of the app below, from one set of sources, in the
 boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
 
-**Try it without a board:** download [docs/live.html](docs/live.html) and open it in a browser. The Smoketest runs there on all four boards at once, and you
+## The app above, in full
+
+This is the whole program:
+
+```c
+// Clock - this is the whole program
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// (C) 2026 Thomas Walloschke, secon trust consult
+#include "tgxs_lvgl.h"
+
+void app_main(void) {
+    tgxs_start();
+    tgxs_lvgl_run(NULL, NULL, 0);
+}
+```
+
+This is the whole design:
+
+```yaml
+# Clock - this is the whole design
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: clock
+name: Clock
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+optional: [rtc, imu]
+demo: {weather: "9° clear"}
+idle:
+  dim: {after: 2 min, to: 20}
+  wake: [touch, imu, boot]
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  background: {file: silk.png, focus: [54, 49]}
+  portrait: &page
+    - {name: weather,   x: 5, w: 90, h: 8, gap: 3, show: "{weather}", color: "#FFFFFF"}
+    - {name: time,      x: 3, w: 94, h: 38, gap: 16, show: "{time}", align: center, color: "#FFFFFF"}
+    - {name: day,       x: 5, w: 90, h: 9, show: "{weekday}, {date}", align: center, color: "#FFFFFF"}
+    - {name: copyright, x: 2, w: 96, y: 94, h: 5, away: {after: 10, back: [touch, imu]}}
+  landscape: *page
+  ergonomics: {profile: handheld, mode: report}
+```
+
+And this brings it onto a board:
+
+```
+./build.sh --app clock ws28b            only after a change; the images of this app come with Target-XS (Linux, or WSL on Windows)
+factory.cmd flash --app clock           finds out which board it is, and flashes the image for it
+```
+
+The work has not gone away. It is in Target-XS, where it is done once and not again in every app: four display drivers, two kinds of touch, the fonts that fit, the picture
+cut for each screen and made darker where a text needs it, the clock with its time zones, the light that goes down when nobody is there. Put your own picture in
+the place of `silk.png`, and it is your clock.
+
+The weather is made up, and the screen says so. Target-XS has no radio yet; when it has, the source of the value changes and the page does not.
+
+**Try it without a board:** download [docs/live-clock.html](docs/live-clock.html), or [docs/live.html](docs/live.html) for the board test, and open it in a browser. The app runs there on all four boards at once, and you
 can tap the screens. To change it as well: [the studio](#the-studio-change-an-app-and-see-it-at-once).
 
 ## Find your way
@@ -50,7 +113,8 @@ Deutsch: [README.de.md](README.de.md)
 ## The studio: change an app and see it at once
 
 ```
-factory.cmd studio                      the Smoketest, the app that comes with Target-XS
+factory.cmd studio                      all apps: open one, add one from another folder, begin a new one
+factory.cmd studio smoketest            the app that comes with Target-XS
 factory.cmd studio ..\my-app            your own app: its folder            (Linux, macOS: ./factory.sh studio ...)
 ```
 
@@ -72,12 +136,19 @@ a region you have deleted, and where. The comments in the file say what each val
 If you make a mistake in the code, the message of the compiler stands above the text and leads to the line; the last good app keeps running. Under each board you see whether the
 layout is good to read there and which text is cut off. So one change is checked on four boards before you flash one.
 
-You can write in any other editor as well: the studio notices when a file is saved. The page is reachable from your PC only, touches nothing but the files of this one app, and is
+**A new app** begins with three fields: a short name, the name on the screen, yours. The studio makes a folder with a small app that runs at once, a clock with a button.
+
+**Many boards.** Four are shown, as unlike each other as possible. The button *Boards* opens the list of all, to search and to pick from. The boards you do not look at
+are built after the others, so a mistake on one of them is said as well.
+
+**Reading.** A `.md` of the app is shown the way it is meant to be read; *Text* leads to its source. The first page has the model, `docs/target-xs-model.md`, in the same way.
+
+You can write in any other editor as well: the studio notices when a file is saved. The page is reachable from your PC only, touches nothing but the files of the app that is open and the folder of a new one, and is
 gone after Ctrl+C. It needs Chrome or Edge from 137, Firefox from 153 or Safari from 27.
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R17:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R19:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -98,6 +169,7 @@ catalog/timezones.json        the time zones of the world, made from the IANA da
 schema/app.schema.json        what an app manifest may contain (strict)
 schema/option.schema.json     what the file of an added part may contain (strict)
 schema/board.schema.json      what a board file may contain (strict)
+apps/clock/                   the clock at the top of this page: a program of three lines
 apps/smoketest/               the Smoketest app: requires.yaml and main/, the example of how an app uses all this
 prompt/                       the prompt for an AI that writes an app (English, German)
 ui/fonts/                     the fonts of LVGL apps, with their measures
@@ -106,7 +178,7 @@ boards/esp32/planned/         boards that come next: notes with sources, nothing
 boards/esp32/options/         finds added parts, keeps them as a profile on the board
 boards/esp32/battery/         the lithium battery: voltage and tendency
 boards/esp32/board/           the board layer: start, display, touch, sound, ...; its interface for apps is include/tgxs.h
-boards/esp32/lvgl_port/       LVGL on the boards: tgxs_lvgl.h
+boards/esp32/lvgl_port/       LVGL on the boards: tgxs_lvgl.h; texts, picture, light and sleep out of requires.yaml
 boards/esp32/app/             the ESP-IDF project around any app
 boards/esp32/probe/           the analyzer as a program for the RAM: looks at a board and writes nothing
 boards/esp32/devguard/        the board check, shared by the analyzer and the apps
@@ -125,7 +197,8 @@ tools/sbom.py                 what an image is made of (SBOM); tools/sbom_report
 tools/boardbom.py             what a board is made of (boms/), and an image together with its board (Integration BOM)
 build.sh                      builds an app (default: the Smoketest) and the analyzers
 docs/BOARDS.md, HARDWARE.md   boards and their capabilities; the hardware directory (both generated)
-docs/target-xs-model.md       Target-XS for whoever writes an app without this repository (generated)
+docs/logo/                    the logo; its use: NOTICE.md
+docs/target-xs-model.md       Target-XS for whoever writes an app without this repository; docs/target-xs-examples.md: complete apps (both generated)
 firmware/                     the released images with SHA-256, write address, size report and SBOM, and the release list
 tests/                        run_tests.sh: catalog, boards, apps, host and emulator tests
 ```
@@ -179,7 +252,7 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R17.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R19.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -427,7 +500,7 @@ sizes: the manifest says what the app needs and how its screen is arranged, in p
 
 | what | where |
 |---|---|
-| the whole description: manifest, design, fonts, interfaces, the Smoketest as example | [docs/target-xs-model.md](docs/target-xs-model.md) |
+| the whole description: rules, manifest, design, fonts, interfaces, a small complete app | [docs/target-xs-model.md](docs/target-xs-model.md) |
 | the interface of the board, with or without LVGL | `boards/esp32/board/include/tgxs.h`, `boards/esp32/lvgl_port/include/tgxs_lvgl.h` |
 | the prompt for an AI: a fixed frame, and a part for your app | [prompt/app-prompt.md](prompt/app-prompt.md), [Deutsch](prompt/app-prompt.de.md) |
 
@@ -502,20 +575,24 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R17.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R19.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
 ```
-./build.sh ws43b       or   ./build.sh --all                      the Smoketest (--all: the analyzers as well)
+./build.sh ws43b       or   ./build.sh --all                      the Smoketest (--all: the analyzers and the other apps as well)
 ./build.sh --app ../my-app ws43b   or   ./build.sh --app ../my-app --all
 ```
 
 `build.sh` takes ESP-IDF from `idf.py` on the PATH, else from `IDF_PATH`, else from its own copy in `_local/`.
 Without any of these it installs ESP-IDF 5.5.6 itself, once, into `_local/esp-idf` with its tools in
-`_local/esp-tools`, and says what it does (git, python3 with venv and the internet needed; no sudo, nothing
+`_local/esp-tools`, and says what it does (git, python3 with venv, the library libusb-1.0 and the internet needed; no sudo, nothing
 outside this folder; a few GB). Its Python environment for the tools comes from `factory.sh`, made if missing.
 Another ESP-IDF version builds too, with a warning: its images are not byte for byte the released ones.
+
+**On Windows** it runs in WSL. Once, in Ubuntu (type `wsl`): `sudo apt install git python3 python3-venv libusb-1.0-0`. The folder may be the one you use on Windows, as
+`/mnt/c/Users/...`; each system keeps its own Python environment there. It is faster in the home folder of Ubuntu. When `factory flash` finds no image for your app,
+it prints the two lines to type.
 
 The build writes `out/<id>/` in the folder of the app and the image to `firmware/`, which `factory flash` writes - here for the
 Smoketest, in its own folder for any other app. A board the app does not fit is skipped with the reason; `--all` also writes the
@@ -554,8 +631,17 @@ SBOM and the board BOM by number and SHA-256, and says for every part whether th
 - Nothing in it tells your board from another of its kind: no MAC address, no serial number.
 - Vulnerabilities are in none of the three. They belong into a VEX document, which can point to each part by its BOM-Link.
 
-## What is tested (P1V1R17)
+## What is tested (P1V1R19)
 
+- P1V1R19: dimming, sleep and waking in the preview on all four boards (`tests/test_idle.py`): the touch that wakes presses nothing, an app can object and can be woken at a time.
+  In QEMU the firmware goes to sleep as far as the emulator can follow; it does not know the chip's sleep. **Open, on the boards:** the sleep itself, and each way out of it: touch,
+  moving, BOOT; above all the picture after it on the two boards with an RGB panel.
+- P1V1R19: an app built with ESP-IDF 5.5.6 as its installer sets it up under WSL on Windows ARM64 (Ubuntu 26.04, Python 3.14; esptool 4, esp-idf-size 1), on a real PC and with stand-ins
+  in `tests/test_buildtools.py`: the image is byte for byte that of the newer helpers.
+- P1V1R19: `tests/test_clockapp.py`: what this page prints is what runs; every text of the clock stands out from its picture by at least 4.5 : 1 on all four boards.
+- P1V1R18: `apps/smoketest/logo.png` on all four boards, scaled from 11 to 22 px. In the preview: the copyright line slides away after its time, the strip stays, a finger at the lower edge brings it back; board names of any length. The studio in
+  Chrome: its first page, a new app, a `.md` with table, lists and links, 24 boards of which four are shown. **Open, on the boards:** how bright the LED is at `led: {max: 40}`,
+  and the copyright line brought back by moving the ws28b.
 - P1V1R17: `tests/test_cleaner.py`: the Smoketest changed in `requires.yaml` only (a region bound to a part, deleted, renamed, added) and compiled each time; 17
   mistakes, each with an understandable message in English and German; an app written with `#if` still builds. `docs/settime.html` in Chrome with a stand-in for the board.
 - P1V1R16 on the boards (2026-12-30): the studio with its files on Windows ARM64; `factory options` names board and port on the Freenove 4.0" and the 4.3B.

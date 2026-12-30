@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the PC tools with Python for Windows, on Linux under Wine: preview, live preview, studio
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tests/windows_wine.py [--fresh]        needs Linux x64, wine64, the internet and docs/preview, docs/live.html of this version
@@ -136,7 +136,7 @@ def copy():
     """the repository as a user has it, with the kit for Windows and the stand-in for its compiler"""
     shutil.rmtree(os.path.dirname(COPY), ignore_errors=True)
     shutil.copytree(ROOT, COPY, ignore=lambda d, fs: [f for f in fs if f in ("_local", "out", "firmware", "__pycache__", ".git", "backups")])
-    for f in glob.glob(os.path.join(COPY, "docs", "preview", "*")) + [os.path.join(COPY, "docs", "live.html")]:
+    for f in glob.glob(os.path.join(COPY, "docs", "preview", "*")) + glob.glob(os.path.join(COPY, "docs", "live*.html")):
         os.remove(f)
     preview.kit()
     src = lvgl.folder()
@@ -187,7 +187,7 @@ def main(argv):
     if os.path.exists(longest):
         os.remove(longest)
     from PIL import Image, ImageChops
-    ok(done("preview", "smoketest") == 0, "preview: runs with Python for Windows, in a folder with a blank and an umlaut")
+    ok(done("preview", "smoketest") == 0 and done("preview", "clock") == 0, "preview: runs with Python for Windows, in a folder with a blank and an umlaut")
     pics = sorted(glob.glob(os.path.join(ROOT, "docs", "preview", "*.png")))
     other = [os.path.basename(f) for f in pics if not os.path.isfile(os.path.join(COPY, "docs", "preview", os.path.basename(f)))
              or ImageChops.difference(Image.open(f).convert("RGB"), Image.open(os.path.join(COPY, "docs", "preview", os.path.basename(f))).convert("RGB")).getbbox()]

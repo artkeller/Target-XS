@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Target-XS - makes docs/hero.png, the picture at the top of the README: one app on four boards
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
-    python tools/mkhero.py            docs/preview/smoketest_<board>_page2.png -> docs/hero.png
+    python tools/mkhero.py            docs/preview/clock_<board>.png -> docs/hero.png
 
-What the displays show is the output of tools/preview.py, not a drawing: run "python tools/preview.py smoketest" first. The
+What the displays show is the output of tools/preview.py, not a drawing: run "python tools/preview.py clock" first. The
 boards stand in their true sizes to each other. Needs Chromium or Google Chrome and npm (for two fonts, SIL OFL 1.1)."""
 import base64
 import os
@@ -69,7 +69,7 @@ def board(i):
     p = resolve.board_properties(d)
     w, h = d["display"]["width"] * p["display.pitch_mm"] * MM, d["display"]["height"] * p["display.pitch_mm"] * MM
     x, y, turn = PLACE[i]
-    pic = uri(os.path.join(ROOT, "docs", "preview", "smoketest_%s_page2.png" % i), "image/png")
+    pic = uri(os.path.join(ROOT, "docs", "preview", "clock_%s.png" % i), "image/png")
     wide = w > h
     bx, by = (17, 9) if wide else (9, 17)           # the circuit board stands out where the holes are
     holes = "".join('<i style="%s:4px;%s:4px"></i>' % (a, b) for a in ("left", "right") for b in ("top", "bottom"))

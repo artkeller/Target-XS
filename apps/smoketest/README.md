@@ -1,6 +1,6 @@
 # The Smoketest app
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../README.md)
 
@@ -9,6 +9,7 @@
 | file | what |
 |---|---|
 | `requires.yaml` | what the app needs and can use, and the design of its two pages |
+| `logo.png` | the logo of Target-XS, shown on page 2 while the copyright line is away; put your own PNG in its place |
 | `main/main.c` | the start, the page change and what both pages show |
 | `main/page_direct.c` | page 1, drawn directly in blocks |
 | `main/page_smooth.c` | page 2, drawn with LVGL |

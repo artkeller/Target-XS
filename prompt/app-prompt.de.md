@@ -1,9 +1,9 @@
 # App-Prompt für Target-XS
 
-<!-- Target-XS P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **Für dich, den Menschen.** Kopiere diese Datei, fülle **Teil B** aus, Teil A bleibt, wie er ist. Gib der KI beides: diesen Prompt als
-> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 75 KB liest. Zeilen mit `>` sind für dich, die
+> Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 45 KB liest. Zeilen mit `>` sind für dich, die
 > KI darf sie übergehen. Was du leer lässt, entscheidet die KI und sagt, wie.
 
 ---
@@ -35,7 +35,7 @@ Widerspricht Teil B dem Modell, benenne den Widerspruch und schlage einen Weg vo
 - Nichts Falsches wird gezeigt: keine erfundene Uhrzeit, keine Beispielwerte, keine Platzhalter.
 - Text ist auf Armlänge lesbar, Berührflächen sind groß genug: kein *fail* im Urteil. Ein Finger genügt für alles; was nicht passt, wird gescrollt oder
   kommt auf eine andere Seite.
-- Die Zeile `APP_COPYRIGHT` steht unten links auf der Hauptseite, immer sichtbar, in einer Region namens `copyright`. Sie bekommt von selbst die
+- Die Zeile `APP_COPYRIGHT` steht unten links auf der Hauptseite, in einer Region namens `copyright`. Sie bleibt stehen, oder sie tritt mit `away:` zur Seite, wenn Teil B das will. Sie bekommt von selbst die
   Mikroschrift; das ist für jede App dauerhaft freigegeben. Nicht vergrößern, nicht danach fragen, Mikroschrift für nichts anderes verwenden.
 - Code: C, oder C++, wenn ein Kern mit einem anderen Programm geteilt wird; kleine Funktionen, kein ungenutzter Code, keine Stubs, keine Warnungen mit `-Wall -Wextra`. Kommentare sagen warum, nicht was. Code und Dateien
   auf Englisch.
@@ -52,6 +52,12 @@ Widerspricht Teil B dem Modell, benenne den Widerspruch und schlage einen Weg vo
 4. dem Design-Block von `requires.yaml`, vollständig, mit dem längsten Text jeder Region;
 5. dem, was du entschieden hast, weil Teil B es offenließ, und höchstens fünf Fragen - nur solchen, deren Antwort die App ändert.
 
+6. den Antworten auf diese sechs Fragen zum Modell, je eine Zeile mit der Nummer des Abschnitts, in dem du sie gefunden hast. Sie sind mit Absicht über
+   die Datei verteilt: Wer sie nicht beantworten kann, hat sie nicht bis zum Ende gelesen und sagt das.
+   a) Mit welchem Eintrag der `requires.yaml` nennt eine App C++-Quellen, die außerhalb von `main/` liegen? b) Bei welchem Board lässt sich das Licht nur schalten?
+   c) Was geschieht auf einem Board ohne `imu` mit einem Objekt auf einem Feld mit `when: imu`? d) Welche Zahlen nimmt `led_rgb()`?
+   e) Was darf mit dem Text, den `tgxs_flow()` bekommt, nicht geschehen? f) Was liefert `tk_local()`, wenn niemand die Uhr gestellt hat?
+
 Dann warte. Ich antworte, oder ich sage **go**.
 
 **Schritt 2 - die App, nach „go“.** Liefere jede Datei vollständig, jede in einem eigenen Codeblock mit ihrem Pfad darüber, in dieser Reihenfolge:
@@ -62,6 +68,8 @@ nach einer vollständigen Datei, sag, welche noch folgen, und mach weiter, wenn 
 änderst, und nenne sie in einem Satz. Liefere jede geänderte Datei vollständig, die Releasenummer in allen Dateien um eins erhöht.
 
 ## A5 Prüfung vor der Lieferung
+
+Lies zuerst noch einmal die Abschnitte 0, 13 und 15 des Modells: Was zuletzt gelesen wurde, sitzt am besten.
 
 Geh diese Liste in Schritt 2 durch und gib das Ergebnis als kurze Tabelle, auch das, was du nicht prüfen konntest:
 

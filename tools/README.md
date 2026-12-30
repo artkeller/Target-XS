@@ -1,6 +1,6 @@
 # The tools on the PC
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -15,7 +15,9 @@
 | `preview.py` | the app's screen on every board, as pictures |
 | `preview/` | the stand-ins the preview is compiled with |
 | `live.py` | the app running in the browser, on every board, as one file |
-| `studio.py` | the same beside the files of the app: change one, save, and it is built again |
+| `studio.py` | the same beside the files of the app: change one, save, and it is built again; without a name: all apps |
+| `png.py` | the pictures of an app, its logo and the one behind its page: from PNG to what LVGL draws, scaled for the board |
+| `template/` | the app a new one begins with; also section 11 of the model |
 | `live/` | the page and what runs the app in it |
 | `factory.py` | everything that talks to a board; behind `factory.cmd` and `factory.sh` |
 | `imagecheck.py` | what is inside a backup of the flash |
@@ -35,8 +37,9 @@
 | `mktz.py` | makes the time zone files |
 | `mkfont.py` | makes the bitmap font |
 | `mkuifont.py` | makes the fonts of LVGL apps |
-| `mkmodel.py` | makes `docs/target-xs-model.md` |
-| `target-xs-model.template.md` | its text before the parts from the sources are put in |
+| `mkmodel.py` | makes `docs/target-xs-model.md` and `docs/target-xs-examples.md` |
+| `target-xs-model.template.md` | the model before the parts from the sources are put in |
+| `target-xs-examples.template.md` | the same for the larger examples |
 | `mkhero.py` | makes `docs/hero.png` |
 
 ## How it works

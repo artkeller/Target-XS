@@ -1,9 +1,9 @@
 # App prompt for Target-XS
 
-<!-- Target-XS P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **For you, the person.** Copy this file, fill in **part B**, leave part A as it is. Give both to the AI: this prompt as the message,
-> `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 75 KB will do. Lines beginning with `>` are for you; the AI may
+> `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 45 KB will do. Lines beginning with `>` are for you; the AI may
 > ignore them. A field you leave empty is decided by the AI, and it says how.
 
 ---
@@ -34,7 +34,7 @@ If part B contradicts the model, name the contradiction and propose a way; do no
 - Nothing wrong is shown: no invented time, no sample values, no placeholders.
 - Text is legible at arm's length and touch targets are large enough: no *fail* in the verdict. One finger is enough for everything; what
   does not fit is scrolled or put on another page.
-- The line `APP_COPYRIGHT` is at the bottom left of the main page, always visible, in a region named `copyright`. It gets micro type by itself; that is
+- The line `APP_COPYRIGHT` is at the bottom left of the main page, in a region named `copyright`. It stays, or steps aside with `away:` when part B wants that. It gets micro type by itself; that is
   approved for every app, permanently. Do not enlarge it, do not ask about it, use micro type for nothing else.
 - Code: C, or C++ where a core is shared with another program; small functions, no unused code, no stubs, no warnings with `-Wall -Wextra`. Comments say why, not what. English in code and files.
 - Every file begins with app and purpose, `Version: <version> | Magic: <project id>-<version>-<date as YYYYMMDD> | ID: P=<project id>
@@ -50,16 +50,24 @@ If part B contradicts the model, name the contradiction and propose a way; do no
 4. the design block of `requires.yaml`, complete, with the longest text of each region;
 5. what you decided because part B left it open, and at most five questions - only those whose answer changes the app.
 
+6. the answers to these six questions about the model, one line each with the number of the section you found it in. They are spread over the
+   file on purpose: whoever cannot answer them has not read it to the end, and says so.
+   a) With which entry of `requires.yaml` does an app name C++ sources that lie outside `main/`? b) Which board's backlight can only be switched?
+   c) What happens on a board without `imu` to an object placed on a region with `when: imu`? d) Which numbers does `led_rgb()` take?
+   e) What must not happen to the text handed to `tgxs_flow()`? f) What does `tk_local()` return when nobody has set the clock?
+
 Then wait. I answer, or I say **go**.
 
 **Step 2 - the app, after "go".** Deliver every file completely, each in a code block of its own with its path above it, in this order:
 `requires.yaml`, the files in `main/`, `README.md`, `VERSION.md`, `NOTICE.md`. No excerpts, no "unchanged", no "...". If the answer gets too long, end
 after a complete file, say which files follow, and go on when I say so. Then give me the commands to see it live (studio), preview, build and flash it.
 
-**Step 3 - corrections.** I send you what the tools say, pictures of the preview, or what I see on the board. Find the cause before you
+**Step 3 - corrections.** I send you what the tools say, word for word, pictures of the preview, or what I see on the board. Find the cause before you
 change anything; say it in one sentence. Deliver each changed file completely, with the release number raised by one in all files.
 
 ## A5 Check before you deliver
+
+Read sections 0, 13 and 15 of the model again first: what was read last is remembered best.
 
 Go through this list for step 2 and give the result as a short table, with what you could not check:
 

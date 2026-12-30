@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the cleaner: does the code of an app go with its requires.yaml? Asked before the compiler, answered in plain words
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/cleaner.py <app> [--de]        what does not go together; exit code 1 when there is something
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tgxs                                                         # noqa: E402
 
 # the functions of a part, by the capability an app asks for them with
-PARTS = {"sound": ("snd_pattern", "snd_beep", "snd_default_on"), "led": ("led_set",), "imu": ("imu_read",), "multitouch": ("touch_points",)}
+PARTS = {"sound": ("snd_pattern", "snd_beep", "snd_default_on"), "led": ("led_rgb", "led_set"), "imu": ("imu_read",), "multitouch": ("touch_points",)}
 TOKEN = re.compile(r"\b(APP_(?:HAS|[RFKZ])_|APP_ROW_)([A-Z][A-Z0-9_]*)\b")
 ROWS_ONLY = re.compile(r"\bAPP_(?:SCALE|LINE_H|FLEX_Y[01]|COPYRIGHT_(?:LINES|1|2))\b")
 
@@ -178,6 +178,15 @@ def look(m):
             say(xs, "design_rows has no line %s, but the code uses it (%s). It is left out." % (n, at),
                 "In design_rows gibt es keine Zeile %s, der Code benutzt sie aber (%s). Sie wird weggelassen." % (n, wo))
     asked = set(m.get("requires", [])) | set(m.get("optional", []))
+    if "imu" not in asked and any("imu" in r.get("away", {}).get("back", []) for s in ("portrait", "landscape") for r in g.get(s, [])):
+        say([], "The copyright line shall come back when the board is moved (away: back: imu), but the app does not ask for imu, so that never happens. Add imu to optional:.",
+            "Die Copyright-Zeile soll zurückkommen, wenn das Board bewegt wird (away: back: imu), die App fragt aber nicht nach imu, deshalb geschieht das nie. Ergänze imu bei optional:.")
+    if "imu" not in asked and "imu" in m.get("idle", {}).get("wake", []):
+        say([], "Moving the board shall wake it (idle: wake: imu), but the app does not ask for imu, so that never happens. Add imu to optional:.",
+            "Bewegen soll das Board wecken (idle: wake: imu), die App fragt aber nicht nach imu, deshalb geschieht das nie. Ergänze imu bei optional:.")
+    if "led" in m and "led" not in asked:
+        say([], "led: says how bright the LED may get, but the app does not ask for led. Add led to optional:.",
+            "Unter led: steht, wie hell die LED werden darf, die App fragt aber nicht nach led. Ergänze led bei optional:.")
     for cap, xs in u["parts"].items():
         if cap not in asked:
             at, wo = _at(xs)

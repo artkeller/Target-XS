@@ -1,6 +1,6 @@
 # The tests
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -16,6 +16,7 @@
 | `lvgl_app/` | an app with LVGL |
 | `keys_app/` | a field of keys, a font of its own, a deviation of its own |
 | `cpp_app/` | an app in C++ with sources outside its folder |
+| `idle_app/` | dims after 2 s, sleeps after 5 |
 | `clock_app/` | the clock service with a stand-in for the RTC |
 | `options_app/` | added parts with a stand-in gauge |
 

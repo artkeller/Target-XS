@@ -1,7 +1,7 @@
 {
   "$note": "made by tools/mktz.py - not edited by hand",
-  "version": "P1V1R17",
-  "magic": "TGXS-P1V1R17-20261230",
+  "version": "P1V1R19",
+  "magic": "TGXS-P1V1R19-20261230",
   "copyright": "(C) 2026 Thomas Walloschke, secon trust consult",
   "iana": "2026f",
   "since": "2026-12-26",

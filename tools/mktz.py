@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - time zone database: made from the IANA time zone data, for the PC tools, the boards and the web page
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mktz.py            write catalog/timezones.json, boards/esp32/timekeep/tz_data.c and docs/settime.html
@@ -28,8 +28,8 @@ JSON = os.path.join(ROOT, "catalog", "timezones.json")
 CDATA = os.path.join(ROOT, "boards", "esp32", "timekeep", "tz_data.c")
 PAGE = os.path.join(ROOT, "docs", "settime.html")
 TEMPLATE = os.path.join(HERE, "settime.template.html")
-VERSION = "P1V1R17"
-MAGIC = "TGXS-P1V1R17-20261230"
+VERSION = "P1V1R19"
+MAGIC = "TGXS-P1V1R19-20261230"
 COPYRIGHT = "(C) 2026 Thomas Walloschke, secon trust consult"
 
 

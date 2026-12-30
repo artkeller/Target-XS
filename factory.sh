@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - factory backup / restore / Smoketest flashing (Linux, macOS)
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #   ./factory.sh ports                    the serial ports; the board is marked
 #   ./factory.sh backup                   the one board found, or: ./factory.sh backup --port /dev/ttyUSB0
@@ -30,6 +30,7 @@ if [ -n "${TGXS_ENV:-}" ]; then
 else
     BASE="$HERE/_local"; VENV="$BASE/venv"
 fi
+[ -d "$VENV/Scripts" ] && VENV="$VENV-linux"      # one folder for Windows and WSL: that one is Windows' own
 export PIP_CACHE_DIR="$BASE/pip-cache"
 READY="$VENV/tgxs-requirements.txt"
 if ! { [ -f "$READY" ] && cmp -s "$READY" "$HERE/tools/requirements.txt"; }; then

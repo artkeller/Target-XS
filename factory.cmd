@@ -1,6 +1,6 @@
 @echo off
 rem Target-XS - factory backup / restore / Smoketest flashing (Windows)
-rem Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+rem Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 rem (C) 2026 Thomas Walloschke, secon trust consult
 rem   factory.cmd ports                      the serial ports; the board is marked
 rem   factory.cmd backup                     the one board found, or: factory.cmd backup --port COM5
@@ -36,6 +36,8 @@ set "BASE=%HERE%_local"
 if defined TGXS_ENV set "BASE=%TGXS_ENV%"
 set "VENV=%BASE%\tgxs-venv"
 if not defined TGXS_ENV set "VENV=%HERE%_local\venv"
+rem one folder for Windows and WSL: that one is Linux' own
+if exist "%VENV%\bin\" set "VENV=%VENV%-win"
 set "PIP_CACHE_DIR=%BASE%\pip-cache"
 set "VPY=%VENV%\Scripts\python.exe"
 set "READY=%VENV%\tgxs-requirements.txt"

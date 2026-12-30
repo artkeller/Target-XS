@@ -1,0 +1,12 @@
+{
+  "app": "smoketest",
+  "version": "P1V1R19",
+  "target_xs": "P1V1R19",
+  "magic": "TGXS-P1V1R19-20261230",
+  "boards": [
+    {"board": "fnk0114b", "built": true, "file": "smoketest_fnk0114b_P1V1R19.bin", "sha256": "d6a27ec4e41dc4937d0a414effff9c556ce8ae9df6033975fd0549179ab4cb89", "size": {"flash": 553792, "ram": 18095}, "layout": {"verdict": "warn", "approved": ["all-copyright-micro", "smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": ["text-name", "text-version", "text-check", "text-touch", "text-out", "line-header"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114s", "built": true, "file": "smoketest_fnk0114s_P1V1R19.bin", "sha256": "5ec7fd1dac75f2849c65a40924e9398a337e72c3323056ec1a07d9ad2f19d6e5", "size": {"flash": 568256, "ram": 18172}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro", "smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws28b", "built": true, "file": "smoketest_ws28b_P1V1R19.bin", "sha256": "ed25078b502d3d48798061501a6f0c9dd62dcf008f8fa9dfe642e5d3d046c34a", "size": {"flash": 672576, "ram": 21375}, "layout": {"verdict": "warn", "approved": ["all-copyright-micro", "smoketest-ws28b-text"], "open": ["text-version", "text-check", "text-touch", "text-out", "text-imu", "text-rtc", "line-header"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws43b", "built": true, "file": "smoketest_ws43b_P1V1R19.bin", "sha256": "b9f76ea3954b3293b5a805a08d2947073a98f1ab8a39869ff32ee2e3aba76f17", "size": {"flash": 624640, "ram": 20412}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}}
+  ]
+}

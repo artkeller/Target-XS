@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -52,8 +52,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R17"
-MAGIC = "TGXS-P1V1R17-20261230"
+VERSION = "P1V1R19"
+MAGIC = "TGXS-P1V1R19-20261230"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -63,11 +63,17 @@ def _files(root=ROOT):
     return sorted(glob.glob(os.path.join(_devices(root), "*.yaml")))
 
 
+_READ = {}
+
+
 def raw_all(root=ROOT):
     out = {}
     for f in _files(root):
-        with open(f, encoding="utf-8") as fh:
-            d = yaml.safe_load(fh)
+        s = os.stat(f)
+        if _READ.get(f, (0,))[0] != (s.st_mtime_ns, s.st_size):             # reading YAML is slow, and with many boards that adds up
+            with open(f, encoding="utf-8") as fh:
+                _READ[f] = ((s.st_mtime_ns, s.st_size), yaml.safe_load(fh))
+        d = copy.deepcopy(_READ[f][1])
         if not isinstance(d, dict) or "id" not in d:
             raise ValueError("%s: no id" % os.path.basename(f))
         if d["id"] in out:
@@ -353,7 +359,7 @@ def check(root=ROOT):
 
 
 # ---- the README of each folder, for whoever changes something there --------------------------------------
-READMES = ("apps/smoketest", "boards/esp32", "boards/esp32/analyzer", "boards/esp32/app", "boards/esp32/battery", "boards/esp32/board",
+READMES = ("apps/clock", "apps/smoketest", "boards/esp32", "boards/esp32/analyzer", "boards/esp32/app", "boards/esp32/battery", "boards/esp32/board",
            "boards/esp32/devguard", "boards/esp32/devices", "boards/esp32/lvgl_port", "boards/esp32/options", "boards/esp32/planned", "boards/esp32/probe",
            "boards/esp32/timekeep", "boms", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts")
 README_PARTS = ("What is here", "How it works", "How it connects", "If you change something", "What not to touch")
@@ -395,7 +401,8 @@ def readmes(root=ROOT):
 
 # ---- generating ----------------------------------------------------------------------------------
 def _c_str(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    s = s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return '"' + re.sub("[\x01-\x09]", lambda x: "\\%03o" % ord(x.group(0)), s) + '"'
 
 
 def gen_header(d, root=ROOT):
@@ -416,6 +423,9 @@ def gen_header(d, root=ROOT):
     D("DEV_FLASH_MB", c["flash_mb"])
     D("DEV_PSRAM_MB", c["psram_mb"])
     D("DEV_APP_MB", c["app_mb"])
+    boot = {"esp32": 0, "esp32s3": 0}[c["target"]]           # the BOOT key; shared: the pin works for the board once it runs
+    D("DEV_BOOT_GPIO", boot)
+    D("DEV_BOOT_SHARED", 1 if boot in [p for p, _ in _pins(d)] else 0)
     if "i2c" in d:
         D("DEV_I2C", 1)
         D("DEV_I2C_SDA", d["i2c"]["sda"])
@@ -526,6 +536,7 @@ def gen_header(d, root=ROOT):
         D("DEV_LED_G", led["g"])
         D("DEV_LED_B", led["b"])
         D("DEV_LED_ACTIVE_LOW", 1 if led.get("active_low") else 0)
+        D("DEV_LED_MAX_DUTY", led.get("max_duty", 100))
     for sen in d.get("sensors", []):
         D("DEV_HAS_" + sen["kind"].upper(), 1)
         if "addrs" in sen:
@@ -661,6 +672,80 @@ def _is_manifest_path(app):
     return app.endswith((".yaml", ".yml")) or os.sep in app or "/" in app or app in (".", "..")
 
 
+NAMES = ("board.name", "board.id", "board.status", "version", "app.name", "app.version", "copyright")
+
+
+# what lives in a text: {time}, {date}, {weekday} - with a form after a colon if wanted. On the board one byte below 32 stands for
+# each part (boards/esp32/lvgl_port/shows.c); the longest text it can be is what the resolver looks for a font with
+LIVE = {"time": ("HH:MM", {"HH": (1, "00"), "MM": (2, "00"), "SS": (3, "00")}),
+        "date": ("YYYY-MM-DD", {"YYYY": (4, "0000"), "MM": (5, "00"), "DD": (6, "00")}),
+        "weekday": ("en", {"en": (7, "Wednesday"), "de": (8, "Donnerstag")})}
+
+
+def _live(name, form, longest):
+    std, parts = LIVE[name]
+    out, form = "", std if form is None else form
+    found = [x for x in re.split("(%s)" % "|".join(parts), form) if x]
+    if name == "weekday" and form not in parts or not any(x in parts for x in found):
+        raise SystemExit("resolve: {%s:%s} says nothing; its parts are %s, as in {%s:%s}" % (name, form, ", ".join(parts), name, std))
+    for x in found:
+        if x not in parts and re.search("[A-Za-z]", x):
+            raise SystemExit("resolve: {%s:%s}: %s is not known; the parts are %s" % (name, form, x.strip(), ", ".join(parts)))
+        out += (parts[x][1] if longest else chr(parts[x][0])) if x in parts else x
+    return out
+
+
+DEMO = " \u00b7 demo"                                    # stands behind every value that is made up: nobody shall take it for a real one
+
+
+def fill(text, m, d, longest=True):
+    """the names in braces in a text of requires.yaml: what they are on this board. {board.name} is a name; {0} or { } is text.
+    What lives ({time}) is its longest text, or with longest=False what the board fills in"""
+    what = {"board.name": d["name"], "board.id": d["id"], "board.status": d["status"], "version": VERSION, "app.name": m["name"], "app.version": m.get("version", VERSION),
+            "copyright": m.get("copyright") or ""}
+    made_up = m.get("demo") or {}
+    known = list(NAMES) + list(LIVE) + [k for k in made_up if k not in LIVE]
+
+    def one(x):
+        name = x.group(1)
+        if name in LIVE:
+            return _live(name, x.group(2), longest)
+        if name in made_up:
+            return made_up[name] + DEMO
+        if name not in what:
+            near = difflib.get_close_matches(name, known, 1, 0.4)
+            raise SystemExit("resolve: {%s} is not known; possible are {%s}%s" % (name, "}, {".join(known), "; is it {%s}?" % near[0] if near else
+                                                                                  "; a value nothing measures yet goes under demo:"))
+        if x.group(2) is not None:
+            raise SystemExit("resolve: {%s:%s}: only {%s} have a form after a colon" % (name, x.group(2), "}, {".join(LIVE)))
+        return str(what[name])
+    return re.sub(r"\{([a-z]+(?:[._][a-z0-9]+)*)(?::([^{}]*))?\}", one, text)
+
+
+def seconds(v):
+    """30, "30 s", "10 min" or "2 h" """
+    if isinstance(v, (int, float)):
+        return v
+    n, unit = re.fullmatch(r"([0-9.]+) ?(s|min|h)", v).groups()
+    return float(n) * {"s": 1, "min": 60, "h": 3600}[unit]
+
+
+WAKE = {"touch": 1, "imu": 2, "boot": 4}
+
+
+def idle_macros(m):
+    """nobody is there (idle:), for boards/esp32/lvgl_port/idle.c"""
+    i = m.get("idle")
+    if not i:
+        return ["#define %-28s 0" % "APP_IDLE"]
+    dim, sleep = i.get("dim"), i.get("sleep")
+    a, b = seconds(dim["after"]) if dim else 0, seconds(sleep["after"]) if sleep else 0
+    if a and b and b <= a:
+        raise SystemExit("resolve: idle: sleep comes after %g s, dim after %g s; the board has to dim before it sleeps" % (b, a))
+    return ["#define %-28s 1" % "APP_IDLE", "#define %-28s %d" % ("APP_IDLE_DIM_MS", a * 1000), "#define %-28s %d" % ("APP_IDLE_DIM_TO", dim["to"] if dim else 0),
+            "#define %-28s %d" % ("APP_IDLE_SLEEP_MS", b * 1000), "#define %-28s %d" % ("APP_IDLE_WAKE", sum(WAKE[x] for x in i.get("wake", ["touch", "boot"])))]
+
+
 TOUCH_MEANS = "it says where on the screen a finger has to hit, not how the text is aligned"
 
 
@@ -762,6 +847,8 @@ def load_app(app, root=ROOT):
         m["copyright"] = next((b["text"] for b in rows["bottom"] if b["name"] == "copyright" and "text" in b), None)
     if m.get("design", {}).get("kind") == "regions":
         place_regions(m["design"])
+    if m.get("idle") and m.get("ui") != "lvgl":
+        raise SystemExit("tgxs: %s: idle: works with ui: lvgl only" % path)
     m["_path"] = path
     m["_own_version"] = "version" in m
     m.setdefault("version", VERSION)            # an app of this repository goes with it
@@ -871,7 +958,7 @@ def match(m, d):
     missing = [c for c in m.get("requires", []) if not caps[c]["has"]]
     built = {c: caps[c] for c in m.get("requires", []) + m.get("optional", []) if caps[c]["has"]}
     return {"app": m["app"], "board": d["id"], "fits": not missing, "missing": missing,
-            "version": m.get("version", VERSION), "ui": m.get("ui", "draw"), "copyright": m.get("copyright"), "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
+            "version": m.get("version", VERSION), "ui": m.get("ui", "draw"), "copyright": m.get("copyright"), "led_max": m.get("led", {}).get("max", 100), "idle": idle_macros(m), "features": built, "left_out": [c for c in m.get("optional", []) if not caps[c]["has"]]}
 
 
 def skip_reason(r):
@@ -904,6 +991,8 @@ def gen_app(r):
     L.append("#define %-28s %s" % ("APP_VERSION", _c_str(r["version"])))
     if r["copyright"]:
         L.append("#define %-28s %s" % ("APP_COPYRIGHT", _c_str(r["copyright"])))
+    L.append("#define %-28s %d" % ("APP_LED_MAX", r["led_max"]))
+    L += r["idle"]
     L.append("// name and grade of each built-in feature, for the start report")
     L.append("#define %-28s %d" % ("APP_FEATS_N", len(r["features"])))
     L.append("#define %-28s {%s}" % ("APP_FEATS", ", ".join("{%s, %s}" % (_c_str(c), _c_str(f["grade"] or "?"))
@@ -1047,6 +1136,61 @@ class _put:
                 f.write(s)
 
 
+def _picture(m, name, what):
+    """a picture the app brings: its path, in the folder of the app and nowhere else"""
+    top = os.path.realpath(os.path.dirname(m["_path"]))
+    p = os.path.realpath(os.path.join(top, name))
+    if not p.startswith(top + os.sep) or not os.path.isfile(p):
+        raise SystemExit("resolve: the %s %s is not in the folder of the app" % (what, name))
+    return p
+
+
+def back_header(m, back, W, H, head):
+    """devback.h; to cut, scale and shade a picture takes seconds, so the last ones are kept in _local/pictures"""
+    import hashlib
+    import png
+    p = _picture(m, back["file"], "background")
+    with open(p, "rb") as f:
+        raw = f.read()
+    with open(png.__file__, "rb") as f:
+        raw += f.read()
+    key = hashlib.sha256(raw + json.dumps([W, H, back["focus"], back["texts"]]).encode()).hexdigest()[:24]
+    kept = os.path.join(ROOT, "_local", "pictures", key + ".txt")
+    try:
+        with open(kept, encoding="utf-8") as f:
+            return head + f.read()
+    except OSError:
+        pass
+    try:
+        w, h, px = png.read(p, png.LARGEST_BACK)
+    except (ValueError, IndexError) as e:
+        raise SystemExit("resolve: the background %s %s" % (back["file"], e))
+    rgb = png.cover(w, h, px, W, H, back["focus"])
+    if back["texts"]:
+        png.shade(rgb, W, H, back["texts"])
+    s = png.back_header(png.rgb565(rgb, W, H), W, H, "")
+    os.makedirs(os.path.dirname(kept), exist_ok=True)
+    with open("%s.%d" % (kept, os.getpid()), "w", encoding="utf-8") as f:
+        f.write(s)
+    os.replace("%s.%d" % (kept, os.getpid()), kept)
+    old = sorted(glob.glob(os.path.join(os.path.dirname(kept), "*.txt")), key=os.path.getmtime)[:-40]
+    for x in old:
+        try:
+            os.remove(x)
+        except OSError:                                 # another build has just done it
+            pass
+    return head + s
+
+
+def logo_header(m, logo, head):
+    import png
+    p = _picture(m, logo["file"], "logo")
+    try:
+        return png.header(p, logo["h"], head)
+    except (ValueError, IndexError) as e:
+        raise SystemExit("resolve: the logo %s %s" % (logo["file"], e))
+
+
 def gen(dev_id, out, root=ROOT, app=None):
     raws = raw_all(root)
     d = resolve(dev_id, raws, root)
@@ -1090,6 +1234,14 @@ def gen(dev_id, out, root=ROOT, app=None):
         with _put(os.path.join(out, "app_fonts.h")) as f:
             f.write("// Target-XS - the fonts app %s brings itself (written by tools/tgxs.py, do not edit)\n// %s\n#pragma once\n" % (m["app"], HEADER.replace("\n", "\n// ")))
             f.write("".join("LV_FONT_DECLARE(%s)\n" % x["name"] for x in own_fonts(m)))
+        logo = r.get("_layout", {}).get("layout", {}).get("logo")
+        with _put(os.path.join(out, "devlogo.h")) as f:
+            head = "// Target-XS - the logo of app %s, for board %s (written by tools/tgxs.py, do not edit)\n// %s\n#pragma once" % (m["app"], d["id"], HEADER.replace("\n", "\n// "))
+            f.write(logo_header(m, logo, head) if logo else head + "\n")
+        back = r.get("_layout", {}).get("layout", {}).get("back")
+        with _put(os.path.join(out, "devback.h")) as f:
+            head = "// Target-XS - the picture behind the page of app %s, for board %s (written by tools/tgxs.py, do not edit)\n// %s\n#pragma once" % (m["app"], d["id"], HEADER.replace("\n", "\n// "))
+            f.write(back_header(m, back, d["display"]["width"], d["display"]["height"], head) if back else head + "\n")
     if r:
         with _put(os.path.join(out, "devapp.h")) as f:
             f.write(gen_app(r))

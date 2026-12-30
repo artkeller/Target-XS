@@ -1,5 +1,5 @@
 // Target-XS - the clock of a board: holds UTC, shows local time, takes the time from a PC
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "timekeep.h"
 #include <stdio.h>
@@ -135,6 +135,16 @@ static void clock_set(int64_t utc) {
     struct timeval tv = {.tv_sec = (time_t)utc};
     settimeofday(&tv, NULL);
     s_have = true;
+}
+
+// asleep the chip counts the time with an oscillator that is not a clock: the RTC knows better
+void tk_again(void) {
+    int64_t raw, utc;
+    int off = 0;
+    if (!s_rtc) return;
+    lock();
+    if (strcmp(rtc_state(&raw, &utc, &off), "ok") == 0) clock_set(utc);
+    unlock();
 }
 
 int64_t tk_now(void) { return s_have ? (int64_t)time(NULL) : 0; }

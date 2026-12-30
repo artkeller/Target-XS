@@ -1,5 +1,5 @@
 // Target-XS - board: the display, SPI (ST7789, ST7796) or RGB (ST7701 set up over 9-bit SPI, or RGB only)
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 // Drawing is in the panel's own orientation (DEV_DISP_W x DEV_DISP_H); nothing is rotated.
 #include <string.h>
@@ -81,6 +81,19 @@ bool disp_init(void) {
     cmd(0x29, NULL, 0);                              // display on
     vTaskDelay(pdMS_TO_TICKS(20));
     ESP_LOGI(TAG, "SPI panel %dx%d up", DEV_DISP_W, DEV_DISP_H);
+    return true;
+}
+
+// the panel's own sleep: it keeps its picture
+void disp_sleep(void) {
+    cmd(0x28, NULL, 0);                              // display off
+    cmd(0x10, NULL, 0);                              // sleep in
+    vTaskDelay(pdMS_TO_TICKS(10));
+}
+bool disp_wake(void) {
+    cmd(0x11, NULL, 0);
+    vTaskDelay(pdMS_TO_TICKS(120));
+    cmd(0x29, NULL, 0);
     return true;
 }
 
@@ -221,6 +234,15 @@ bool disp_init(void) {
     ESP_LOGI(TAG, "RGB panel %dx%d up", DEV_DISP_W, DEV_DISP_H);
     return true;
 }
+
+// The stream of pictures cannot stop and go on in the same place when the chip sleeps: the panel's peripheral is given back
+// before, and the panel is started like the first time after it. Its lines are free meanwhile.
+void disp_sleep(void) {
+    if (s_panel) esp_lcd_panel_del(s_panel);
+    s_panel = NULL;
+    s_fb = NULL;
+}
+bool disp_wake(void) { return disp_init(); }
 
 // Writing through the cache: hand the changed rows to the driver, which writes them back to PSRAM.
 static void flush(int y, int h) {

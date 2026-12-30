@@ -1,6 +1,6 @@
 # The prompt for an AI that writes an app
 
-<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -15,9 +15,12 @@
 
 Part A is fixed: the rules, the order of work, what to deliver. Part B is for the person: what the app shall do. The AI gets one attachment, `docs/target-xs-model.md`, and needs no access to this repository.
 
+In step 1 the AI answers six questions about the model. The answers, for you: a) `sources` (3); b) `ws43b` (5); c) it is 0 wide and hidden (6, 9); d) 0 to 255 (8);
+e) it must not go away or change: it is not copied (9); f) false, and all numbers 0 (10). If one is wrong or missing, the AI has not kept the whole file: start a new chat, or take an AI with a longer memory.
+
 ## How it connects
 
-- The model is made by `tools/mkmodel.py` from the headers, the schema and the Smoketest.
+- The model is made by `tools/mkmodel.py` from the headers, the schema and the app the studio begins with. `docs/target-xs-examples.md` has larger apps; the AI asks for it when it needs one.
 - What the AI delivers goes through the same tools as any app: `fits`, `studio`, `preview`, `build.sh --app`.
 
 ## If you change something

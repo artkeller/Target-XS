@@ -1,0 +1,23 @@
+# Target-XS - test app for idle: dims after 2 s, sleeps after 5 s; a button that says when it is pressed
+# Version: P1V1R1 | Magic: IDLE_APP-P1V1R1-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+app: idle_app
+name: Idle
+version: P1V1R1
+ui: lvgl
+copyright: "(C) 2026 Thomas Walloschke, secon trust consult"
+requires: [display, backlight, touch]
+optional: [imu, rtc]
+idle:
+  dim: {after: 2, to: 5}
+  sleep: {after: 5 s}
+  wake: [touch, imu, boot]
+design:
+  kind: regions
+  min_px: {short: 240, long: 320}
+  portrait: &page
+    - {name: time,      x: 5, w: 90, h: 30, gap: 2, show: "{time:HH:MM:SS}", align: center}
+    - {name: button,    x: 5, w: 90, h: 50, gap: 2, touch: center, text: {longest: "Tap me"}}
+    - {name: copyright, x: 2, w: 96, y: 94, h: 5}
+  landscape: *page
+  ergonomics: {profile: handheld, mode: report}

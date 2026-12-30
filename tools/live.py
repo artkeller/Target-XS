@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Target-XS - live preview: an app runs in the browser, on every board it fits, and answers the finger
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/live.py <app> [board ...] [--out <file.html>]        one page with everything in it: opens offline, can be put on a website
 
-<app>: smoketest, or the folder of any other app. Default file: docs/live.html for the Smoketest, <folder of the app>/live.html
+<app>: smoketest, or the folder of any other app. Default file: docs/live.html for the Smoketest, docs/live-<app>.html for the others here, <folder of the app>/live.html
 for any other. For your own work on an app, tools/studio.py is made: the same page, and it builds again when you save.
 
 The app's own sources are compiled to WebAssembly, unchanged, once for each board, with the same stand-in for the board as in the
@@ -46,7 +46,7 @@ def describe(app, dev_id):
     for x in r["proposal"]:
         if x["state"] == "open":
             texts.setdefault(x["element"], x["text"])
-    return {"id": dev_id, "name": d["name"], "w": r["w"], "h": r["h"], "diag_in": p["display.diag_in"], "pitch_mm": round(p["display.pitch_mm"], 5),
+    return {"id": dev_id, "name": d["name"], "chip": d["chip"]["target"], "w": r["w"], "h": r["h"], "diag_in": p["display.diag_in"], "pitch_mm": round(p["display.pitch_mm"], 5),
             "left": left_out(app, r), "touch": d["touch"].get("sense", {}).get("kind", "none"), "verdict": r["verdict"], "approved": len(r["approved"]), "open": [texts.get(x, x) for x in r["open"]]}, None
 
 
@@ -94,7 +94,7 @@ def main(argv):
             return 2
         else:
             boards.append(a)
-    out = out or (os.path.join(ROOT, "docs", "live.html") if info["home"] == ROOT else os.path.join(info["dir"], "live.html"))
+    out = out or (os.path.join(ROOT, "docs", "live.html" if info["app"] == "smoketest" else "live-%s.html" % info["app"]) if info["home"] == ROOT else os.path.join(info["dir"], "live.html"))
     preview.kit()
     import cleaner
     cleaner.say(app, "live")

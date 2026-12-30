@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "app",
@@ -570,12 +570,103 @@
                   "center",
                   "right"
                 ],
-                "description": "of the text in show; default left"
+                "description": "of the text in show, and of the line copyright; default left"
               },
               "color": {
                 "type": "string",
                 "pattern": "^#[0-9A-Fa-f]{6}$",
                 "description": "of the text in show; default: the theme's"
+              },
+              "away": {
+                "type": "object",
+                "required": [
+                  "after"
+                ],
+                "additionalProperties": false,
+                "description": "only for the region copyright: after a while the line slides down out of the screen",
+                "properties": {
+                  "after": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "description": "seconds the line stays"
+                  },
+                  "strip": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "h": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 5,
+                        "description": "height in percent of the screen; default 1"
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$",
+                        "description": "default #3A4450"
+                      }
+                    },
+                    "description": "what stays at the lower edge while the line is away; without it: nothing"
+                  },
+                  "back": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "touch",
+                            "anywhere",
+                            "imu",
+                            "page"
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 5,
+                          "maximum": 86400
+                        }
+                      ]
+                    },
+                    "description": "what brings the line back for the same time: touch (a finger at the lower edge), anywhere (a finger on the screen), imu (the board is moved), page (another page is shown), a number (every so many seconds)"
+                  },
+                  "logo": {
+                    "type": "object",
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false,
+                    "description": "a small picture above the strip while the line is away",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_./-]+\\.png$",
+                        "description": "a PNG in the folder of the app"
+                      },
+                      "h": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 30,
+                        "description": "height in percent of the screen; default: what the line leaves free above the strip"
+                      },
+                      "at": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right"
+                        ],
+                        "description": "where it stands; default left"
+                      },
+                      "wander": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 3600,
+                        "description": "it moves slowly from side to side: seconds for one way"
+                      }
+                    }
+                  }
+                }
               }
             },
             "allOf": [
@@ -782,12 +873,103 @@
                   "center",
                   "right"
                 ],
-                "description": "of the text in show; default left"
+                "description": "of the text in show, and of the line copyright; default left"
               },
               "color": {
                 "type": "string",
                 "pattern": "^#[0-9A-Fa-f]{6}$",
                 "description": "of the text in show; default: the theme's"
+              },
+              "away": {
+                "type": "object",
+                "required": [
+                  "after"
+                ],
+                "additionalProperties": false,
+                "description": "only for the region copyright: after a while the line slides down out of the screen",
+                "properties": {
+                  "after": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "description": "seconds the line stays"
+                  },
+                  "strip": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "h": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 5,
+                        "description": "height in percent of the screen; default 1"
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$",
+                        "description": "default #3A4450"
+                      }
+                    },
+                    "description": "what stays at the lower edge while the line is away; without it: nothing"
+                  },
+                  "back": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "touch",
+                            "anywhere",
+                            "imu",
+                            "page"
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 5,
+                          "maximum": 86400
+                        }
+                      ]
+                    },
+                    "description": "what brings the line back for the same time: touch (a finger at the lower edge), anywhere (a finger on the screen), imu (the board is moved), page (another page is shown), a number (every so many seconds)"
+                  },
+                  "logo": {
+                    "type": "object",
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false,
+                    "description": "a small picture above the strip while the line is away",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_./-]+\\.png$",
+                        "description": "a PNG in the folder of the app"
+                      },
+                      "h": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 30,
+                        "description": "height in percent of the screen; default: what the line leaves free above the strip"
+                      },
+                      "at": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right"
+                        ],
+                        "description": "where it stands; default left"
+                      },
+                      "wander": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 3600,
+                        "description": "it moves slowly from side to side: seconds for one way"
+                      }
+                    }
+                  }
+                }
               }
             },
             "allOf": [
@@ -850,6 +1032,36 @@
             },
             "note": {
               "type": "string"
+            }
+          }
+        },
+        "background": {
+          "type": "object",
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "description": "a picture behind the first page, cut and scaled for each board",
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_./-]+\\.png$",
+              "description": "a PNG in the folder of the app, up to 2048 x 2048"
+            },
+            "focus": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "description": "the point of the picture that stays in view on every board, in percent from the left and from the top; default: the middle"
+            },
+            "shade": {
+              "type": "boolean",
+              "description": "default true: behind a text the picture is made darker, or brighter, as far as the text needs it to be read"
             }
           }
         }
@@ -956,6 +1168,120 @@
     "fonts": {
       "type": "string",
       "description": "a folder with fonts of the app's own, made by tools/mkuifont.py --own; relative to the app's folder"
+    },
+    "led": {
+      "type": "object",
+      "required": [
+        "max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "description": "how bright the LED gets at 255, in percent as the eye sees it; the board's own limit holds besides"
+    },
+    "idle": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "anyOf": [
+        {
+          "required": [
+            "dim"
+          ]
+        },
+        {
+          "required": [
+            "sleep"
+          ]
+        }
+      ],
+      "description": "nobody has touched the board for a while: the light goes down, then the board sleeps; ui: lvgl only",
+      "properties": {
+        "dim": {
+          "type": "object",
+          "required": [
+            "after",
+            "to"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "after": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 86400
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)? ?(s|min|h)$"
+                }
+              ],
+              "description": "how long nobody was there: seconds, or 30 s, 10 min, 2 h"
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99,
+              "description": "the light then, in percent; a light that can only be on or off stays on, unless this is 0"
+            }
+          }
+        },
+        "sleep": {
+          "type": "object",
+          "required": [
+            "after"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "after": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 86400
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)? ?(s|min|h)$"
+                }
+              ],
+              "description": "counted from the last touch, not from the dimming"
+            }
+          }
+        },
+        "wake": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "touch",
+              "imu",
+              "boot"
+            ]
+          },
+          "description": "what brings light and board back: touch (that touch presses nothing), imu (the board is moved), boot (its BOOT key); default: touch and boot"
+        }
+      }
+    },
+    "demo": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?!(time|date|weekday|version|copyright)$)[a-z]{2,16}$": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "description": "values nothing measures yet, by name, for show: \"{weather}\"; on the screen the word demo stands behind each of them"
     }
   },
   "if": {

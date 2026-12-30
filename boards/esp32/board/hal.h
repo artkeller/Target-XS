@@ -1,5 +1,5 @@
 // Target-XS - board: inside the board layer - buses, expander, starting the parts (apps use tgxs.h)
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs.h"
@@ -90,6 +90,8 @@ void hal_exp_set(int bit, bool high);
 // ---- starting the parts; what apps use of them is in tgxs.h ----
 bool disp_init(void);
 void disp_blit(int x, int y, int w, int h, const uint16_t* px);     // RGB565 in the chip's byte order, for LVGL
+void disp_sleep(void);                // the panel uses as little as it can and shows nothing
+bool disp_wake(void);                 // it takes pictures again; what it showed is gone on some
 void bl_init(void);
 extern bool bl_touched;               // the app has set the backlight itself
 #if APP_FEAT_SOUND
@@ -109,6 +111,11 @@ bool rtc_regs_write(const uint8_t* buf, int n);
 
 // ---- touch (touch.c): coordinates in display pixels ----
 bool touch_init(void);
+bool touch_down(void);                // a finger is there now, wherever; for a board that sleeps
+bool boot_pressed(void);              // the BOOT key; false while its pin has other work (doze.c)
+void doze_begin(void);
+bool doze(int ms, bool touch, bool boot);
+bool doze_end(void);
 void touch_stats(char* out, int n);   // counters for the log
 #if DEV_TOUCH_CALIBRATE
 bool touch_raw(int* rx, int* ry);     // resistive panels: raw values for the calibration

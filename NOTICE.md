@@ -14,7 +14,7 @@ This notice must remain visible on the display whenever the device is in normal 
 
 ## Naming and Versioning of Modified Versions
 
-Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R17” or any similar official versioning pattern).
+Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R19” or any similar official versioning pattern).
 
 Modified versions must be clearly identified as modified and must carry a different name and their own version identifier so that they cannot be mistaken for the official, digitally signed firmware distributed by the original author.
 
@@ -34,10 +34,13 @@ The contents of this NOTICE file are for informational purposes. Attribution not
 
 ## Trademark notices
 
-Target-XS · P1V1R17 · Magic `TGXS-P1V1R17-20261230` · (C) 2026 Thomas Walloschke, secon trust consult
+Target-XS · P1V1R19 · Magic `TGXS-P1V1R19-20261230` · (C) 2026 Thomas Walloschke, secon trust consult
 
 This project is independent and has no affiliation with the manufacturers named. It uses no third-party logos.
 
+- The logo in `docs/logo/` and `apps/smoketest/logo.png` is (C) 2026 Thomas Walloschke, secon trust consult; its lettering is based on Archivo (SIL Open Font License 1.1), converted to
+  outlines. Name and logo stand for this project: the Apache License covers the software, not their use for something else (section 6).
+- The picture `apps/clock/silk.png` was generated with Grok Imagine (xAI) at the wish of Thomas Walloschke; `silk-original.jpg` beside it carries the proof of origin. Grok and xAI are trademarks of their owner.
 - "Target-XS" is the name of this project only. Target is a trademark of Target Brands, Inc.; this project has no connection with it.
 - Raspberry Pi and RP2040 are trademarks of Raspberry Pi Ltd; they are named as possible future platforms only.
 - Espressif, ESP32, ESP32-S3 and ESP-IDF are trademarks of Espressif Systems (Shanghai) Co., Ltd.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the messages of resolver, cleaner and preview in German, for the pages that speak both languages
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The tools speak English; a message is written once, where it arises. The studio's page can be read in German as well: de()
 gives a message in German, line by line, and what it does not know - the compiler's own words - as it is."""
@@ -32,6 +32,12 @@ TABLE = [(re.compile("^" + a + "$"), b) for a, b in (
     (r"aspect (\S+) outside (\S+)\.\.(\S+)", r"das Seitenverhältnis \1 liegt außerhalb von \2 bis \3"),
     (r"(?:resolve: )?group (\S+) has fonts of different families", r"Die Gruppe \1 hat Schriften aus verschiedenen Familien"),
     (r"(?:resolve: )?region (\S+): no font has (.*)", r"Feld \1: Keine Schrift hat diese Zeichen: \2"),
+    (r"(?:resolve: )?\{(\S+)\} is not known; possible are (.*?)(?:; is it (\S+)\?)?", r"{\1} gibt es nicht; möglich sind \2"),
+    (r"(?:resolve: )?(portrait|landscape): region (\S+) has away; .*", r"\1: Das Feld \2 hat away; wegrutschen kann nur die Zeile copyright"),
+    (r"(?:resolve: )?the logo of away is (\d+) px high, above the strip there are (\d+); .*", r"Das Logo (away) ist \1 Pixel hoch, über dem Streifen sind \2 frei; lass h weg, dann nimmt es, was da ist"),
+    (r"(?:resolve: )?the logo (\S+) is not in the folder of the app", r"Das Logo \1 liegt nicht im Ordner der App"),
+    (r"(?:resolve: )?the logo (\S+) (?:has to have|is not a PNG|is damaged).*", r"Das Logo \1 lässt sich nicht lesen; speichere es als gewöhnliches PNG (8 Bit je Farbe, nicht interlaced)"),
+    (r"(?:resolve: )?the logo (\S+) is (\d+) x (\d+) px; at most (\d+) x .*", r"Das Logo \1 hat \2 x \3 Pixel; höchstens \4 x \4 gehen"),
     # tgxs.py: the schema
     (r"  region (\S+) \((portrait|landscape)\), (.*): (.*) is not possible here, only: (.*)" + re.escape(TOUCH), r"  Feld \1 (\2), \3: \4 geht hier nicht, nur: \5; es sagt, wo auf dem Bildschirm der Finger treffen muss, nicht wie der Text ausgerichtet ist"),
     (r"  region (\S+) \((portrait|landscape)\), (.*): (.*) is not possible here, only: (.*)", r"  Feld \1 (\2), \3: \4 geht hier nicht, nur: \5"),

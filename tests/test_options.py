@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - test: added parts (options), the battery's tendency, the hardware directory
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob
@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import tgxs  # noqa: E402
 
 FAILS = []
+# esptool 5 and 4 name the same thing differently
+MERGE = ["merge-bin", "--pad-to-size"] if subprocess.run(["python", "-c", "import esptool; print(esptool.__version__)"], capture_output=True, text=True).stdout[:2] != "4." else ["merge_bin", "--fill-flash-size"]
 
 
 def ok(cond, what):
@@ -181,7 +183,7 @@ def emulator():
         ok(False, "the test app builds: %s" % (r.stdout + r.stderr)[-1500:])
         return
     flash = os.path.join(tmp, "flash.bin")
-    subprocess.check_call(["python", "-m", "esptool", "--chip", "esp32", "merge-bin", "--pad-to-size", "4MB", "-o", flash, "@flash_args"],
+    subprocess.check_call(["python", "-m", "esptool", "--chip", "esp32", *MERGE, "4MB", "-o", flash, "@flash_args"],
                           cwd=os.path.join(tmp, "b"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def start(args, wait=4):

@@ -1,5 +1,5 @@
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -58,6 +58,7 @@ bool tgxs_save(const char* key, const void* value, size_t size);
 
 // ---- backlight ---------------------------------------------------------------------------------------------
 void bl_set(int percent);           // 0..100; a backlight that cannot be dimmed is on for any value above 0
+int bl_get(void);                   // what was set last
 bool bl_dimmable(void);
 
 // ---- sound and LED ------------------------------------------------------------------------------------------
@@ -75,10 +76,11 @@ static inline void snd_beep(int ms) { (void)ms; }
 static inline bool snd_default_on(void) { return false; }
 #endif
 #if APP_FEAT_LED
-void led_set(int r, int g, int b);  // 0 or 1 each
+void led_rgb(int r, int g, int b);  // 0..255 each, in even steps for the eye. How bright 255 is: led: {max: ...} in requires.yaml
 #else
-static inline void led_set(int r, int g, int b) { (void)r; (void)g; (void)b; }
+static inline void led_rgb(int r, int g, int b) { (void)r; (void)g; (void)b; }
 #endif
+static inline void led_set(int r, int g, int b) { led_rgb(r ? 255 : 0, g ? 255 : 0, b ? 255 : 0); }    // on or off, 0 or 1 each
 
 // ---- motion sensor: acceleration in g ------------------------------------------------------------------------
 #if APP_FEAT_IMU

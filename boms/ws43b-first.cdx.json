@@ -2,7 +2,7 @@
  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
  "bomFormat": "CycloneDX",
  "specVersion": "1.6",
- "serialNumber": "urn:uuid:fd6b51fb-ca5a-5d69-a85e-28285f3520c0",
+ "serialNumber": "urn:uuid:6fb8db99-2d83-5988-a3ac-d5a25e05be0b",
  "version": 1,
  "metadata": {
   "timestamp": "2026-12-30T00:00:00Z",
@@ -16,7 +16,7 @@
     {
      "type": "application",
      "name": "Target-XS boardbom.py",
-     "version": "P1V1R17",
+     "version": "P1V1R19",
      "supplier": {
       "name": "secon trust consult",
       "contact": [
@@ -66,7 +66,7 @@
    "properties": [
     {
      "name": "tgxs:magic",
-     "value": "TGXS-P1V1R17-20261230"
+     "value": "TGXS-P1V1R19-20261230"
     },
     {
      "name": "tgxs:project",

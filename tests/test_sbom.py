@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the SBOM of each image, its page, and the READMEs of the folders
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at the released images in firmware/ and at the rules in tools/sbom.py."""
 import glob

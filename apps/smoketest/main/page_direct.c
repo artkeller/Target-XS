@@ -1,11 +1,12 @@
 // Target-XS - Smoketest, page 1: drawn directly, from the resolved layout (devapp.h)
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Every size and position comes from devapp.h, which tools/resolve.py wrote from the design in rows (requires.yaml,
 // design_rows) and the board: scale, line height, the colour bars (the flexible area), the row of each line from the
 // bottom. Nothing here decides a layout.
 #include <stdio.h>
+#include <string.h>
 #include "pages.h"
 
 #define W DEV_DISP_W
@@ -52,6 +53,23 @@ static void corners(void) {
     disp_fill(W - L, H - t, L, t, RGB565(255, 255, 255)); disp_fill(W - t, H - L, t, L, RGB565(255, 255, 255));
 }
 
+// The copyright line, or what stays in its place while it is away: LVGL does not know this page, so it is told how (away: in requires.yaml).
+static void copyright(bool away) {
+    int y = H - APP_COPYRIGHT_LINES * LH - 2;
+    static const char* const LINE[] = {APP_COPYRIGHT, APP_COPYRIGHT_1, APP_COPYRIGHT_2};      // on one row, or on two
+    if (away) {
+        disp_fill(0, y, W, H - y, C_BG);
+        if (APP_AWAY_STRIP_H) disp_fill(APP_R_COPYRIGHT.x, H - APP_AWAY_STRIP_H, APP_R_COPYRIGHT.w, APP_AWAY_STRIP_H, lv_color_to_u16(lv_color_hex(APP_AWAY_STRIP_COLOR)));
+    } else for (int i = 0; i < APP_COPYRIGHT_LINES; i++) {
+        const char* s = LINE[APP_COPYRIGHT_LINES == 1 ? 0 : i + 1];
+        int left = W / (8 * S) - (int)strlen(s);                                              // blanks beside it: align: in requires.yaml
+        char b[128];
+        snprintf(b, sizeof b, "%*s%s", APP_A_COPYRIGHT == LV_TEXT_ALIGN_RIGHT ? left : APP_A_COPYRIGHT == LV_TEXT_ALIGN_CENTER ? left / 2 : 0, "", s);
+        row(APP_ROW_COPYRIGHT + APP_COPYRIGHT_LINES - 1 - i, b, C_DIM);
+    }
+    corners();
+}
+
 static int s_dx, s_dy;              // where the dot is; -1: nowhere
 
 static void draw(const char* check) {
@@ -66,9 +84,7 @@ static void draw(const char* check) {
     snprintf(b, sizeof b, "%.*s", cols - 2, check);
     disp_text(8 * S, 2 + 2 * LH, b, C_OK, C_BG, S);
     bars(0, BAR_Y0, W, BAR_Y1 - BAR_Y0);
-    if (APP_COPYRIGHT_LINES == 1) row(APP_ROW_COPYRIGHT, APP_COPYRIGHT, C_DIM);
-    else { row(APP_ROW_COPYRIGHT + 1, APP_COPYRIGHT_1, C_DIM); row(APP_ROW_COPYRIGHT, APP_COPYRIGHT_2, C_DIM); }
-    corners();
+    copyright(tgxs_is_away());
 }
 
 static void line(line_t l, const char* text, tone_t tone) {
@@ -92,5 +108,6 @@ const page_t DIRECT = {draw, line, dot};
 lv_obj_t* direct_screen(void) {
     lv_obj_t* s = lv_obj_create(NULL);
     lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+    tgxs_away_drawn(s, copyright);
     return s;
 }

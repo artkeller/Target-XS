@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -50,7 +50,7 @@
                                                            and the clock is set
     python tools/factory.py fits    <app>                  no board needed: which boards an app fits, its layout and verdict on each
     python tools/factory.py studio  [<app>] [...]          no board needed: the files of an app beside the app itself, running on every
-                                                           board: change, save, see (tools/studio.py; no name: the Smoketest); live <app>: one file of it
+                                                           board: change, save, see (tools/studio.py; no name: all apps); live <app>: one file of it
     python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux:
                                                            needs gcc; switches: python tools/preview.py)
     python tools/factory.py recal   [--port P]             erase the board's NVS (where the Smoketest keeps its touch
@@ -90,8 +90,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R17"
-MAGIC = "TGXS-P1V1R17-20261230"
+VERSION = "P1V1R19"
+MAGIC = "TGXS-P1V1R19-20261230"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -1522,6 +1522,20 @@ def _verdict_lines(port):
     return lines
 
 
+def _not_built(name, version, dev_id, app, fw):
+    """no image to flash: what to type to get it, ready to be copied"""
+    path = app if app in os.listdir(os.path.join(ROOT, "apps")) else os.path.abspath(app)
+    here = ROOT
+    if os.name == "nt":                                     # build.sh runs in WSL: the same folders as WSL calls them
+        def wsl(x):
+            return "/mnt/%s%s" % (x[0].lower(), x[2:].replace("\\", "/")) if x[1:2] == ":" else x
+        path, here = path if path == app else wsl(path), wsl(here)
+    sys.exit("factory: %s %s is not built for %s yet, so there is no image of it in %s\n"
+             "         The studio builds for the screen of your PC only. The image for the board is made by build.sh, in %s:\n\n"
+             "             cd '%s'\n             ./build.sh --app '%s' %s\n\n         Then this command once more. Nothing flashed."
+             % (name, version, dev_id, fw, "Ubuntu (type: wsl)" if os.name == "nt" else "a terminal", here, path, dev_id))
+
+
 def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
     _zone_choice(zone)          # a wrong --zone stops here, before anything is written
     name, version, fw = _app(app)
@@ -1540,6 +1554,9 @@ def flash_app(port, baud, dev_id, zone=None, app="smoketest"):
             rel = {}
         if dev_id in rel and not rel[dev_id].get("built"):
             sys.exit("factory: %s is not built for %s: %s - nothing flashed" % (name, dev_id, rel[dev_id].get("reason", "?")))
+        import tgxs
+        if not os.path.isfile(img) and dev_id in tgxs.raw_all():
+            _not_built(name, version, dev_id, app, fw)
         head, tail = name + "_", "_%s.bin" % version
         known = sorted(os.path.basename(x)[len(head):-len(tail)] for x in glob.glob(os.path.join(fw, head + "*" + tail)))
         sys.exit("factory: no image of %s %s for %r in %s (there are: %s)" % (name, version, dev_id, fw, ", ".join(known) or "none"))

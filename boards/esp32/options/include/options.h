@@ -1,5 +1,5 @@
 // Target-XS - parts a user added to the board: looked for once, kept as a profile
-// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Which parts there can be is data (catalog/options/), and so is where each may be looked for on this board: the

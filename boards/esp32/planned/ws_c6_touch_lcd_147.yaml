@@ -1,0 +1,33 @@
+# Target-XS - planned: Waveshare ESP32-C6-Touch-LCD-1.47-M (with pin header)
+# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+# Planned boards are notes with sources, not board files (see cyd_2432s028r.yaml).
+# Waveshare is a trademark of its owner; not affiliated.
+id: ws147c6
+name: Waveshare ESP32-C6-Touch-LCD-1.47-M (with pin header)
+vendor: Waveshare
+state: ordered
+chip: ESP32-C6FH8, RISC-V, one core for programs at up to 160 MHz and a small one for low power, 512 KB SRAM, 8 MB flash, no PSRAM
+display: "172 x 320, 1.47 inch, SPI (MOSI 2, CLK 1, CS 14, DC 15, reset 22, backlight 23); JD9853. The narrowest panel so far, 17.7 mm"
+touch: "AXS5106L, capacitive, I2C (SDA 18, SCL 19, interrupt 21, reset 20)"
+connectors:
+  - {name: "22-pin header", family: header254, note: "power, BAT, USB, UART, I2C, ADC and some GPIOs; the vendor's page has no list pin by pin"}
+battery: "BAT on the header; its voltage reaches GPIO0 through 200 kOhm / 100 kOhm (factor 3)"
+options: "the MAX17048 (0x36) on the I2C of the header; the bus is shared with the touch"
+recognition:
+  - "The chip alone tells it from every board of ours: an ESP32-C6"
+  - "The same shop has an ESP32-C6-LCD-1.47 without touch and with 4 MB flash: flash size and an answer on SDA 18, SCL 19 tell the two apart"
+  - "The page names the I2C addresses 0x51, 0x6B and 0x7E and interrupts of a motion sensor on GPIO 5 and 6, the shop lists neither RTC nor motion sensor: what is on the board is measured, not assumed"
+needs:
+  - "the first RISC-V chip: a chip layer that does not say ESP32 or ESP32-S3 in many places; analyzer and probe for it; the BOOT key is GPIO9"
+  - "one core: the worker is pinned to the second core today and has to share the one"
+  - "drivers JD9853 (its 172 columns stand in the middle of a memory of 240, to be measured) and AXS5106L"
+  - "a layout for 172 px: Smoketest, Clock and the template ask for 240 today and would be skipped, with the reason"
+  - "GPIO 1 and 2 are shared by display and card slot; GPIO 8 and 9 decide at the start how the chip boots; GPIO 12 and 13 are the USB"
+  - "for later: Wi-Fi 6, Bluetooth LE, Zigbee and Thread are in this chip"
+first_steps:
+  - "factory backup, then factory verify (does it take a C6? to be tried first)"
+  - "send the backup's .json; the analyzer comes with the chip layer"
+sources:
+  - {what: vendor documentation with pins, url: "https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.47"}
+  - {what: shop page, url: "https://www.waveshare.com/esp32-c6-touch-lcd-1.47.htm?sku=31201"}
