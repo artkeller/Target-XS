@@ -1,5 +1,5 @@
 // Target-XS - PC preview: the interface of tgxs.h, tgxs_worker.h and tgxs_lvgl.h on a PC
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The app's own sources run unchanged, app_main() included. Time is simulated: it goes on only while the app's loop
@@ -308,8 +308,9 @@ static void event(char* e) {
         save(path);
         if (s_bl <= 0) printf("finding %s: the backlight is off\n", name);
     } else {
-        int ms, x, y;
-        if (sscanf(e, "tap:%d:%d:%d", &ms, &x, &y) == 3) { s_px = x * (DEV_DISP_W - 1) / 100; s_py = y * (DEV_DISP_H - 1) / 100; s_up = s_ms + 100; }
+        int ms;
+        double px, py;
+        if (sscanf(e, "tap:%d:%lf:%lf", &ms, &px, &py) == 3) { s_px = (int)(px * (DEV_DISP_W - 1) / 100 + 1e-6); s_py = (int)(py * (DEV_DISP_H - 1) / 100 + 1e-6); s_up = s_ms + 100; }
     }
 }
 

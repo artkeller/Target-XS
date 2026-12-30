@@ -1,0 +1,1 @@
+{"probe": true, "target": "esp32", "version": "P1V1R17", "address": "ram", "boards": ["fnk0114b", "fnk0114s"], "file": "probe_esp32_P1V1R17.bin"}

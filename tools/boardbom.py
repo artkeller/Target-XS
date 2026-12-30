@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - what a board is made of (board BOM), and what a board with an image on it is made of (Integration BOM), CycloneDX 1.6
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/boardbom.py boards                          writes boms/<board>-<variant>.cdx.json for each released variant, and docs/BOMS.md
@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tgxs                                                         # noqa: E402
 import variants                                                     # noqa: E402
 
-VERSION = "P1V1R16"
-MAGIC = "TGXS-P1V1R16-20261229"
+VERSION = "P1V1R17"
+MAGIC = "TGXS-P1V1R17-20261230"
 ROOT = tgxs.ROOT
 SUPPLIER = {"name": "secon trust consult", "contact": [{"email": "contact@secon-tc.eu"}]}
 CHIPMAKER = "Espressif Systems (Shanghai) CO LTD"

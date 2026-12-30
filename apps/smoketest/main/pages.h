@@ -1,5 +1,5 @@
 // Target-XS - Smoketest: the two pages with the same content - one drawn directly, one with LVGL
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs_lvgl.h"

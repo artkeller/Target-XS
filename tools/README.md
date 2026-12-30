@@ -1,6 +1,6 @@
 # The tools on the PC
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -10,6 +10,8 @@
 |---|---|
 | `tgxs.py` | check, decide, generate: the centre of it all |
 | `resolve.py` | maps an app's design to each board and judges it |
+| `cleaner.py` | does the code of an app go with its `requires.yaml`? Heals what can be healed, says the rest |
+| `words.py` | the messages in German, for the studio |
 | `preview.py` | the app's screen on every board, as pictures |
 | `preview/` | the stand-ins the preview is compiled with |
 | `live.py` | the app running in the browser, on every board, as one file |
@@ -43,12 +45,13 @@ Two kinds. Tools you call: `tgxs.py`, `resolve.py`, `preview.py`, and `factory.p
 
 ## How it connects
 
-- `build.sh` calls `tgxs.py gen`, then ESP-IDF, then `sizes.py`, `sbom.py` and for an app `boardbom.py`, and with `--all` `sbom_report.py`.
+- `build.sh` calls `cleaner.py`, then `tgxs.py gen`, then ESP-IDF, then `sizes.py`, `sbom.py` and for an app `boardbom.py`, and with `--all` `sbom_report.py`.
 - Only `factory.py` opens a serial port, and only while a command runs.
 
 ## If you change something
 
 - Each file says in its first lines what it does and how it is called.
+- A new or changed message of `resolve.py`: its German line in `words.py`; `tests/test_cleaner.py` looks for it.
 - A new library in an image: `sbom.py` stops when it does not know a ready-made library. Say in `sbom_parts.yaml` whose it is.
 - A new part on a board: `boards/esp32/parts.yaml`, then `python tools/boardbom.py boards`.
 - `tests/run_tests.sh`; for `factory.py` above all `tests/test_factory_qemu.py`.

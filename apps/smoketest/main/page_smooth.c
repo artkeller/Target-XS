@@ -1,8 +1,9 @@
 // Target-XS - Smoketest, page 2: the same content with LVGL
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
-// Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout.
+// Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout. A region a board does
+// not have (when: imu) is written like any other: it is empty there and stays hidden.
 #include <string.h>
 #include "pages.h"
 
@@ -67,12 +68,8 @@ lv_obj_t* smooth_screen(void) {
     text(APP_R_VERSION, APP_F_VERSION, LV_TEXT_ALIGN_CENTER, C_DIM, "Target-XS " TGXS_VERSION " " DEV_STATUS "  2/2");
     s_check = text(APP_R_CHECK, APP_F_CHECK, LV_TEXT_ALIGN_CENTER, C_OK, "");
     bars();
-#if APP_HAS_RTC
     s_line[LINE_RTC] = text(APP_R_RTC, APP_F_RTC, LV_TEXT_ALIGN_LEFT, C_FG, "");
-#endif
-#if APP_HAS_IMU
     s_line[LINE_IMU] = text(APP_R_IMU, APP_F_IMU, LV_TEXT_ALIGN_LEFT, C_FG, "");
-#endif
     s_line[LINE_TOUCH] = text(APP_R_TOUCH, APP_F_TOUCH, LV_TEXT_ALIGN_LEFT, C_FG, "");
     s_line[LINE_OUT] = text(APP_R_OUT, APP_F_OUT, LV_TEXT_ALIGN_LEFT, C_FG, "");
     text(APP_R_COPYRIGHT, APP_F_COPYRIGHT, LV_TEXT_ALIGN_LEFT, C_DIM, APP_COPYRIGHT);

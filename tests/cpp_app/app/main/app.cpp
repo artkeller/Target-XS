@@ -1,5 +1,5 @@
 // Target-XS - C++ test app: a worker counts every millisecond on the other core; the screen shows it
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <cstdio>
 #include "counter.h"
@@ -34,10 +34,8 @@ static void work() {
 static void send(lv_event_t*) {
     uint8_t n = 100;
     if (tgxs_put(&s_in, &n)) lv_label_set_text_fmt(s_send, "sent %d", ++s_sent);
-#if APP_FEAT_SOUND
     static const snd_step_t hello[] = {{40, 30, 0}, {120, 0, 4}};
     snd_pattern(hello, 2, true);
-#endif
 }
 
 static bool swallow() { return s_value < 200; }       // the first moment after the start takes no touch
@@ -76,10 +74,8 @@ static void tick() {
     lv_label_set_text_fmt(s_note, "worker %d ms behind", behind);
     static int n;
     if (n++ % 20 == 0) printf("count %u, behind %d ms; partition %u KB\n", (unsigned)s_value, behind, (unsigned)(tgxs_mem().app_size / 1024));
-#if APP_FEAT_MULTITOUCH
     touch_point_t t[5];
     if (touch_points(t, 5) > 1) printf("two fingers\n");
-#endif
 }
 
 extern "C" void app_main(void) {

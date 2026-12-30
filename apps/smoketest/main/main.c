@@ -1,10 +1,11 @@
 // Target-XS - Smoketest app: shows that a board is what its board file says, and that each part moves
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board, and the example of how an app uses Target-XS. It knows no pin, no chip and no size:
 //   - what it needs and can use is in requires.yaml. Display, backlight and touch are required; sound, LED, motion
-//     sensor, RTC and battery voltage are built in only where the board has them (#if APP_FEAT_...);
+//     sensor, RTC and battery voltage are built in only where the board has them. The code does not ask for that: what a
+//     board lacks does nothing. Where a line shall read differently then, a plain if (APP_FEAT_...) says so;
 //   - its layout is not decided here: tools/resolve.py maps the designs in requires.yaml to the board and writes them
 //     into devapp.h; the pages draw from it;
 //   - tgxs_start() checks the board, starts every part and returns only when the app may go on; tgxs_lvgl_run() runs it.
@@ -31,17 +32,12 @@ static void say_touch(void) {
 static void line_out(void) {
     char b[48];
     int n = snprintf(b, sizeof b, "BL %s", bl_dimmable() ? "ramp" : "on/off");
-#if APP_FEAT_LED
-    n += snprintf(b + n, sizeof b - n, "  LED cycle");
-#endif
-#if APP_FEAT_SOUND
-    n += snprintf(b + n, sizeof b - n, "  sound %s", snd_default_on() ? "on" : "off");
-#endif
+    if (APP_FEAT_LED) n += snprintf(b + n, sizeof b - n, "  LED cycle");
+    if (APP_FEAT_SOUND) n += snprintf(b + n, sizeof b - n, "  sound %s", snd_default_on() ? "on" : "off");
     (void)n;
     s_page->line(LINE_OUT, b, NORMAL);
 }
 
-#if APP_FEAT_IMU
 static void line_imu(void) {
     char b[48];
     float x, y, z;
@@ -51,9 +47,7 @@ static void line_imu(void) {
     s_page->line(LINE_IMU, b, NORMAL);
     if (n++ % 10 == 0) printf("%s\n", b);       // every 5 s on the console as well
 }
-#endif
 
-#if APP_FEAT_RTC
 // One line in turns of eight seconds: the time, read from the RTC and orange when it cannot be relied on; two seconds
 // whether the RTC battery holds, as soon as that is known; two seconds the lithium battery, where something measures it.
 static void line_rtc(void) {
@@ -68,17 +62,12 @@ static void line_rtc(void) {
         s_page->line(LINE_RTC, b, good ? NORMAL : BAD);
     }
 }
-#endif
 
 static void lines(void) {
     line_out();
     s_page->line(LINE_TOUCH, s_touch, NORMAL);
-#if APP_FEAT_IMU
-    line_imu();
-#endif
-#if APP_FEAT_RTC
-    line_rtc();
-#endif
+    if (APP_FEAT_IMU) line_imu();
+    if (APP_FEAT_RTC) line_rtc();
 }
 
 // LVGL has finished a picture. The direct page draws over the empty one LVGL has just put there; from then on nothing on
@@ -97,20 +86,21 @@ static void change_page(void) {
     lv_screen_load(s_page == &DIRECT ? s_direct : s_smooth);
 }
 
+// where the bars of the page on the screen begin; what is above them is the top. Each page has a place of its own for them.
+static int bars_y(void) { return s_page == &DIRECT ? APP_FLEX_Y0 : APP_R_BARS.y; }
+
 // a finger on either screen: on the top it changes the page when it is lifted, elsewhere the dot follows it
 static void finger(lv_event_t* e) {
     static bool top;
     lv_point_t p;
     lv_indev_get_point(lv_indev_active(), &p);
     if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
-        top = p.y < APP_R_BARS.y;
+        top = p.y < bars_y();
         printf("touch x %d y %d\n", (int)p.x, (int)p.y);
-#if APP_FEAT_SOUND
         if (snd_default_on()) snd_beep(25);
-#endif
     }
     if (lv_event_get_code(e) == LV_EVENT_RELEASED) {
-        if (top && p.y < APP_R_BARS.y) change_page();
+        if (top && p.y < bars_y()) change_page();
     } else if (!top) {
         s_page->dot(p.x, p.y);
         snprintf(s_touch, sizeof s_touch, "touch x %d y %d", (int)p.x, (int)p.y);
@@ -148,11 +138,9 @@ static void create(void) {
 
 static void tick(void) {
     if (!s_fresh) lines();
-#if APP_FEAT_LED
     static int led;
     led = (led + 1) % 4;
     led_set(led == 1, led == 2, led == 3);
-#endif
 }
 
 void app_main(void) {

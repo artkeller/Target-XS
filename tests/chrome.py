@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - drives a headless Chrome or Chromium for the tests: open a page, tap, ask it something
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Speaks the DevTools protocol over a WebSocket of its own: nothing to install. Real time, real taps."""
 import base64

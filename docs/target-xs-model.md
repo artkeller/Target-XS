@@ -1,8 +1,8 @@
 # The Target-XS model
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
-**What this file is.** The complete description of Target-XS P1V1R16 for someone - a person or an AI - who writes an app for
+**What this file is.** The complete description of Target-XS P1V1R17 for someone - a person or an AI - who writes an app for
 it without having the repository at hand. It is made by `tools/mkmodel.py` from the sources of this release: the interfaces, the
 tables and the example below are the real files, not a retelling. Where this file and your general knowledge of ESP32 boards
 disagree, this file is right. What is not in it does not exist: do not invent functions, macros, fonts or capabilities.
@@ -59,7 +59,7 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `ui` | for LVGL | `lvgl`, or `draw` (the default: `disp_fill` and `disp_text` only, no LVGL in the image) |
 | `copyright` | for LVGL | the line the app shows at the bottom left, as `APP_COPYRIGHT` |
 | `requires` | yes | capabilities without which the app makes no sense; always at least `[display, backlight, touch]` |
-| `optional` | no | capabilities the app uses where they are; each one inside `#if APP_FEAT_<NAME>` in the code |
+| `optional` | no | capabilities the app uses where they are. The code uses them without asking: on a board without the part its functions do nothing |
 | `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
 | `note` | no | text |
 | `design` | for LVGL | the basic design, section 6 |
@@ -119,7 +119,7 @@ report of what the app takes, `<image>.size.md`: flash by part and font, fixed m
 The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
 asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.
 
-On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `#if APP_FEAT_PSRAM`.
+On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `if (APP_FEAT_PSRAM)`.
 
 ## 6 Design and resolver
 
@@ -131,8 +131,9 @@ design:
   kind: regions
   min_px: {short: 240, long: 320}         # the least resolution the design works on
   portrait:
-    - {name: time, x: 4, y: 12, w: 92, h: 30, text: {longest: "00:00:00"}}
-    - {name: ok,   x: 60, y: 70, w: 36, h: 14, touch: edge, text: {longest: "Save", group: buttons}}
+    - {name: head, x: 4, w: 92, h: 10, show: "Alarm clock", align: center}
+    - {name: time, gap: 2, x: 4, w: 92, h: rest, text: {longest: "00:00:00"}}
+    - {name: ok,   x: 60, w: 36, h: 14, touch: edge, text: {longest: "Save", group: buttons}}
   landscape:
     - ...
   ergonomics: {profile: handheld, mode: report}
@@ -141,9 +142,11 @@ design:
 | key of a region | meaning |
 |---|---|
 | `name` | `a-z 0-9 _`; becomes `APP_R_<NAME>`, `APP_F_<NAME>`, `APP_HAS_<NAME>` |
-| `x`, `y`, `w`, `h` | percent of the screen; `x + w` and `y + h` at most 100 |
+| `x`, `w`, `h` | percent of the screen; `x + w` at most 100, all heights of a page together at most 100. `h: rest` (one per page): what the others leave |
+| `y`, `gap` | `y` is not needed: a region stands below the one before it, `gap` percent of the height further down. `y: same`: beside the one before it. A number fixes the place |
+| `show` | a fixed text, shown without any code; with `align` (`left`, `center`, `right`) and `color` (`"#ffb000"`). Do not write into such a region |
 | `page` | regions of one page must not overlap; those of different pages may. Default: `main`. One page is one LVGL screen or tab |
-| `when` | a capability: the region exists only where it is built in, else `APP_HAS_<NAME>` is 0 and its other macros do not exist |
+| `when` | a capability: the region is there only where the part is built in; elsewhere it is empty, 0 wide, and what the app writes into it stays invisible. Its place stays free |
 | `text.longest` | the widest text the region will ever show; the resolver takes the largest font it fits in. Too short here means cut off on the board |
 | `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
@@ -151,7 +154,7 @@ design:
 | `text.font` | a font family of the app's own (`fonts:` in the manifest); without it the fonts of section 7 |
 | `keys` | `{cols: 4, rows: 5, gap: 1}`: a field of equal keys instead of one region per key; needs `touch`. `text.longest` is then the widest label of a key; `gap` is in percent of the screen's shorter side |
 | `flow` | `{chars: 24}`: running text that scrolls, instead of `text`; `chars` is what a line holds at least, also in the largest size |
-| `touch` | `center`, `edge` or `corner`: a touch target and where it lies; at least 7 mm (center), 9 mm (edge), 12 mm (corner) in its smaller dimension |
+| `touch` | `center`, `edge` or `corner`: a check, not a switch: a finger has to hit here, so the smaller dimension must be at least 7 mm (center), 9 mm (edge), 12 mm (corner). It changes neither the look nor what a tap does (that is code) |
 
 A region is refused when it reaches beyond the screen, overlaps another of its page, or holds a text that does not fit even in the
 smallest font. A region without `text` has a place but no font: for a list, a chart, a roller.
@@ -182,6 +185,7 @@ What the app gets (example: `ws43b`, the app of section 12):
 #define APP_HAS_COPYRIGHT            1
 #define APP_R_COPYRIGHT              ((tgxs_rect_t){16, 446, 768, 29})
 #define APP_F_COPYRIGHT              (&tgxs_text_14)
+#define APP_SHOWS                    0
 #define APP_ERGO_VERDICT             "ok"
 #define APP_ERGO_APPROVED            1
 #define APP_ERGO_OPEN                0
@@ -255,13 +259,14 @@ itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a s
 
 ```c
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
 // What a board has is decided before the build: APP_FEAT_<CAPABILITY> is 1 where the app asks for the capability
-// and the board has it, else 0 - and then the functions of that part do not exist. So every use of an optional
-// part stands inside "#if APP_FEAT_...". Whether a built-in part answers is told at run time by tgxs_part().
+// and the board has it, else 0. An app needs no "#if" for it: the functions of a part that is not built in are here
+// all the same and do nothing, at no cost. Where the app wants to say something else then, a plain "if (APP_FEAT_LED)"
+// does. Whether a built-in part answers is told at run time by tgxs_part().
 //
 // Generated for app and board, usable by the app:
 //   APP_NAME, APP_VERSION, APP_COPYRIGHT        texts from the app's manifest
@@ -316,22 +321,30 @@ void bl_set(int percent);           // 0..100; a backlight that cannot be dimmed
 bool bl_dimmable(void);
 
 // ---- sound and LED ------------------------------------------------------------------------------------------
-#if APP_FEAT_SOUND
 // Sound never waits: these return at once, a task of the board plays. A step: on for on_ms, then silent for off_ms. With
 // flutter_ms the sound is switched on and off in this rhythm while it is "on" (0: steady; the board has a least value).
 // A pattern (up to 64 steps, copied) is not played while another one is - unless it is urgent: then it cuts in.
 typedef struct { uint16_t on_ms, off_ms, flutter_ms; } snd_step_t;
+#if APP_FEAT_SOUND
 bool snd_pattern(const snd_step_t* steps, int n, bool urgent);     // false: not played, another pattern is running
 void snd_beep(int ms);              // one steady step, not urgent
 bool snd_default_on(void);          // the board file's word on whether sound is on without being asked for
+#else
+static inline bool snd_pattern(const snd_step_t* steps, int n, bool urgent) { (void)steps; (void)n; (void)urgent; return false; }
+static inline void snd_beep(int ms) { (void)ms; }
+static inline bool snd_default_on(void) { return false; }
 #endif
 #if APP_FEAT_LED
 void led_set(int r, int g, int b);  // 0 or 1 each
+#else
+static inline void led_set(int r, int g, int b) { (void)r; (void)g; (void)b; }
 #endif
 
 // ---- motion sensor: acceleration in g ------------------------------------------------------------------------
 #if APP_FEAT_IMU
-bool imu_read(float* x, float* y, float* z);
+bool imu_read(float* x, float* y, float* z);         // false: no answer, or no sensor on this board
+#else
+static inline bool imu_read(float* x, float* y, float* z) { *x = *y = *z = 0; return false; }
 #endif
 
 // ---- time: timekeep.h --------------------------------------------------------------------------------------------
@@ -345,10 +358,12 @@ void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale)
 bool touch_read(int* x, int* y);    // a finger is down, at these pixels
 
 // ---- more than one finger ------------------------------------------------------------------------------------------
-#if APP_FEAT_MULTITOUCH
 // The fingers of the last reading - touch_read(), or the one LVGL makes some 30 times a second. Returns how many.
 typedef struct { int x, y; } touch_point_t;
+#if APP_FEAT_MULTITOUCH
 int touch_points(touch_point_t* out, int max);
+#else
+static inline int touch_points(touch_point_t* out, int max) { (void)out; (void)max; return 0; }
 #endif
 
 #ifdef __cplusplus
@@ -360,7 +375,7 @@ Work beside the screen, `tgxs_worker.h`:
 
 ```c
 // Target-XS - work beside the screen: one task on the other core, and rings to hand things over
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // For what cannot wait for the screen or would hold it up: an emulation in real time, a long calculation. The worker runs
@@ -397,7 +412,7 @@ bool tgxs_get(tgxs_ring_t* r, void* item);              // false: empty
 
 ```c
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -428,10 +443,19 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) __attr
 // swallowed - for the first touch of a dark screen, which shall wake it and press nothing. NULL: no filter.
 void tgxs_touch_filter(bool (*swallow)(void));
 
-// Puts an object onto its region: position and size.
+#ifndef APP_SHOWS
+#define APP_SHOWS 0
+#endif
+// The fixed texts of requires.yaml (show:) of the page that has a region at r, once per screen. tgxs_place() calls it.
+void tgxs_shows(lv_obj_t* screen, tgxs_rect_t r);
+
+// Puts an object onto its region: position and size. A region this board does not have (when:) is 0 wide: the object is
+// there, but hidden - so the app needs no "#if APP_HAS_...".
 static inline void tgxs_place(lv_obj_t* o, tgxs_rect_t r) {
+    if (APP_SHOWS) tgxs_shows(lv_obj_get_screen(o), r);
     lv_obj_set_pos(o, r.x, r.y);
     lv_obj_set_size(o, r.w, r.h);
+    if (r.w <= 0) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
 // A label on its region: this font, the text in the middle of the region, long text ends in dots.
@@ -517,7 +541,7 @@ bool tk_local_text(char* out, int n);
 bool bat_text(char* out, int n);
 ```
 
-It may stand outside `#if APP_FEAT_BATTERY`: a board without the capability can have a battery gauge its user added.
+It works without `battery` in the manifest: a board without the capability can have a battery gauge its user added.
 
 Settings: `tgxs_load()` and `tgxs_save()`. Keep them in one struct with a version field first; a struct that has changed its size is not
 loaded, so the app starts with its defaults:
@@ -541,7 +565,7 @@ page 2; page 1 is there to compare, and for boards on which LVGL itself is in do
 | start | `tgxs_start()`, `tgxs_lvgl_run()` | board check, buses, clock, display, touch and its calibration; it returns only on the right board |
 | build a page | `smooth_screen()` | every place and font is a macro the resolver wrote: `APP_R_NAME`, `APP_F_NAME` |
 | the copyright line | `APP_R_COPYRIGHT`, `APP_F_COPYRIGHT` | bottom left, micro type, `APP_COPYRIGHT` as the text |
-| optional parts | `#if APP_FEAT_SOUND`, `_LED`, `_IMU`, `_RTC`; `#if APP_HAS_IMU` | around the function, its call and its line on the screen alike |
+| optional parts | `snd_pattern()`, `led_set()`, `imu_read()`; `if (APP_FEAT_IMU)` | used without asking, a missing part does nothing; a plain `if` only where the content differs. No `#if` anywhere |
 | a part that does not answer | `tgxs_part("touch")`, `imu_read()` | said on the screen; the app goes on |
 | no time | `line_rtc()` | orange, with the remedy, never a wrong time |
 | what changes | `tick()`, `line()` in page_smooth.c | nothing blocks; a label is set only when its text has changed |
@@ -551,7 +575,7 @@ page 2; page 1 is there to compare, and for boards on which LVGL itself is in do
 
 ```yaml
 # Target-XS - what the smoke test app needs from a board, and its basic design
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -564,31 +588,39 @@ note: >
   A board without touch is not a board for this app: it is skipped at build time, with the reason, and has
   no image in the release. A battery gauge a user added (catalog/options) is used when the board's profile names it. Sound, LED, motion sensor and RTC are built in only where the board has them.
 
-# Page 2, with LVGL: the same content as regions, in percent of the screen. The resolver picks the largest font each
-# text fits in; the copyright line gets the micro type by itself.
+# Page 2, with LVGL: the same content as regions, in percent of the screen (x and w of its width, h and gap of its height).
+# This is the place to change the page: move, resize, take away, bind to a part of the board. The code need not know.
+#   h, w        the resolver takes the largest font in which "longest" fits; a font size stands nowhere
+#   y           not needed: a region stands below the one before it. gap: space above. y: same: beside the one before it
+#   h: rest     takes what the others leave
+#   when: imu   only on boards with this part; its place stays free on the others
+#   group       these regions get one font: the smallest any of them needs
+#   touch       a check, not a switch: is the region large enough for a finger? center asks for 7 mm, edge for 9, corner for 12.
+#               The picture stays the same, the verdict under the board changes. What a tap does is in the code
+#   show: "..." a fixed text, without code; with align: and color: if wanted
 design:
   kind: regions
-  min_px: {short: 240, long: 320}
+  min_px: {short: 240, long: 320}       # the least screen; short is the shorter side, whichever way the board stands
   portrait:
-    - {name: name,      x: 4, y: 0.5,  w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}
-    - {name: version,   x: 3, y: 13,   w: 94, h: 5.8,  text: {longest: "Target-XS P1V1R16 tested  2/2", group: head}}
-    - {name: check,     x: 3, y: 18.8, w: 94, h: 5.8,  text: {longest: "board check passed: fnk0114b", group: head}}
-    - {name: bars,      x: 0, y: 25,   w: 100, h: 42, touch: center}
-    - {name: touch,     x: 3, y: 68,   w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
-    - {name: out,       x: 3, y: 74.6, w: 94, h: 6.6, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
-    - {name: imu,       x: 3, y: 81.2, w: 94, h: 6.6, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
-    - {name: rtc,       x: 3, y: 87.8, w: 94, h: 6.6, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
-    - {name: copyright, x: 3, y: 95.4, w: 95.5, h: 4.4}
+    - {name: name,      gap: 0.5, x: 4, w: 92, h: 12.5, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B", lines: 2}}   # h: 7 mm for a finger on the smallest board; x: clear of the corner marks
+    - {name: version,   x: 3, w: 94, h: 5.8, text: {longest: "Target-XS P1V1R17 tested  2/2", group: head}}                                  # 3 % free at the left and the right
+    - {name: check,     x: 3, w: 94, h: 5.8, text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: bars,      gap: 0.4, x: 0, w: 100, h: rest, touch: center}
+    - {name: touch,     gap: 1, x: 3, w: 94, h: 6.6, text: {longest: "touch the bars - top: page 1", group: lines}}
+    - {name: out,       x: 3, w: 94, h: 6.6, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
+    - {name: imu,       x: 3, w: 94, h: 6.6, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
+    - {name: rtc,       x: 3, w: 94, h: 6.6, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
+    - {name: copyright, gap: 1, x: 3, w: 95.5, h: 4.6}                    # w: the line is 229 px wide in the smallest font, and 240 px have to do
   landscape:
-    - {name: name,      x: 3, y: 0.5,  w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}
-    - {name: version,   x: 3, y: 13.1, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R16 tested  2/2", group: head}}
-    - {name: check,     x: 3, y: 19.5, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
-    - {name: bars,      x: 0, y: 27,   w: 100, h: 42, touch: center}
-    - {name: touch,     x: 2, y: 70,   w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
-    - {name: imu,       x: 50, y: 70,  w: 48, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
-    - {name: out,       x: 2, y: 78,   w: 96, h: 8, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
-    - {name: rtc,       x: 2, y: 86,   w: 96, h: 8, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
-    - {name: copyright, x: 2, y: 94.4, w: 96, h: 5}
+    - {name: name,      gap: 0.5, x: 3, w: 94, h: 12.6, touch: center, text: {longest: "Freenove ESP32 Display 2.8\" FNK0114B"}}             # h: 7 mm for a finger
+    - {name: version,   x: 3, w: 94, h: 6.4, text: {longest: "Target-XS P1V1R17 tested  2/2", group: head}}
+    - {name: check,     x: 3, w: 94, h: 6.4, text: {longest: "board check passed: fnk0114b", group: head}}
+    - {name: bars,      gap: 1.1, x: 0, w: 100, h: rest, touch: center}
+    - {name: touch,     gap: 1, x: 2, w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
+    - {name: imu,       y: same, x: 50, w: 48, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
+    - {name: out,       x: 2, w: 96, h: 8, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
+    - {name: rtc,       x: 2, w: 96, h: 8, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
+    - {name: copyright, gap: 0.4, x: 2, w: 96, h: 5.6}
   ergonomics: {profile: handheld, mode: report}
 
 # Page 1, drawn directly with an 8 x 16 font. Its basic design, on an abstract screen of 240 x 320: the app knows its proportions and the least
@@ -622,12 +654,13 @@ design_rows:
 
 ```c
 // Target-XS - Smoketest app: shows that a board is what its board file says, and that each part moves
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One program for every board, and the example of how an app uses Target-XS. It knows no pin, no chip and no size:
 //   - what it needs and can use is in requires.yaml. Display, backlight and touch are required; sound, LED, motion
-//     sensor, RTC and battery voltage are built in only where the board has them (#if APP_FEAT_...);
+//     sensor, RTC and battery voltage are built in only where the board has them. The code does not ask for that: what a
+//     board lacks does nothing. Where a line shall read differently then, a plain if (APP_FEAT_...) says so;
 //   - its layout is not decided here: tools/resolve.py maps the designs in requires.yaml to the board and writes them
 //     into devapp.h; the pages draw from it;
 //   - tgxs_start() checks the board, starts every part and returns only when the app may go on; tgxs_lvgl_run() runs it.
@@ -654,17 +687,12 @@ static void say_touch(void) {
 static void line_out(void) {
     char b[48];
     int n = snprintf(b, sizeof b, "BL %s", bl_dimmable() ? "ramp" : "on/off");
-#if APP_FEAT_LED
-    n += snprintf(b + n, sizeof b - n, "  LED cycle");
-#endif
-#if APP_FEAT_SOUND
-    n += snprintf(b + n, sizeof b - n, "  sound %s", snd_default_on() ? "on" : "off");
-#endif
+    if (APP_FEAT_LED) n += snprintf(b + n, sizeof b - n, "  LED cycle");
+    if (APP_FEAT_SOUND) n += snprintf(b + n, sizeof b - n, "  sound %s", snd_default_on() ? "on" : "off");
     (void)n;
     s_page->line(LINE_OUT, b, NORMAL);
 }
 
-#if APP_FEAT_IMU
 static void line_imu(void) {
     char b[48];
     float x, y, z;
@@ -674,9 +702,7 @@ static void line_imu(void) {
     s_page->line(LINE_IMU, b, NORMAL);
     if (n++ % 10 == 0) printf("%s\n", b);       // every 5 s on the console as well
 }
-#endif
 
-#if APP_FEAT_RTC
 // One line in turns of eight seconds: the time, read from the RTC and orange when it cannot be relied on; two seconds
 // whether the RTC battery holds, as soon as that is known; two seconds the lithium battery, where something measures it.
 static void line_rtc(void) {
@@ -691,17 +717,12 @@ static void line_rtc(void) {
         s_page->line(LINE_RTC, b, good ? NORMAL : BAD);
     }
 }
-#endif
 
 static void lines(void) {
     line_out();
     s_page->line(LINE_TOUCH, s_touch, NORMAL);
-#if APP_FEAT_IMU
-    line_imu();
-#endif
-#if APP_FEAT_RTC
-    line_rtc();
-#endif
+    if (APP_FEAT_IMU) line_imu();
+    if (APP_FEAT_RTC) line_rtc();
 }
 
 // LVGL has finished a picture. The direct page draws over the empty one LVGL has just put there; from then on nothing on
@@ -720,20 +741,21 @@ static void change_page(void) {
     lv_screen_load(s_page == &DIRECT ? s_direct : s_smooth);
 }
 
+// where the bars of the page on the screen begin; what is above them is the top. Each page has a place of its own for them.
+static int bars_y(void) { return s_page == &DIRECT ? APP_FLEX_Y0 : APP_R_BARS.y; }
+
 // a finger on either screen: on the top it changes the page when it is lifted, elsewhere the dot follows it
 static void finger(lv_event_t* e) {
     static bool top;
     lv_point_t p;
     lv_indev_get_point(lv_indev_active(), &p);
     if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
-        top = p.y < APP_R_BARS.y;
+        top = p.y < bars_y();
         printf("touch x %d y %d\n", (int)p.x, (int)p.y);
-#if APP_FEAT_SOUND
         if (snd_default_on()) snd_beep(25);
-#endif
     }
     if (lv_event_get_code(e) == LV_EVENT_RELEASED) {
-        if (top && p.y < APP_R_BARS.y) change_page();
+        if (top && p.y < bars_y()) change_page();
     } else if (!top) {
         s_page->dot(p.x, p.y);
         snprintf(s_touch, sizeof s_touch, "touch x %d y %d", (int)p.x, (int)p.y);
@@ -771,11 +793,9 @@ static void create(void) {
 
 static void tick(void) {
     if (!s_fresh) lines();
-#if APP_FEAT_LED
     static int led;
     led = (led + 1) % 4;
     led_set(led == 1, led == 2, led == 3);
-#endif
 }
 
 void app_main(void) {
@@ -788,7 +808,7 @@ void app_main(void) {
 
 ```c
 // Target-XS - Smoketest: the two pages with the same content - one drawn directly, one with LVGL
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include "tgxs_lvgl.h"
@@ -821,10 +841,11 @@ lv_obj_t* smooth_screen(void);
 
 ```c
 // Target-XS - Smoketest, page 2: the same content with LVGL
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
-// Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout.
+// Places and fonts are the regions of requires.yaml: APP_R_... and APP_F_... Nothing here decides a layout. A region a board does
+// not have (when: imu) is written like any other: it is empty there and stays hidden.
 #include <string.h>
 #include "pages.h"
 
@@ -889,12 +910,8 @@ lv_obj_t* smooth_screen(void) {
     text(APP_R_VERSION, APP_F_VERSION, LV_TEXT_ALIGN_CENTER, C_DIM, "Target-XS " TGXS_VERSION " " DEV_STATUS "  2/2");
     s_check = text(APP_R_CHECK, APP_F_CHECK, LV_TEXT_ALIGN_CENTER, C_OK, "");
     bars();
-#if APP_HAS_RTC
     s_line[LINE_RTC] = text(APP_R_RTC, APP_F_RTC, LV_TEXT_ALIGN_LEFT, C_FG, "");
-#endif
-#if APP_HAS_IMU
     s_line[LINE_IMU] = text(APP_R_IMU, APP_F_IMU, LV_TEXT_ALIGN_LEFT, C_FG, "");
-#endif
     s_line[LINE_TOUCH] = text(APP_R_TOUCH, APP_F_TOUCH, LV_TEXT_ALIGN_LEFT, C_FG, "");
     s_line[LINE_OUT] = text(APP_R_OUT, APP_F_OUT, LV_TEXT_ALIGN_LEFT, C_FG, "");
     text(APP_R_COPYRIGHT, APP_F_COPYRIGHT, LV_TEXT_ALIGN_LEFT, C_DIM, APP_COPYRIGHT);
@@ -927,7 +944,7 @@ const page_t SMOOTH = {draw, line, dot};
 
 ```c
 // Target-XS - Smoketest, page 1: drawn directly, from the resolved layout (devapp.h)
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Every size and position comes from devapp.h, which tools/resolve.py wrote from the design in rows (requires.yaml,
@@ -1043,6 +1060,7 @@ What the resolver made of both designs for `ws28b` (from `devapp.h`; on another 
 #define APP_F_CHECK                  (&tgxs_text_28)
 #define APP_HAS_BARS                 1
 #define APP_R_BARS                   ((tgxs_rect_t){0, 160, 480, 269})
+#define APP_F_BARS                   APP_F_BASE
 #define APP_HAS_TOUCH                1
 #define APP_R_TOUCH                  ((tgxs_rect_t){14, 435, 452, 42})
 #define APP_F_TOUCH                  (&tgxs_text_24)
@@ -1056,8 +1074,9 @@ What the resolver made of both designs for `ws28b` (from `devapp.h`; on another 
 #define APP_R_RTC                    ((tgxs_rect_t){14, 562, 452, 42})
 #define APP_F_RTC                    (&tgxs_text_24)
 #define APP_HAS_COPYRIGHT            1
-#define APP_R_COPYRIGHT              ((tgxs_rect_t){14, 611, 459, 28})
+#define APP_R_COPYRIGHT              ((tgxs_rect_t){14, 611, 459, 29})
 #define APP_F_COPYRIGHT              (&tgxs_text_18)
+#define APP_SHOWS                    0
 // the page drawn directly (design_rows)
 #define APP_SCALE                    2
 #define APP_LINE_H                   34
@@ -1086,7 +1105,7 @@ tests of this release.
 
 ```yaml
 # Target-XS - test app with ui: lvgl: what the emulator, the preview and the build are tried with
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: lvgl_app
 name: LVGL test app
@@ -1117,7 +1136,7 @@ design:
 
 ```c
 // Target-XS - test app with ui: lvgl: a value that changes, a button that counts, both kept over a restart
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"
@@ -1172,7 +1191,7 @@ void app_main(void) {
 
 ```yaml
 # Target-XS - test app in C++: a shared core outside main/, a worker, a ring, sound patterns, a QR code, an image
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: cpp_app
 name: C++ test app
@@ -1206,7 +1225,7 @@ design:
 
 ```cpp
 // Target-XS - C++ test app: the shared core, without any board or screen in it
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #pragma once
 #include <cstdint>
@@ -1225,7 +1244,7 @@ class Counter {
 
 ```cpp
 // Target-XS - C++ test app: a worker counts every millisecond on the other core; the screen shows it
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <cstdio>
 #include "counter.h"
@@ -1260,10 +1279,8 @@ static void work() {
 static void send(lv_event_t*) {
     uint8_t n = 100;
     if (tgxs_put(&s_in, &n)) lv_label_set_text_fmt(s_send, "sent %d", ++s_sent);
-#if APP_FEAT_SOUND
     static const snd_step_t hello[] = {{40, 30, 0}, {120, 0, 4}};
     snd_pattern(hello, 2, true);
-#endif
 }
 
 static bool swallow() { return s_value < 200; }       // the first moment after the start takes no touch
@@ -1302,10 +1319,8 @@ static void tick() {
     lv_label_set_text_fmt(s_note, "worker %d ms behind", behind);
     static int n;
     if (n++ % 20 == 0) printf("count %u, behind %d ms; partition %u KB\n", (unsigned)s_value, behind, (unsigned)(tgxs_mem().app_size / 1024));
-#if APP_FEAT_MULTITOUCH
     touch_point_t t[5];
     if (touch_points(t, 5) > 1) printf("two fingers\n");
-#endif
 }
 
 extern "C" void app_main(void) {
@@ -1318,7 +1333,7 @@ extern "C" void app_main(void) {
 
 ```c
 // Target-XS - C++ test app: a picture as an array in the flash, 8 x 8 points in RGB565
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 
@@ -1340,7 +1355,7 @@ on the size of the keys on the 2.8 inch boards.
 
 ```yaml
 # Target-XS - test app: a field of keys, running text with zoom steps, a font and an approved deviation of its own
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: keys_app
 name: Keys and running text
@@ -1373,7 +1388,7 @@ design:
 
 ```c
 // Target-XS - test app: hexadecimal keys, and a page of running text in several sizes
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include "tgxs_lvgl.h"
@@ -1488,7 +1503,9 @@ off as findings. In the studio time is real, the finger is the mouse, and the ap
   derived from the font: `lv_font_get_line_height(APP_F_BASE) / 2`.)
 - `#if` on `DEV_ID`, `DEV_DISP_W` or a chip. `DEV_` macros other than `DEV_ID`, `DEV_NAME` and `DEV_STATUS` as texts are not for apps.
 - A `longest` text that is not the longest: dates, weekdays and months in the app's language, two-digit values, units, "no time".
-- An optional part used without `#if APP_FEAT_...`: it does not link on a board without it.
+- `#if APP_FEAT_...` or `#if APP_HAS_...` around code: not needed, and it hides mistakes on the boards you do not look at. Use a part and write into a
+  region without asking. A plain `if (APP_FEAT_...)` only where the app shows or does something else without the part.
+- A part used in the code and missing in `requires:` and `optional:`: it does nothing on any board. The build says so.
 - Tasks, queues, mutexes, `vTaskDelay()` or `tgxs_wait()` in the screen's part of an app: `create`, `tick` and callbacks run in one task and return at
   once. The one task an app may have besides is `tgxs_worker()`, and it touches neither LVGL nor the display.
 - A worker without `tgxs_wait()`: the watchdog reports it. A worker where an `lv_timer` would do: leave it out.

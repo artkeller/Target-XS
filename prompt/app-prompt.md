@@ -1,6 +1,6 @@
 # App prompt for Target-XS
 
-<!-- Target-XS P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **For you, the person.** Copy this file, fill in **part B**, leave part A as it is. Give both to the AI: this prompt as the message,
 > `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 75 KB will do. Lines beginning with `>` are for you; the AI may
@@ -28,8 +28,8 @@ If part B contradicts the model, name the contradiction and propose a way; do no
 
 - It runs on every board that has what it requires, from the same sources, with the same look. No board, chip, pin or resolution in the code.
 - `ui: lvgl`. The layout is in `requires.yaml`, as regions, for `portrait` and `landscape`. The code computes no layout.
-- As few requirements as possible; everything the app can do without is optional and stands inside `#if APP_FEAT_...`. What a board does not have
-  is not mentioned on its screen.
+- As few requirements as possible; everything the app can do without is optional. The code uses it without `#if`: a missing part does nothing, a
+  region with `when:` is empty there. What a board does not have is not mentioned on its screen.
 - Every state has a picture: normal, no time yet, a part that does not answer, first start without settings.
 - Nothing wrong is shown: no invented time, no sample values, no placeholders.
 - Text is legible at arm's length and touch targets are large enough: no *fail* in the verdict. One finger is enough for everything; what
@@ -66,7 +66,7 @@ Go through this list for step 2 and give the result as a short table, with what 
 - each region: inside the screen, no overlap on its page, the same names in both layouts;
 - each `longest` text: really the longest (longest weekday, longest month, two-digit values, every language of the app);
 - each `APP_R_`, `APP_F_`, `APP_HAS_`: the region exists; each function of Target-XS: it is in the model with exactly these arguments;
-- each optional part: definition, call and page inside `#if APP_FEAT_...`; the app compiles with all of them 0;
+- each optional part: listed under `optional:`; no `#if` in the code; its line on the screen is a region with `when:`;
 - no time, wrong zone, first start, midnight, change of day and month, change to and from daylight saving time;
 - nothing blocks: no waiting and no long loop in `create`, `tick` or a callback; a worker only where an `lv_timer` cannot do it, and it touches no LVGL;
 - settings: loaded once, saved only after a change by the user.

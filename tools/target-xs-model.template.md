@@ -59,7 +59,7 @@ compiled with `-Wall -Wextra`; it has to be free of warnings.
 | `ui` | for LVGL | `lvgl`, or `draw` (the default: `disp_fill` and `disp_text` only, no LVGL in the image) |
 | `copyright` | for LVGL | the line the app shows at the bottom left, as `APP_COPYRIGHT` |
 | `requires` | yes | capabilities without which the app makes no sense; always at least `[display, backlight, touch]` |
-| `optional` | no | capabilities the app uses where they are; each one inside `#if APP_FEAT_<NAME>` in the code |
+| `optional` | no | capabilities the app uses where they are. The code uses them without asking: on a board without the part its functions do nothing |
 | `sources` | no | further sources outside `main/`: a list of folders (their `.c` and `.cpp`, not deeper) or single files, relative to `requires.yaml`, e.g. `[../core]` for a core shared with another program. Headers beside them are found |
 | `note` | no | text |
 | `design` | for LVGL | the basic design, section 6 |
@@ -93,7 +93,7 @@ report of what the app takes, `<image>.size.md`: flash by part and font, fixed m
 The main task has 7168 bytes of stack; the Smoketest uses at most 4240 of them. Keep large buffers static or on the heap. An app that needs more
 asks for it in the manifest: `stack: 10240`. The log says every 5 s how much was never used.
 
-On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `#if APP_FEAT_PSRAM`.
+On a board with `psram`, `malloc` still gives internal memory; ask for the large and slow one by name, inside `if (APP_FEAT_PSRAM)`.
 
 ## 6 Design and resolver
 
@@ -105,8 +105,9 @@ design:
   kind: regions
   min_px: {short: 240, long: 320}         # the least resolution the design works on
   portrait:
-    - {name: time, x: 4, y: 12, w: 92, h: 30, text: {longest: "00:00:00"}}
-    - {name: ok,   x: 60, y: 70, w: 36, h: 14, touch: edge, text: {longest: "Save", group: buttons}}
+    - {name: head, x: 4, w: 92, h: 10, show: "Alarm clock", align: center}
+    - {name: time, gap: 2, x: 4, w: 92, h: rest, text: {longest: "00:00:00"}}
+    - {name: ok,   x: 60, w: 36, h: 14, touch: edge, text: {longest: "Save", group: buttons}}
   landscape:
     - ...
   ergonomics: {profile: handheld, mode: report}
@@ -115,9 +116,11 @@ design:
 | key of a region | meaning |
 |---|---|
 | `name` | `a-z 0-9 _`; becomes `APP_R_<NAME>`, `APP_F_<NAME>`, `APP_HAS_<NAME>` |
-| `x`, `y`, `w`, `h` | percent of the screen; `x + w` and `y + h` at most 100 |
+| `x`, `w`, `h` | percent of the screen; `x + w` at most 100, all heights of a page together at most 100. `h: rest` (one per page): what the others leave |
+| `y`, `gap` | `y` is not needed: a region stands below the one before it, `gap` percent of the height further down. `y: same`: beside the one before it. A number fixes the place |
+| `show` | a fixed text, shown without any code; with `align` (`left`, `center`, `right`) and `color` (`"#ffb000"`). Do not write into such a region |
 | `page` | regions of one page must not overlap; those of different pages may. Default: `main`. One page is one LVGL screen or tab |
-| `when` | a capability: the region exists only where it is built in, else `APP_HAS_<NAME>` is 0 and its other macros do not exist |
+| `when` | a capability: the region is there only where the part is built in; elsewhere it is empty, 0 wide, and what the app writes into it stays invisible. Its place stays free |
 | `text.longest` | the widest text the region will ever show; the resolver takes the largest font it fits in. Too short here means cut off on the board |
 | `text.lines` | lines the text may be wrapped into, default 1. A `\n` in `longest` is a line break of its own |
 | `text.group` | regions of one group get the same font, the smallest of theirs |
@@ -125,7 +128,7 @@ design:
 | `text.font` | a font family of the app's own (`fonts:` in the manifest); without it the fonts of section 7 |
 | `keys` | `{cols: 4, rows: 5, gap: 1}`: a field of equal keys instead of one region per key; needs `touch`. `text.longest` is then the widest label of a key; `gap` is in percent of the screen's shorter side |
 | `flow` | `{chars: 24}`: running text that scrolls, instead of `text`; `chars` is what a line holds at least, also in the largest size |
-| `touch` | `center`, `edge` or `corner`: a touch target and where it lies; at least {{TOUCH}} in its smaller dimension |
+| `touch` | `center`, `edge` or `corner`: a check, not a switch: a finger has to hit here, so the smaller dimension must be at least {{TOUCH}}. It changes neither the look nor what a tap does (that is code) |
 
 A region is refused when it reaches beyond the screen, overlaps another of its page, or holds a text that does not fit even in the
 smallest font. A region without `text` has a place but no font: for a list, a chart, a roller.
@@ -223,7 +226,7 @@ wrong or invented one. From `timekeep.h`:
 bool bat_text(char* out, int n);
 ```
 
-It may stand outside `#if APP_FEAT_BATTERY`: a board without the capability can have a battery gauge its user added.
+It works without `battery` in the manifest: a board without the capability can have a battery gauge its user added.
 
 Settings: `tgxs_load()` and `tgxs_save()`. Keep them in one struct with a version field first; a struct that has changed its size is not
 loaded, so the app starts with its defaults:
@@ -247,7 +250,7 @@ page 2; page 1 is there to compare, and for boards on which LVGL itself is in do
 | start | `tgxs_start()`, `tgxs_lvgl_run()` | board check, buses, clock, display, touch and its calibration; it returns only on the right board |
 | build a page | `smooth_screen()` | every place and font is a macro the resolver wrote: `APP_R_NAME`, `APP_F_NAME` |
 | the copyright line | `APP_R_COPYRIGHT`, `APP_F_COPYRIGHT` | bottom left, micro type, `APP_COPYRIGHT` as the text |
-| optional parts | `#if APP_FEAT_SOUND`, `_LED`, `_IMU`, `_RTC`; `#if APP_HAS_IMU` | around the function, its call and its line on the screen alike |
+| optional parts | `snd_pattern()`, `led_set()`, `imu_read()`; `if (APP_FEAT_IMU)` | used without asking, a missing part does nothing; a plain `if` only where the content differs. No `#if` anywhere |
 | a part that does not answer | `tgxs_part("touch")`, `imu_read()` | said on the screen; the app goes on |
 | no time | `line_rtc()` | orange, with the remedy, never a wrong time |
 | what changes | `tick()`, `line()` in page_smooth.c | nothing blocks; a label is set only when its text has changed |
@@ -384,7 +387,9 @@ off as findings. In the studio time is real, the finger is the mouse, and the ap
   derived from the font: `lv_font_get_line_height(APP_F_BASE) / 2`.)
 - `#if` on `DEV_ID`, `DEV_DISP_W` or a chip. `DEV_` macros other than `DEV_ID`, `DEV_NAME` and `DEV_STATUS` as texts are not for apps.
 - A `longest` text that is not the longest: dates, weekdays and months in the app's language, two-digit values, units, "no time".
-- An optional part used without `#if APP_FEAT_...`: it does not link on a board without it.
+- `#if APP_FEAT_...` or `#if APP_HAS_...` around code: not needed, and it hides mistakes on the boards you do not look at. Use a part and write into a
+  region without asking. A plain `if (APP_FEAT_...)` only where the app shows or does something else without the part.
+- A part used in the code and missing in `requires:` and `optional:`: it does nothing on any board. The build says so.
 - Tasks, queues, mutexes, `vTaskDelay()` or `tgxs_wait()` in the screen's part of an app: `create`, `tick` and callbacks run in one task and return at
   once. The one task an app may have besides is `tgxs_worker()`, and it touches neither LVGL nor the display.
 - A worker without `tgxs_wait()`: the watchdog reports it. A worker where an `lv_timer` would do: leave it out.

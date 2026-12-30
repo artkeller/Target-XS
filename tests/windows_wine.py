@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the PC tools with Python for Windows, on Linux under Wine: preview, live preview, studio
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tests/windows_wine.py [--fresh]        needs Linux x64, wine64, the internet and docs/preview, docs/live.html of this version

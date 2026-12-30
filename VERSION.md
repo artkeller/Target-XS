@@ -2,16 +2,33 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R16** (P1 = proof of concept, V1 = first version, R16 = its seventeenth release) |
-| Magic | `TGXS-P1V1R16-20261229` |
+| Version | **P1V1R17** (P1 = proof of concept, V1 = first version, R17 = its eighteenth release) |
+| Magic | `TGXS-P1V1R17-20261230` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
-| Date | 2026-12-29 |
+| Date | 2026-12-30 |
 
 (C) 2026 Thomas Walloschke, secon trust consult
 
-## New in P1V1R16
+## New in P1V1R17
+
+**Change `requires.yaml`, and leave the code alone.**
+
+- Between resolver and compiler stands the cleaner, `tools/cleaner.py`. It reads the code and changes none of it. A region that was deleted or renamed no longer stops
+  the compiler: the app is built without it, and a sentence says which line of the code still uses it. In the studio in English and German.
+- Apps need no `#if` any more. A part a board lacks does nothing, a region it lacks is empty and stays hidden. The Smoketest has none left; older apps still build.
+- Simpler regions: `y` can be left out (a region stands below the one before it, `gap` sets it off), `h: rest` takes what is left, `show: "..."` is a fixed text
+  without code. The Smoketest's `requires.yaml` says what each key and each odd value is for.
+- Messages about the layout say by how much: how far a region reaches out, where two overlap, which side of a screen is too small.
+- The studio shows its files in colours: YAML, C and C++, Markdown. No library was added for it.
+- Setting the clock: the command, the web page and the documents use the same words. The board *keeps* a zone, or it *follows the PC's zone*. The page has a button for
+  the way back, and says so when the board keeps another zone than the one chosen.
+- Smoketest, page 1: a tap on the upper edge of the bars changed the page. The page used the place of the bars of page 2, 20 to 60 pixels further down. Each
+  page now has its own; found on a board, tested on all four.
+- Found by the new test: regions that touch exactly could count as overlapping, by a rounding in the last digit.
+
+## P1V1R16
 
 **What a board is made of: from what it answers, not only from its data sheet.**
 

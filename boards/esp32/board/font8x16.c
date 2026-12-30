@@ -1,5 +1,5 @@
 // Target-XS - 8x16 font, ASCII 32-126, rendered from DejaVu Sans Mono by tools/mkfont.py
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult. DejaVu: Bitstream Vera licence.
 #include <stdint.h>
 const uint8_t font8x16[95][16] = {

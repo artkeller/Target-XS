@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/app.schema.json",
   "title": "Target-XS app manifest: what an app needs from a board",
-  "description": "Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "app",
@@ -415,7 +415,6 @@
             "required": [
               "name",
               "x",
-              "y",
               "w",
               "h"
             ],
@@ -432,10 +431,17 @@
                 "description": "left edge, in percent of the screen's width"
               },
               "y": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100,
-                "description": "upper edge, in percent of the height"
+                "description": "upper edge, in percent of the height. Left out: right below the region before it (of the same page). same: beside the one before it",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "const": "same"
+                  }
+                ]
               },
               "w": {
                 "type": "number",
@@ -443,9 +449,17 @@
                 "maximum": 100
               },
               "h": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "maximum": 100
+                "description": "height in percent; rest: all that the other regions of the page leave",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "const": "rest"
+                  }
+                ]
               },
               "page": {
                 "type": "string",
@@ -538,6 +552,30 @@
                   }
                 },
                 "description": "running text that scrolls: the resolver gives the zoom steps, the smallest at the ergonomic minimum"
+              },
+              "gap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "space left free above, in percent of the height; only without y"
+              },
+              "show": {
+                "type": "string",
+                "minLength": 1,
+                "description": "a fixed text the region shows by itself, without code"
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "description": "of the text in show; default left"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "description": "of the text in show; default: the theme's"
               }
             },
             "allOf": [
@@ -589,7 +627,6 @@
             "required": [
               "name",
               "x",
-              "y",
               "w",
               "h"
             ],
@@ -606,10 +643,17 @@
                 "description": "left edge, in percent of the screen's width"
               },
               "y": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100,
-                "description": "upper edge, in percent of the height"
+                "description": "upper edge, in percent of the height. Left out: right below the region before it (of the same page). same: beside the one before it",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "const": "same"
+                  }
+                ]
               },
               "w": {
                 "type": "number",
@@ -617,9 +661,17 @@
                 "maximum": 100
               },
               "h": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "maximum": 100
+                "description": "height in percent; rest: all that the other regions of the page leave",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "const": "rest"
+                  }
+                ]
               },
               "page": {
                 "type": "string",
@@ -712,6 +764,30 @@
                   }
                 },
                 "description": "running text that scrolls: the resolver gives the zoom steps, the smallest at the ergonomic minimum"
+              },
+              "gap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "space left free above, in percent of the height; only without y"
+              },
+              "show": {
+                "type": "string",
+                "minLength": 1,
+                "description": "a fixed text the region shows by itself, without code"
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "description": "of the text in show; default left"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "description": "of the text in show; default: the theme's"
               }
             },
             "allOf": [

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - live preview: an app runs in the browser, on every board it fits, and answers the finger
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/live.py <app> [board ...] [--out <file.html>]        one page with everything in it: opens offline, can be put on a website
@@ -47,7 +47,17 @@ def describe(app, dev_id):
         if x["state"] == "open":
             texts.setdefault(x["element"], x["text"])
     return {"id": dev_id, "name": d["name"], "w": r["w"], "h": r["h"], "diag_in": p["display.diag_in"], "pitch_mm": round(p["display.pitch_mm"], 5),
-            "touch": d["touch"].get("sense", {}).get("kind", "none"), "verdict": r["verdict"], "approved": len(r["approved"]), "open": [texts.get(x, x) for x in r["open"]]}, None
+            "left": left_out(app, r), "touch": d["touch"].get("sense", {}).get("kind", "none"), "verdict": r["verdict"], "approved": len(r["approved"]), "open": [texts.get(x, x) for x in r["open"]]}, None
+
+
+def left_out(app, r):
+    """the regions of the design this board does without, and the part of the board they wait for"""
+    lay, m = r.get("layout") or {}, tgxs.load_app(app)
+    if "names" not in lay:
+        return []
+    have, g = {o["name"] for o in lay["regions"]}, m["design"]
+    when = {x["name"]: x.get("when", "") for s in ("landscape", "portrait") for x in g.get(s, [])}
+    return [[n, when.get(n, "")] for n in lay["names"] if n not in have]
 
 
 def build(app, dev_id):
@@ -86,6 +96,8 @@ def main(argv):
             boards.append(a)
     out = out or (os.path.join(ROOT, "docs", "live.html") if info["home"] == ROOT else os.path.join(info["dir"], "live.html"))
     preview.kit()
+    import cleaner
+    cleaner.say(app, "live")
     have = []
     for b in boards or sorted(tgxs.raw_all()):
         d, why = describe(app, b)

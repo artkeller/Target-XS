@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the live preview: an app in the browser; and the studio that builds it again when a file is saved
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The page in docs/ needs nothing. Building needs the compiler in _local/kit (fetched by the first 'factory studio' or 'factory live');
 running needs Chrome or Chromium. What is missing is skipped, and said.
@@ -216,6 +216,38 @@ def the_studio():
         ok(wait(lambda x: not x["error"] and not x["building"] and x["boards"][0]["hash"] != first, 60), "studio: repaired and saved, the new one is there (%s s)" % s.state["took"])
         y = os.path.join(app, "requires.yaml")
         keep = open(y, encoding="utf-8").read()
+        name = re.search(r"\{name: (?!copyright)(\w+)", keep).group(1)
+        first = s.state["boards"][0]["hash"]
+        open(y, "w", encoding="utf-8").write(re.sub(r"(?m)^.*\{name: %s,.*\n" % name, "", keep))
+        ok(wait(lambda x: not x["building"] and x["notes"] and x["boards"][0]["hash"] != first, 60) and not s.state["error"], "studio: a region taken out of requires.yaml: built all the same, and said")
+        if chrome.find():
+            c = chrome.Page(url + "/")
+            try:
+                ok(c.wait("!document.getElementById('notes').hidden"), "studio: the note is on the page")
+                c.ask("open('requires.yaml')")
+                c.wait("file.name === 'requires.yaml'")
+                lies = "(() => { const a = document.getElementById('text'), b = document.getElementById('paint'), r = b.getBoundingClientRect(), q = a.getBoundingClientRect(); return b.textContent === a.value && Math.abs(r.left - q.left + a.scrollLeft) < 1 && Math.abs(r.top - q.top + a.scrollTop) < 1 && getComputedStyle(a).font === getComputedStyle(b).font; })()"
+                has = "(k, x) => [...document.querySelectorAll('#paint .' + k)].some((e) => e.textContent === x)"
+                ok(c.ask(lies) and c.ask("(%s)('f', 'design')" % has) and c.ask("(%s)('n', '240')" % has), "studio: requires.yaml in colours: keys, numbers; the same text at the same place")
+                c.ask("open('main/app.cpp')")
+                c.wait("file.name === 'main/app.cpp'")
+                c.ask("document.getElementById('text').scrollTop = 300")
+                time.sleep(0.4)
+                ok(c.ask(lies) and c.ask("(%s)('k', 'static')" % has) and c.ask("document.querySelectorAll('#paint .c').length > 1") and c.ask("document.getElementById('text').scrollTop > 0"), "studio: the code in colours, also when scrolled")
+                c.ask("file.name = 'a.c', document.getElementById('text').value = 'int x = 1; /* open <b>\\n\"unfinished', numbers()")
+                ok(c.ask(lies) and not c.ask("document.querySelector('#paint b')"), "studio: half-written code keeps its text")
+                c.ask("file.name = null, document.getElementById('text').value = '', numbers()")
+                c.ask("lang = 'de', words()")
+                ok("kein Feld " + name in c.ask("document.getElementById('notes').textContent"), "studio: in German as well")
+                c.ask("document.querySelector('#notes a').click()")
+                ok(c.wait("file.name && document.getElementById('text').selectionStart > 0") and "APP_R_" in c.ask("document.getElementById('text').value.slice(document.getElementById('text').selectionStart, document.getElementById('text').selectionEnd)"),
+                   "studio: and leads to the line of the code")
+                open(y, "w", encoding="utf-8").write(keep.replace("portrait:", "portrait:\n    - {name: nn, x: 50, w: 70, h: 5}", 1))
+                ok(c.wait("document.getElementById('error').textContent.includes('ragt über den Bildschirm hinaus')", 60), "studio: a mistake in requires.yaml in German")
+            finally:
+                c.close()
+        open(y, "w", encoding="utf-8").write(keep)
+        ok(wait(lambda x: not x["error"] and not x["building"] and not x["notes"], 60), "studio: put back, nothing to say")
         open(y, "w", encoding="utf-8").write("app: [")
         ok(wait(lambda x: x["error"], 60), "studio: a manifest that cannot be read is said, and the studio goes on")
         open(y, "w", encoding="utf-8").write(keep)

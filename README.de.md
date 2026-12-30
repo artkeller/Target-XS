@@ -2,7 +2,7 @@
 
 ![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
 800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
@@ -58,7 +58,11 @@ Es öffnet sich eine Seite im Browser. Du brauchst kein Board, kein Kabel und ke
 Zum Ausprobieren: Öffne `main/page_smooth.c`, suche `{0xFF0000, "R"}`, mach daraus `{0xFF8000, "O"}` und speichere. Tippe oben auf ein Board, dann bist du auf Seite 2: Der
 rote Balken ist orange, auf allen vier. „Zurück zum Anfang“ macht es rückgängig.
 
-Bei einem Fehler steht die Meldung des Compilers über dem Text und führt zur Zeile; die letzte gute App läuft weiter. Unter jedem Board siehst du, ob das Layout dort gut zu
+**Die Aufteilung des Bildschirms änderst du nur in `requires.yaml`.** Ein Feld verschieben, vergrößern, löschen, an ein Teil des Boards binden (`when: imu`), einen festen
+Text dazusetzen (`show: "Hallo"`): Der Code bleibt, wie er ist, und die App wird gebaut. Was nicht mehr zusammenpasst, steht in einfachen Worten da, zum Beispiel, dass
+der Code noch in ein Feld schreibt, das du gelöscht hast, und wo. Die Kommentare in der Datei sagen, was jeder Wert bedeutet.
+
+Bei einem Fehler im Code steht die Meldung des Compilers über dem Text und führt zur Zeile; die letzte gute App läuft weiter. Unter jedem Board siehst du, ob das Layout dort gut zu
 lesen ist und welcher Text abgeschnitten wird. So ist eine Änderung auf vier Boards geprüft, bevor du eines flashst.
 
 Jeder andere Editor geht auch: Das Studio merkt, wenn eine Datei gespeichert wird. Die Seite ist nur von deinem PC erreichbar, fasst nur die Dateien dieser einen App an und ist nach
@@ -107,12 +111,13 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R16.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R17.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
-                                        keine Sicherung (Firmware ab P1V1R7 auf dem Board); --zone Asia/Tokyo legt eine
-                                        Zone am Board fest, --zone auto nimmt wieder die des PCs
+                                        keine Sicherung (Firmware ab P1V1R7 auf dem Board); --zone Asia/Tokyo: Das
+                                        Board behält diese Zone, auch wenn ein anderer PC die Uhr stellt; --zone auto: Es
+                                        folgt wieder der Zone des PCs
 factory.cmd options                     sucht Teile, die du angesteckt hast, und merkt das Ergebnis am Board; flasht nichts,
                                         braucht keine Sicherung (Firmware ab P1V1R8 auf dem Board)
 factory.cmd recal                       löscht das NVS des Boards (dort liegen Touch-Kalibrierung und Zeitzone), nach
@@ -247,7 +252,7 @@ die Uhr ging:
 | ganze Stunden vor oder nach | als Ortszeit gestellt oder von einer Uhr in einer anderen Zone |
 | Sekunden oder Minuten vor oder nach | Drift des Quarzes seit dem letzten Stellen |
 
-Es gilt die Zone des PCs, außer am Board ist eine festgelegt (`--zone`). Ein Board ohne RTC (Freenove) behält die
+Es gilt die Zone des PCs, außer das Board behält eine eigene (`--zone Asia/Tokyo`); mit `--zone auto` folgt es wieder der Zone des PCs. Ein Board ohne RTC (Freenove) behält die
 Zeit bis zum nächsten Neustart. Ein Board, das seine Zeit verloren hat, sagt das, statt eine falsche zu zeigen.
 
 **Die RTC-Batterie.** Kein Board hier hat einen Anschluss, der sie misst. Die Firmware beurteilt sie an ihrer Wirkung:
@@ -322,10 +327,13 @@ SBOM und Board-Stückliste mit Nummer und SHA-256 und sagt zu jedem Teil, ob die
 - Nichts darin unterscheidet dein Board von einem anderen derselben Art: keine MAC-Adresse, keine Seriennummer.
 - Schwachstellen stehen in keiner der drei Listen. Sie gehören in ein VEX-Dokument, das per BOM-Link auf jedes Teil zeigen kann.
 
-## Was getestet ist (P1V1R16)
+## Was getestet ist (P1V1R17)
 
+- P1V1R17: `tests/test_cleaner.py`: der Smoketest, nur in `requires.yaml` geändert (ein Feld an ein Teil gebunden, gelöscht, umbenannt, neu) und jedes Mal übersetzt; 17
+  Fehler, jeder mit einer verständlichen Meldung auf Englisch und Deutsch; eine App mit `#if` wird weiter gebaut. `docs/settime.html` in Chrome mit einem Ersatz für das Board.
+- P1V1R16 auf den Boards (2026-12-30): das Studio mit seinen Dateien unter Windows ARM64; `factory options` nennt Board und Anschluss am Freenove 4,0″ und am 4.3B.
 - P1V1R16: Das Studio mit seinen Dateien, in Chrome: ändern, speichern, ein Fehler und seine Zeile, zurück zum Anfang; es schreibt nichts außerhalb der App und nichts
-  für die Seite eines anderen. **Offen:** diese neue Seite unter Windows.
+  für die Seite eines anderen.
 - P1V1R16: Board-Stücklisten und Integration BOMs gegen das Schema von CycloneDX 1.6; jede Verknüpfung stimmt in Nummer und SHA-256; ein Board, das anders antwortet,
   ergibt eine andere Liste. I2C des Freenove 4,0″ mit einem Ersatz für den Messchip. **Offen:** ein echtes Teil am Stecker P4.
 - P1V1R15 auf den Boards (29.12.2026): die Live-Seite; das Studio unter Windows ARM64, eine Datei geändert und zurückgeändert; das Ergebnis von `factory flash` auf einem Freenove; `probe`.

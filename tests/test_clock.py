@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the clock: line format, RTC registers, battery judgement, and 'factory settime' in the emulator
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # The first part needs a C compiler. The second builds tests/clock_app (idf.py on the PATH) and runs it in
@@ -169,13 +169,13 @@ def emulator():
     (rc, t), (rc2, t2), (rc3, t3) = start(["settime"], ["settime"], ["settime", "--zone", "Asia/Kathmandu"])
     ok(rc == 0 and "had stopped" in t and "zone Europe/Berlin" in t and re.search(r"clock set: \S+ \S+\+0[12]:00,", t), "settime: a clock that never ran is set, in the PC's zone")
     ok(rc2 == 0 and "the RTC was right" in t2, "settime again: the RTC was right")
-    ok(rc3 == 0 and "+05:45, zone Asia/Kathmandu (fixed" in t3, "settime --zone fixes a zone on the board")
+    ok(rc3 == 0 and "+05:45, zone Asia/Kathmandu\n" in t3 and "keeps this zone" in t3, "settime --zone: the board keeps that zone, and that is said")
     (rc, t), (rc2, t2) = start(["log", "--seconds", "4"], ["settime"], tz="America/New_York")
     ok("battery=ok" in t and "TGXS settime: ok" in t and "zone=Asia/Kathmandu fixed=1 kept=1" in t, "second start: the clock went on, battery ok; the zone is still there; 'log' sets the time on the way")
-    ok(rc2 == 0 and "zone Asia/Kathmandu (fixed" in t2, "a PC in another zone does not change a fixed zone")
+    ok(rc2 == 0 and "zone Asia/Kathmandu\n" in t2 and "keeps this zone" in t2 and "settime --zone auto" in t2, "a PC in another zone does not change a zone the board keeps; the way back is named")
     (rc, t), (rc2, t2) = start(["settime"], ["settime", "--zone", "auto"], tz="America/New_York")
     ok(rc == 0 and "had stopped" in t and "missing or empty" in t, "third start: the time was lost, battery missing or empty")
-    ok(rc2 == 0 and re.search(r"-0[45]:00, zone America/New_York\n", t2), "settime --zone auto releases the zone")
+    ok(rc2 == 0 and re.search(r"-0[45]:00, zone America/New_York\n", t2), "settime --zone auto: the board follows the PC's zone again")
     (rc, t), (rc2, t2) = start(["-v", "settime"], ["settime"])
     ok(rc == 0 and "still held local time (UTC+60 min" in t and "it holds UTC now" in t, "fourth start: a clock in local time is rewritten to UTC")
     m = re.search(r"stack=(\d+)", start(["-v", "settime"])[0][1])
@@ -183,8 +183,49 @@ def emulator():
     shutil.rmtree(tmp)
 
 
+PORT = r"""
+// a board on a stand-in for the serial port: it knows one zone it may keep, as boards/esp32/timekeep does
+window.sent = []; window.kept = "";
+Object.defineProperty(navigator, "serial", { value: { requestPort: async () => {
+  let out; const enc = new TextEncoder(), dec = new TextDecoder();
+  const answer = (l) => out.enqueue(enc.encode(l + "\n"));
+  return { open: async () => {}, close: async () => {}, setSignals: async () => {},
+    readable: new ReadableStream({ start: (c) => { out = c; } }),
+    writable: new WritableStream({ write: (b) => { const s = dec.decode(b);
+      if (s.includes("clock?")) answer("TGXS clock: board=ws43b app=smoketest rtc=stopped battery=unknown was=- raw=0");
+      const m = /^settime (\d+) (\S+) \S+ \S+ (\w+) \*/.exec(s);
+      if (m) { sent.push(m[3] + " " + m[2]); if (m[3] === "fix") kept = m[2]; if (m[3] === "auto") kept = "";
+        answer("TGXS settime: ok local=2026-12-30T05:00:00+01:00 zone=" + (kept || m[2]) + " fixed=" + (kept ? 1 : 0) + " kept=1 rtc=ok"); } } }) }; } } });
+"""
+
+
+def the_page():
+    """docs/settime.html in a browser, with a stand-in for the board: the same words as the command, and the way back"""
+    import chrome
+    if not chrome.find():
+        return print("skip  no Chrome or Chromium: the page is not tried")
+    c = chrome.Page("file://" + os.path.join(ROOT, "docs", "settime.html"))
+    try:
+        ok(c.wait("typeof timeLine === 'function'"), "settime.html opens")
+        c.ask(PORT)
+        text = "document.getElementById('out').textContent"
+
+        def go(js, n):
+            c.ask(js)
+            return c.wait("sent.length >= %d && !document.getElementById('go').disabled" % n)
+        ok(go("zone.value = 'Europe/Berlin'; go.click()", 1) and "zone Europe/Berlin." in c.ask(text) and "keeps" not in c.ask(text), "the page sets the clock; the board keeps no zone, so nothing is said of it")
+        ok(go("zone.value = 'Africa/Bangui'; fix.checked = true; go.click()", 2) and "The board keeps this zone." in c.ask(text) and c.ask("sent[1]") == "fix Africa/Bangui", "with the tick the board keeps the zone, in the words of the command")
+        ok(go("zone.value = 'Europe/Berlin'; fix.checked = false; go.click()", 3) and "zone Africa/Bangui." in c.ask(text) and "Europe/Berlin was not taken" in c.ask(text), "a board that keeps another zone than the one chosen: said")
+        c.ask("lang = 'de', texts()")
+        ok(go("follow.click()", 4) and c.ask("sent[3]").startswith("auto ") and c.ask("kept") == "" and "behält" not in c.ask(text), "one click, and the board follows the PC's zone again")
+        ok("Zone behalten, auch wenn" in c.ask("document.body.textContent"), "in German: the same in simple words")
+    finally:
+        c.close()
+
+
 def main():
     host()
+    the_page()
     emulator()
     print("test_clock: %d FAIL" % len(FAILS))
     return 1 if FAILS else 0

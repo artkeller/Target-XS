@@ -1,6 +1,6 @@
 # CycloneDX Sunshine: where this copy comes from
 
-<!-- Target-XS P1V1R16 | Magic: TGXS-P1V1R16-20261229 | (C) 2026 Thomas Walloschke, secon trust consult (this note only) -->
+<!-- Target-XS P1V1R17 | Magic: TGXS-P1V1R17-20261230 | (C) 2026 Thomas Walloschke, secon trust consult (this note only) -->
 
 | | |
 |---|---|

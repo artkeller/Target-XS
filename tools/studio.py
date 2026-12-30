@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # Target-XS - studio: your app live in the browser while you write it, on every board it fits
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/studio.py [<app>] [board ...] [--port <n>] [--no-browser]        Ctrl+C ends it
 
 <app>: the folder of an app, or smoketest (also without any). Opens a page in the browser: on one side the files of the app, on the
 other the app itself, running on every board it fits. Change a file there and save, or in any other editor: the app is built again in a
-few seconds and all boards show it. What the compiler says stands on the page, with a way to the line; until it is right again the last
+few seconds and all boards show it. Where code and requires.yaml do not go together, the page says so in plain words and the app is built all
+the same, as far as that is possible (tools/cleaner.py). What the compiler says stands on the page, with a way to the line; until it is right again the last
 good app keeps running. For each board the page also says how the layout is judged, and which text is cut off. Each file can go back to
 how it was when the studio was started.
 
@@ -30,9 +31,11 @@ import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import cleaner  # noqa: E402
 import live  # noqa: E402
 import preview  # noqa: E402
 import tgxs  # noqa: E402
+import words  # noqa: E402
 
 PORT = 8415
 LARGEST = 2 << 20                                       # bytes of a file the page may show or save
@@ -61,7 +64,7 @@ class Studio:
         self.app, self.boards = app, boards
         self.title = os.path.basename(os.path.abspath(app)) if os.path.isdir(app) else app
         self.wasm, self.said, self.pages, self.lock = {}, {}, [], threading.Lock()
-        self.state = {"title": self.title, "boards": [], "skipped": [], "error": "", "building": True, "now": "", "first": True, "took": None, "app": None}
+        self.state = {"title": self.title, "boards": [], "skipped": [], "notes": [], "error": "", "error_de": "", "building": True, "now": "", "first": True, "took": None, "app": None}
         self.key, self.start = secrets.token_hex(16), {}          # only our own page knows the key; the files as they were
 
     def tell(self, **change):
@@ -147,16 +150,18 @@ class Studio:
 
     def build(self):
         self.tell(building=True, app=self.about())
-        t, infos, skipped, error = time.time(), [], [], ""
+        t, infos, skipped, notes, error = time.time(), [], [], [], ""
         try:
+            notes = cleaner.look(tgxs.load_app(self.app))          # before the compiler: does the code go with requires.yaml?
             self.title = tgxs.app_info(self.app)["app"]
             for b in self.boards or sorted(tgxs.raw_all()):
                 info, why = live.describe(self.app, b)
                 if info is None:
-                    skipped.append({"id": b, "reason": why})
+                    skipped.append({"id": b, "reason": why, "de": words.de(why)})
                     continue
                 self.tell(now=b)
                 wasm = live.build(self.app, b)
+                info["open_de"] = [words.de(x) for x in info["open"]]
                 info["hash"] = hashlib.sha256(wasm).hexdigest()[:16]
                 self.wasm[b] = wasm
                 infos.append(info)
@@ -167,11 +172,14 @@ class Studio:
         took = round(time.time() - t, 1)
         if error:
             print("studio: not built:\n%s" % error, flush=True)
-            self.tell(building=False, error=error, took=None, now="", first=False)
+            self.tell(building=False, error=error, error_de=words.de(error), notes=notes, took=None, now="", first=False)
         else:
             print("studio: %s built for %s in %s s%s" % (self.title, ", ".join(i["id"] for i in infos) or "no board", took,
                                                          "".join("; %s skipped: %s" % (s["id"], s["reason"]) for s in skipped)), flush=True)
-            self.tell(title=self.title, boards=infos, skipped=skipped, error="" if infos else "fits no board", building=False, took=took, now="", first=False)
+            for n in notes:
+                print("studio: note: %s" % n["en"], flush=True)
+            none = "" if infos else "fits no board"
+            self.tell(title=self.title, boards=infos, skipped=skipped, notes=notes, error=none, error_de=words.de(none), building=False, took=took, now="", first=False)
 
     def watch(self, stop):
         have = self.files()

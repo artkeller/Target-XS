@@ -1,11 +1,12 @@
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
 // What a board has is decided before the build: APP_FEAT_<CAPABILITY> is 1 where the app asks for the capability
-// and the board has it, else 0 - and then the functions of that part do not exist. So every use of an optional
-// part stands inside "#if APP_FEAT_...". Whether a built-in part answers is told at run time by tgxs_part().
+// and the board has it, else 0. An app needs no "#if" for it: the functions of a part that is not built in are here
+// all the same and do nothing, at no cost. Where the app wants to say something else then, a plain "if (APP_FEAT_LED)"
+// does. Whether a built-in part answers is told at run time by tgxs_part().
 //
 // Generated for app and board, usable by the app:
 //   APP_NAME, APP_VERSION, APP_COPYRIGHT        texts from the app's manifest
@@ -60,22 +61,30 @@ void bl_set(int percent);           // 0..100; a backlight that cannot be dimmed
 bool bl_dimmable(void);
 
 // ---- sound and LED ------------------------------------------------------------------------------------------
-#if APP_FEAT_SOUND
 // Sound never waits: these return at once, a task of the board plays. A step: on for on_ms, then silent for off_ms. With
 // flutter_ms the sound is switched on and off in this rhythm while it is "on" (0: steady; the board has a least value).
 // A pattern (up to 64 steps, copied) is not played while another one is - unless it is urgent: then it cuts in.
 typedef struct { uint16_t on_ms, off_ms, flutter_ms; } snd_step_t;
+#if APP_FEAT_SOUND
 bool snd_pattern(const snd_step_t* steps, int n, bool urgent);     // false: not played, another pattern is running
 void snd_beep(int ms);              // one steady step, not urgent
 bool snd_default_on(void);          // the board file's word on whether sound is on without being asked for
+#else
+static inline bool snd_pattern(const snd_step_t* steps, int n, bool urgent) { (void)steps; (void)n; (void)urgent; return false; }
+static inline void snd_beep(int ms) { (void)ms; }
+static inline bool snd_default_on(void) { return false; }
 #endif
 #if APP_FEAT_LED
 void led_set(int r, int g, int b);  // 0 or 1 each
+#else
+static inline void led_set(int r, int g, int b) { (void)r; (void)g; (void)b; }
 #endif
 
 // ---- motion sensor: acceleration in g ------------------------------------------------------------------------
 #if APP_FEAT_IMU
-bool imu_read(float* x, float* y, float* z);
+bool imu_read(float* x, float* y, float* z);         // false: no answer, or no sensor on this board
+#else
+static inline bool imu_read(float* x, float* y, float* z) { *x = *y = *z = 0; return false; }
 #endif
 
 // ---- time: timekeep.h --------------------------------------------------------------------------------------------
@@ -89,10 +98,12 @@ void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale)
 bool touch_read(int* x, int* y);    // a finger is down, at these pixels
 
 // ---- more than one finger ------------------------------------------------------------------------------------------
-#if APP_FEAT_MULTITOUCH
 // The fingers of the last reading - touch_read(), or the one LVGL makes some 30 times a second. Returns how many.
 typedef struct { int x, y; } touch_point_t;
+#if APP_FEAT_MULTITOUCH
 int touch_points(touch_point_t* out, int max);
+#else
+static inline int touch_points(touch_point_t* out, int max) { (void)out; (void)max; return 0; }
 #endif
 
 #ifdef __cplusplus

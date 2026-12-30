@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob
@@ -77,7 +77,7 @@ def regions():
        "a touch target of too few millimetres fails, with the size it needs")
     r = on("ws43b", lambda g: g["landscape"][2].update(when="imu"))
     c = "\n".join(resolve.c_macros(r))
-    ok(re.search(r"APP_HAS_NOTE\s+0", c) and "APP_R_NOTE" not in c and re.search(r"APP_HAS_VALUE\s+1", c), "a region of a capability the board lacks: APP_HAS_ 0 and nothing else of it")
+    ok(re.search(r"APP_HAS_NOTE\s+0", c) and re.search(r"APP_R_NOTE\s+\(\(tgxs_rect_t\)\{0, 0, 0, 0\}\)", c) and re.search(r"APP_HAS_VALUE\s+1", c), "a region of a capability the board lacks: APP_HAS_ 0, and it is empty")
     widths = {fs[n]["adv16"][c] for n in fs for c in "0123456789" if n == "tgxs_num_96"}
     ok(len(widths) == 1, "all digits of a font are equally wide")
     ok(all(ch in fs["tgxs_text_16"]["adv16"] for ch in "\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9\u00b0\u20ac"), "the text fonts have umlauts, accents, degree and euro sign")

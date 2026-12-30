@@ -2,7 +2,7 @@
 
 ![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 **The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
 pixels, with resistive or capacitive touch, with or without PSRAM.
@@ -65,7 +65,11 @@ It opens a page in your browser. You need no board, no cable and no development 
 To try it: open `main/page_smooth.c`, look for `{0xFF0000, "R"}`, make it `{0xFF8000, "O"}` and save. Tap the top of a board to get to page 2: the red bar is
 orange, on all four. "Back to the start" undoes it.
 
-If you make a mistake, the message of the compiler stands above the text and leads to the line; the last good app keeps running. Under each board you see whether the
+**The layout is changed in `requires.yaml` alone.** Move a region, make it larger, take it away, bind it to a part of the board (`when: imu`), add a fixed text
+(`show: "Hello"`): the code stays as it is, and the app is built. What does not go together any more is said in plain words, for example that the code still writes into
+a region you have deleted, and where. The comments in the file say what each value means.
+
+If you make a mistake in the code, the message of the compiler stands above the text and leads to the line; the last good app keeps running. Under each board you see whether the
 layout is good to read there and which text is cut off. So one change is checked on four boards before you flash one.
 
 You can write in any other editor as well: the studio notices when a file is saved. The page is reachable from your PC only, touches nothing but the files of this one app, and is
@@ -73,7 +77,7 @@ gone after Ctrl+C. It needs Chrome or Edge from 137, Firefox from 153 or Safari 
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R16:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R17:
 
 | id | board | chip | display |
 |---|---|---|---|
@@ -175,12 +179,13 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R16.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R17.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
-                                        no backup (firmware P1V1R7 or newer on the board); --zone Asia/Tokyo fixes a
-                                        zone on the board, --zone auto takes the PC's again
+                                        no backup (firmware P1V1R7 or newer on the board); --zone Asia/Tokyo: the
+                                        board keeps this zone, even if another PC sets the clock; --zone auto: it follows
+                                        the PC's zone again
 factory.cmd options                     looks for parts you added to the board and keeps the result there; flashes nothing,
                                         needs no backup (firmware P1V1R8 or newer on the board)
 factory.cmd recal                       erases the board's NVS (touch calibration and time zone are kept there), after
@@ -373,7 +378,7 @@ afterwards. `settime` first says how the clock was found:
 | ahead or behind by whole hours | set as local time, or from a clock in another zone |
 | ahead or behind by seconds or minutes | the drift of the crystal since it was last set |
 
-The PC's zone is taken, unless one is fixed on the board (`--zone`). A board without an RTC (Freenove) keeps the
+The PC's zone is taken, unless the board keeps one of its own (`--zone Asia/Tokyo`); `--zone auto` lets it follow the PC's zone again. A board without an RTC (Freenove) keeps the
 time until its next restart. A board whose time is lost says so instead of showing a wrong one.
 
 **The RTC battery.** No board here has a pin that measures it. The firmware judges it by its effect: *missing or
@@ -497,7 +502,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R16.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R17.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -549,10 +554,13 @@ SBOM and the board BOM by number and SHA-256, and says for every part whether th
 - Nothing in it tells your board from another of its kind: no MAC address, no serial number.
 - Vulnerabilities are in none of the three. They belong into a VEX document, which can point to each part by its BOM-Link.
 
-## What is tested (P1V1R16)
+## What is tested (P1V1R17)
 
+- P1V1R17: `tests/test_cleaner.py`: the Smoketest changed in `requires.yaml` only (a region bound to a part, deleted, renamed, added) and compiled each time; 17
+  mistakes, each with an understandable message in English and German; an app written with `#if` still builds. `docs/settime.html` in Chrome with a stand-in for the board.
+- P1V1R16 on the boards (2026-12-30): the studio with its files on Windows ARM64; `factory options` names board and port on the Freenove 4.0" and the 4.3B.
 - P1V1R16: the studio with its files, in Chrome: change, save, an error and its line, back to the start; it writes nothing outside the app, and nothing for another
-  site's page. **Open:** this new page on Windows.
+  site's page.
 - P1V1R16: board BOMs and Integration BOMs against the CycloneDX 1.6 schema; every link between them holds by number and SHA-256; a board that answers differently
   gives another list. The I2C of the Freenove 4.0" with a stand-in for the gauge. **Open:** a real part on its plug P4.
 - P1V1R15 on the boards (2026-12-29): the live page; the studio on Windows ARM64, a file changed and changed back; the verdict of `factory flash` on a Freenove; the probe.

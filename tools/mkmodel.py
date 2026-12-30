@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - makes docs/target-xs-model.md, the description of Target-XS for whoever writes an app without the repository
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkmodel.py [--check]     tools/target-xs-model.template.md + the sources of this release -> docs/target-xs-model.md

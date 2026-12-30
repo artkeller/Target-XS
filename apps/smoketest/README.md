@@ -1,6 +1,6 @@
 # The Smoketest app
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../README.md)
 
@@ -16,7 +16,7 @@
 
 ## How it works
 
-The app names no pin, no chip and no size. `tgxs_start()` checks the board, starts every part and returns only when the app may go on; `tgxs_lvgl_run()` runs it. Optional parts stand inside `#if APP_FEAT_...`: where a board lacks one, its code is not in the image.
+The app names no pin, no chip and no size. `tgxs_start()` checks the board, starts every part and returns only when the app may go on; `tgxs_lvgl_run()` runs it. The code uses optional parts without asking: where a board lacks one, its functions do nothing and its line on the screen (`when:`) is empty. So the layout is changed in `requires.yaml` alone; its comments say what each value means.
 
 ## How it connects
 
@@ -26,6 +26,7 @@ The app names no pin, no chip and no size. `tgxs_start()` checks the board, star
 
 ## If you change something
 
+- The layout: change `requires.yaml` only. `./factory.sh studio smoketest` shows it at once and says in plain words when the code no longer goes with it.
 - Look first: `./factory.sh fits smoketest`, then `./factory.sh preview smoketest`.
 - Then `./build.sh ws28b` for one board, or `--all`.
 - A longer text needs its new `longest:` in `requires.yaml`; the resolver sizes the line by it.

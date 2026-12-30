@@ -1,5 +1,5 @@
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -30,10 +30,19 @@ void tgxs_lvgl_run(void (*create)(void), void (*tick)(void), int tick_ms) __attr
 // swallowed - for the first touch of a dark screen, which shall wake it and press nothing. NULL: no filter.
 void tgxs_touch_filter(bool (*swallow)(void));
 
-// Puts an object onto its region: position and size.
+#ifndef APP_SHOWS
+#define APP_SHOWS 0
+#endif
+// The fixed texts of requires.yaml (show:) of the page that has a region at r, once per screen. tgxs_place() calls it.
+void tgxs_shows(lv_obj_t* screen, tgxs_rect_t r);
+
+// Puts an object onto its region: position and size. A region this board does not have (when:) is 0 wide: the object is
+// there, but hidden - so the app needs no "#if APP_HAS_...".
 static inline void tgxs_place(lv_obj_t* o, tgxs_rect_t r) {
+    if (APP_SHOWS) tgxs_shows(lv_obj_get_screen(o), r);
     lv_obj_set_pos(o, r.x, r.y);
     lv_obj_set_size(o, r.w, r.h);
+    if (r.w <= 0) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
 // A label on its region: this font, the text in the middle of the region, long text ends in dots.

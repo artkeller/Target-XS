@@ -1,5 +1,5 @@
 # Target-XS - board: the start and the drivers of a board, built for one app on one board (TGXS_GEN)
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 idf_component_register(SRCS "start.c" "ring.c" "sound.c" "guard.c" "hal.c" "disp.c" "touch.c" "touch_cal.c" "cal_screen.c" "font8x16.c"
                        INCLUDE_DIRS "include" "${TGXS_GEN}"

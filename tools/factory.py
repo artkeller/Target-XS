@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -90,8 +90,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R16"
-MAGIC = "TGXS-P1V1R16-20261229"
+VERSION = "P1V1R17"
+MAGIC = "TGXS-P1V1R17-20261230"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 
@@ -608,8 +608,8 @@ def log_cmd(port, seconds, reset=False):
 
 
 def _zone_choice(zone, must=False):
-    """--zone as (zone name, mode): None: the PC's zone, unless one is fixed on the board; "auto": the PC's zone,
-    not fixed any more; a name: that zone, fixed on the board"""
+    """--zone as (zone name, mode): None: the PC's zone, unless the board keeps one; "auto": the board follows the PC's zone
+    again; a name: the board keeps that zone, even if another PC sets the clock"""
     import clocklink
     if zone and zone.lower() != "auto":
         z, like = clocklink.find_zone(zone)
@@ -681,8 +681,10 @@ class _Clock:
             err("factory: the clock was not set (%s)" % (self.refused or "no answer to the time"))
             return False
         d = self.done
-        say("factory: clock set: %s, zone %s%s" % (d.get("local", "?").replace("T", " "), d.get("zone", "?"),
-                                                    " (fixed on the board; --zone auto releases it)" if d.get("fixed") == "1" else ""))
+        say("factory: clock set: %s, zone %s" % (d.get("local", "?").replace("T", " "), d.get("zone", "?")))
+        if d.get("fixed") == "1":
+            say("factory: the board keeps this zone, even if another PC sets the clock.")
+            say("         To follow the PC's zone again: factory settime --zone auto")
         if d.get("rtc") == "no_answer":
             err("factory: the board has the time, but its RTC could not be written - it is lost at the next start")
             return False
@@ -1737,6 +1739,8 @@ def main(argv=None):
         import resolve
         if len(argv) < 2:
             sys.exit("factory: fits which app? factory fits ../my-app")
+        import cleaner
+        cleaner.say(argv[1], "fits")
         return resolve.main(argv)
     ap = argparse.ArgumentParser(description="factory backup, restore and flashing of apps (Target-XS %s)" % VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1745,7 +1749,7 @@ def main(argv=None):
         p.add_argument("--port", help="serial port, e.g. COM5 or /dev/ttyUSB0; without it the one board found is used")
         p.add_argument("--baud", type=int, default=FAST)
         if name in ("flash", "analyze"):
-            p.add_argument("--zone", help="time zone of the board: an IANA name fixes it there, auto takes the PC's again")
+            p.add_argument("--zone", help="the board keeps this time zone (Europe/Berlin), even if another PC sets the clock; auto: it follows the PC's zone again")
         if name == "probe":
             g = p.add_mutually_exclusive_group()
             g.add_argument("--board", help="run the board check of this board, whatever the pins say")
@@ -1765,8 +1769,8 @@ def main(argv=None):
     sub.add_parser("ports")
     pt = sub.add_parser("settime", help="set the board's clock from this PC")
     pt.add_argument("--port")
-    pt.add_argument("--zone", help="an IANA name (Europe/Berlin) fixes the zone on the board, auto takes the PC's again; "
-                                   "default: the PC's zone, unless one is fixed on the board")
+    pt.add_argument("--zone", help="the board keeps this zone (Europe/Berlin), even if another PC sets the clock; auto: it follows the PC's zone again; "
+                                   "without --zone: the PC's zone, unless the board keeps one")
     po = sub.add_parser("options", help="look for parts added to the board and keep the result there")
     po.add_argument("--port")
     pl = sub.add_parser("log")

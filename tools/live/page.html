@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Target-XS - live preview: one app on every board, in the browser -->
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 <!-- (C) 2026 Thomas Walloschke, secon trust consult -->
 <html lang="en">
 <head>
@@ -9,8 +9,10 @@
 <title>Target-XS live preview</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d2126; --dim:#5b636c; --line:#c9cbc8; --acc:#0b5f73; --accfg:#fff; --bad:#a63a12; --card:#fff; --mm:#e6e9ea; --cm:#ced8dd; --ok:#1c7a42; --warn:#8a5a00; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#15181b; --fg:#e6e8e8; --dim:#9aa3aa; --line:#3a4147; --acc:#5fb7cb; --accfg:#0c1a1e; --bad:#f0916a; --card:#1d2125; --mm:#1c2125; --cm:#2a3238; --ok:#6fca92; --warn:#e2b04a; } }
+  :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d2126; --dim:#5b636c; --line:#c9cbc8; --acc:#0b5f73; --accfg:#fff; --bad:#a63a12; --card:#fff; --mm:#e6e9ea; --cm:#ced8dd; --ok:#1c7a42; --warn:#8a5a00;
+          --k:#8a2f8f; --t:#0b5f73; --s:#9a3d12; --n:#1a5fb4; --c:#5f6d63; --f:#5a4a00; --m:#1c7a42; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15181b; --fg:#e6e8e8; --dim:#9aa3aa; --line:#3a4147; --acc:#5fb7cb; --accfg:#0c1a1e; --bad:#f0916a; --card:#1d2125; --mm:#1c2125; --cm:#2a3238; --ok:#6fca92; --warn:#e2b04a;
+          --k:#d59ae0; --t:#5fb7cb; --s:#f0a07a; --n:#8fbcf5; --c:#8f9c93; --f:#dccb7c; --m:#6fca92; } }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
   header { padding:28px 24px 14px; max-width:980px; }
@@ -65,10 +67,21 @@
   #save:not(:disabled) { background:var(--acc); border-color:var(--acc); color:var(--accfg); }
   .code { display:flex; height:min(62vh,640px); font:13px/1.5 ui-monospace,Consolas,monospace; }
   #nums { margin:0; padding:10px 8px 10px 10px; overflow:hidden; text-align:right; color:var(--dim); user-select:none; border-right:1px solid var(--line); font:inherit; min-width:44px; }
-  #text { flex:1; min-width:0; margin:0; padding:10px; border:0; resize:none; font:inherit; white-space:pre; overflow:auto; background:var(--card); color:var(--fg); tab-size:4; }
+  /* the text one types is transparent and lies over the same text in colours */
+  .paper { flex:1; min-width:0; position:relative; overflow:hidden; }
+  #text, #paint { margin:0; padding:10px; border:0; font:inherit; white-space:pre; tab-size:4; letter-spacing:0; }
+  #text { position:absolute; inset:0; width:100%; height:100%; resize:none; overflow:auto; background:none; color:transparent; caret-color:var(--fg); }
+  #text.plain { color:var(--fg); }
+  #text::selection { background:color-mix(in srgb, var(--acc) 32%, transparent); }
   #text:focus { outline:none; }
+  #paint { position:absolute; left:0; top:0; min-width:100%; color:var(--fg); pointer-events:none; }
+  #paint .k { color:var(--k); } #paint .t { color:var(--t); } #paint .s { color:var(--s); } #paint .n { color:var(--n); } #paint .c { color:var(--c); } #paint .f { color:var(--f); } #paint .m { color:var(--m); }
+  @media (forced-colors: active) { #text { color:CanvasText; } #paint { display:none; } }
   .next { margin:12px 0 0; font-size:13px; color:var(--dim); }
-  #error a { color:inherit; }
+  #error a, #notes a { color:inherit; }
+  #notes { margin:0; padding:10px 24px 10px 42px; background:var(--card); border-bottom:3px solid var(--warn); color:var(--warn); font-size:14px; max-height:30vh; overflow:auto; }
+  #notes[hidden] { display:none; }
+  #app #notes { border:1px solid var(--warn); border-radius:6px; margin:0 0 10px; padding:8px 12px 8px 28px; flex:none; }
   /* a file is open: the list becomes a row of names, the room goes to the text */
   .opened #steps, .opened #files small { display:none; }
   .opened #files { display:flex; flex-wrap:wrap; border:0; gap:6px; overflow:visible; } .opened #files li { border:0; } .opened #files button { border:1px solid var(--line); border-radius:6px; padding:4px 10px; min-height:32px; }
@@ -100,6 +113,7 @@
   <span id="status" class="dim" role="status"></span>
 </div>
 <pre id="error" hidden></pre>
+<ul id="notes" hidden></ul>
 <div class="work">
 <section id="app" hidden>
   <h2 data-t="files"></h2>
@@ -108,7 +122,7 @@
   <ul id="files"></ul>
   <div class="edit" id="edit" hidden>
     <div class="tools"><b id="name"></b><span class="dim" id="what"></span><span class="say" id="said" role="status"></span><button id="save" data-t="save" disabled></button><button id="undo" data-t="undo"></button><button id="shut">&times;</button></div>
-    <div class="code"><pre id="nums" aria-hidden="true"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+    <div class="code"><pre id="nums" aria-hidden="true"></pre><div class="paper"><pre id="paint" aria-hidden="true"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
   </div>
   <p class="next" id="next"></p>
 </section>
@@ -118,7 +132,7 @@
 <footer>
   <p id="note"></p>
   <p data-t="marks"></p>
-  <div>(C) 2026 Thomas Walloschke, secon trust consult &middot; Target-XS P1V1R16</div>
+  <div>(C) 2026 Thomas Walloschke, secon trust consult &middot; Target-XS P1V1R17</div>
 </footer>
 <script>/*RUN*/</script>
 <script>
@@ -137,7 +151,7 @@ const T = {
     stays: " Nothing you do here leaves your browser.", staysPc: " Nothing you do here leaves this PC; saving changes the file in the folder of the app.",
     marks: "Waveshare, Freenove, Espressif and ESP32 are trademarks or names of their owners; Target-XS is independent of them. The graphics are drawn with LVGL.",
     old: "This page needs a browser that can pause WebAssembly: Chrome or Edge from 137, Firefox from 153, Safari from 27.",
-    touch: { capacitive: "capacitive touch", resistive: "resistive touch" }, light: "light", building: "building …", first: "(the first time takes a minute or two)", built: "built", ended: "stopped: ", skipped: "does not fit", open: "layout", gone: "the studio has been closed", approved: " with approved deviations", hints: (n) => n + (n === 1 ? " note" : " notes") + " on how well it reads" },
+    touch: { capacitive: "capacitive touch", resistive: "resistive touch" }, light: "light", building: "building …", first: "(the first time takes a minute or two)", built: "built", ended: "stopped: ", skipped: "does not fit", open: "layout", gone: "the studio has been closed", approved: " with approved deviations", hints: (n) => n + (n === 1 ? " note" : " notes") + " on size", left: "not on this board: ", needs: "needs " },
   de: { title: (n) => n === 1 ? "Eine App, sie läuft." : "Eine App. " + (["", "", "Zwei", "Drei", "Vier", "Fünf", "Sechs"][n] || n) + " Boards.",
     lead: "Die App weiß nicht, auf welchem Board sie läuft. Es sind dieselben Quellen, für jedes Board übersetzt, und sie laufen hier im Browser. Tippe auf die Bildschirme.",
     studio: "Das ist die App selbst, kein Bild von ihr: Tippe auf die Boards. Daneben stehen die Dateien, aus denen sie besteht. Ändere eine und speichere, und wenige Sekunden später zeigt es jedes Board. Ganz ohne Board und ohne Flashen.",
@@ -149,7 +163,7 @@ const T = {
     stays: " Nichts davon verlässt deinen Browser.", staysPc: " Nichts davon verlässt diesen PC; beim Speichern ändert sich die Datei im Ordner der App.",
     marks: "Waveshare, Freenove, Espressif und ESP32 sind Marken oder Namen ihrer Inhaber; Target-XS ist davon unabhängig. Gezeichnet wird mit LVGL.",
     old: "Diese Seite braucht einen Browser, der WebAssembly anhalten kann: Chrome oder Edge ab 137, Firefox ab 153, Safari ab 27.",
-    touch: { capacitive: "kapazitiver Touch", resistive: "resistiver Touch" }, light: "Licht", building: "baut …", first: "(beim ersten Mal dauert es ein, zwei Minuten)", built: "gebaut", ended: "angehalten: ", skipped: "passt nicht", open: "Layout", gone: "das Studio wurde beendet", approved: " mit freigegebenen Abweichungen", hints: (n) => n + (n === 1 ? " Hinweis" : " Hinweise") + " zur Lesbarkeit" } };
+    touch: { capacitive: "kapazitiver Touch", resistive: "resistiver Touch" }, light: "Licht", building: "baut …", first: "(beim ersten Mal dauert es ein, zwei Minuten)", built: "gebaut", ended: "angehalten: ", skipped: "passt nicht", open: "Layout", gone: "das Studio wurde beendet", approved: " mit freigegebenen Abweichungen", hints: (n) => n + (n === 1 ? " Hinweis" : " Hinweise") + " zur Größe", left: "nicht auf diesem Board: ", needs: "braucht " } };
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
 let lang = (navigator.language || "en").startsWith("de") ? "de" : "en", state = null, only = null, audio = null;
 const boards = new Map();                           // id -> {info, app, figure, canvas, cap, finds, led, light}
@@ -180,11 +194,12 @@ function caption(b) {
     if (i.approved && i.verdict === "ok") v.append(t().approved);
     c.append(v);
   }
+  if (!DATA && (i.left || []).length) c.append(el("div", "dim", t().left + i.left.map(([n, w]) => n + (w && w !== n ? " (" + t().needs + w + ")" : "")).join(", ")));
   if (!DATA && (i.open || []).length) {                 // what could be better by the ergonomic rules: folded, it does not stop anything
     const d = el("details"), u = el("ul");
     d.open = Boolean(b.unfolded);
     d.ontoggle = () => { b.unfolded = d.open; };
-    i.open.forEach((f) => u.append(el("li", "", f)));
+    (lang === "de" && i.open_de || i.open).forEach((f) => u.append(el("li", "", f)));
     d.append(el("summary", "", t().hints(i.open.length)), u);
     c.append(d);
   }
@@ -236,7 +251,36 @@ const dirty = () => file.name !== null && $("text").value !== file.text;
 const tell = (text, bad) => { $("said").textContent = text; $("said").className = "say" + (bad ? " bad" : ""); };
 const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Studio-Key": KEY }, body: JSON.stringify(body) });
 
+// the colours: what a piece of the text is, by the name of its group. k word of the language, t type, s text, n number, c comment, f function or key, m macro
+const CODE = /(?<c>\/\/[^\n]*|\/\*[^]*?(?:\*\/|$))|(?<s>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(?<k>^[ \t]*#[ \t]*\w+|\b(?:if|else|for|while|do|switch|case|default|break|continue|return|goto|sizeof|static|const|extern|volatile|inline|typedef|struct|enum|union|class|namespace|using|template|public|private|protected|virtual|override|new|delete|this|auto|constexpr|true|false|NULL|nullptr)\b)|(?<t>\b(?:void|char|bool|int|short|long|unsigned|signed|float|double|size_t|\w+_t)\b)|(?<n>\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|(?<m>\b[A-Z][A-Z\d]*_[A-Z\d_]*\b)|(?<f>\b[A-Za-z_]\w*(?=\())/gm;
+const LIST = /(?<c>(?<![^\s])#[^\n]*)|(?<f>"(?:\\.|[^"\\\n])*"(?=\s*:)|[A-Za-z_$][\w.$-]*(?=:(?:\s|$)))|(?<s>"(?:\\.|[^"\\\n])*"?|(?<![\w])'(?:''|[^'\n])*'?)|(?<n>(?<![\w.-])-?\d+(?:\.\d+)?(?![\w.-]))|(?<k>(?<![\w-])(?:true|false|null|rest|same)(?![\w-]))/gm;
+const PROSE = /(?<k>^#{1,6} [^\n]*)|(?<s>`[^`\n]+`)|(?<c><!--[^]*?(?:-->|$))/gm;
+let painted = null;
+
+function paint() {
+  const text = $("text").value, p = $("paint"), as = (file.name || "") + "\0" + text;
+  p.style.transform = "translate(" + -$("text").scrollLeft + "px," + -$("text").scrollTop + "px)";
+  if (as === painted) return;
+  painted = as;
+  const how = text.length > 300000 ? null : /\.(c|cpp|h|hpp)$/.test(file.name) ? CODE : /\.(ya?ml|json)$/.test(file.name) ? LIST : /\.md$/.test(file.name) ? PROSE : null;
+  $("text").classList.toggle("plain", !how);
+  const out = [];
+  let at = 0;
+  if (how) {
+    for (const m of text.matchAll(how)) {
+      if (m.index > at) out.push(text.slice(at, m.index));
+      out.push(el("span", Object.keys(m.groups).find((g) => m.groups[g] !== undefined), m[0]));
+      at = m.index + m[0].length;
+    }
+    out.push(text.slice(at));
+  }
+  const all = document.createDocumentFragment();
+  for (const x of out) all.append(x);
+  p.replaceChildren(all);
+}
+
 function numbers() {
+  paint();
   const n = $("text").value.split("\n").length;
   if (+$("nums").dataset.n !== n) { $("nums").dataset.n = n; $("nums").textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n") + "\n\n"; }
   $("nums").scrollTop = $("text").scrollTop;
@@ -311,7 +355,7 @@ function listing() {
   $("name").textContent = file.name || "";
   $("what").textContent = (a.files.find((f) => f.name === file.name) || { what: "" }).what;
   $("app").classList.toggle("opened", file.name !== null);
-  if ($("error").parentNode !== $("app")) $("app").insertBefore($("error"), $("edit"));
+  if ($("error").parentNode !== $("app")) { $("app").insertBefore($("error"), $("edit")); $("app").insertBefore($("notes"), $("edit")); }
   $("undo").title = t().undoTip;
   $("undo").disabled = !a.files.some((f) => f.name === file.name && f.changed) && !dirty();
   $("shut").title = t().shut;
@@ -319,6 +363,20 @@ function listing() {
   $("text").setAttribute("aria-label", t().label);
   const app = a.own ? " --app " + (/\s/.test(a.dir) ? '"' + a.dir + '"' : a.dir) : "", win = /^[A-Za-z]:\\/.test(a.dir);
   $("next").replaceChildren(t().next, el("code", "", "./build.sh" + app + " --all"), win ? " (Linux/WSL) " : " ", el("code", "", (win ? "factory.cmd" : "./factory.sh") + " flash" + app));
+}
+
+function notes() {                                      // where code and requires.yaml do not go together; the place in the code is a way to its line
+  const ns = state && state.notes || [];
+  $("notes").hidden = !ns.length;
+  $("notes").replaceChildren(...ns.map((n) => {
+    const li = el("li"), text = n[lang], m = /[^\s(,]+, (?:line|Zeile) \d+/.exec(text);
+    if (!m || !n.line) { li.textContent = text; return li; }
+    const a = el("a", "", m[0]);
+    a.href = "#edit";
+    a.onclick = (e) => { e.preventDefault(); open(n.file, n.line); };
+    li.append(text.slice(0, m.index), a, text.slice(m.index + m[0].length));
+    return li;
+  }));
 }
 
 function fault(text) {                                  // what the compiler says; a file of the app in it leads to its line
@@ -362,7 +420,7 @@ function words() {
   document.title = DATA ? "Target-XS: " + $("title").textContent : (state ? state.title + " - " : "") + "Target-XS studio";
   if (state) $("status").textContent = state.building ? t().building + (state.now ? " " + state.now : "") + (state.first ? " " + t().first : "") : state.took ? t().built + " " + state.took + " s" : "";
   choose();
-  if (!DATA) listing();
+  if (!DATA && state) { listing(); notes(); fault((lang === "de" && state.error_de || state.error) || ""); }
   for (const b of boards.values()) caption(b);
 }
 
@@ -373,14 +431,13 @@ function choose() {
     b.setAttribute("aria-pressed", String(id === only));
     b.onclick = () => { only = id; choose(); };
     return b;
-  }), ...(state && state.skipped || []).map((s) => el("span", "dim", s.id + ": " + t().skipped + " (" + s.reason + ")")));
+  }), ...(state && state.skipped || []).map((s) => el("span", "dim", s.id + ": " + t().skipped + " (" + (lang === "de" && s.de || s.reason) + ")")));
   for (const [id, b] of boards) b.figure.hidden = Boolean(only) && only !== id;
 }
 
 function show(next) {
   state = next;
   $("error").hidden = !state.error;
-  fault(state.error || "");
   for (const id of [...boards.keys()]) if (!state.boards.some((x) => x.id === id)) { const b = boards.get(id); b.app && b.app.stop(); b.figure.remove(); boards.delete(id); }
   for (const info of state.boards) {
     let b = boards.get(info.id);

@@ -1,6 +1,6 @@
 # App-Prompt für Target-XS
 
-<!-- Target-XS P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **Für dich, den Menschen.** Kopiere diese Datei, fülle **Teil B** aus, Teil A bleibt, wie er ist. Gib der KI beides: diesen Prompt als
 > Nachricht, `docs/target-xs-model.md` als Anlage. Es geht mit jeder KI, die eine Datei von etwa 75 KB liest. Zeilen mit `>` sind für dich, die
@@ -29,8 +29,8 @@ Widerspricht Teil B dem Modell, benenne den Widerspruch und schlage einen Weg vo
 
 - Sie läuft auf jedem Board, das hat, was sie verlangt: dieselben Quellen, dieselbe Optik. Kein Board, kein Chip, kein Pin, keine Auflösung im Code.
 - `ui: lvgl`. Das Layout steht in `requires.yaml`, als Regionen, für `portrait` und `landscape`. Der Code berechnet kein Layout.
-- So wenige Pflicht-Fähigkeiten wie möglich; alles, worauf die App verzichten kann, ist optional und steht in `#if APP_FEAT_...`. Was ein Board nicht
-  hat, wird auf seinem Bildschirm nicht erwähnt.
+- So wenige Pflicht-Fähigkeiten wie möglich; alles, worauf die App verzichten kann, ist optional. Der Code benutzt es ohne `#if`: Ein Teil, das fehlt, tut nichts,
+  ein Feld mit `when:` ist dort leer. Was ein Board nicht hat, wird auf seinem Bildschirm nicht erwähnt.
 - Jeder Zustand hat ein Bild: normal, noch keine Uhrzeit, ein Teil antwortet nicht, erster Start ohne Einstellungen.
 - Nichts Falsches wird gezeigt: keine erfundene Uhrzeit, keine Beispielwerte, keine Platzhalter.
 - Text ist auf Armlänge lesbar, Berührflächen sind groß genug: kein *fail* im Urteil. Ein Finger genügt für alles; was nicht passt, wird gescrollt oder
@@ -68,7 +68,7 @@ Geh diese Liste in Schritt 2 durch und gib das Ergebnis als kurze Tabelle, auch 
 - jede Region: im Bildschirm, keine Überlappung auf ihrer Seite, dieselben Namen in beiden Layouts;
 - jeder `longest`-Text: wirklich der längste (längster Wochentag, längster Monat, zweistellige Werte, jede Sprache der App);
 - jedes `APP_R_`, `APP_F_`, `APP_HAS_`: Die Region gibt es; jede Funktion von Target-XS: Sie steht im Modell, genau mit diesen Argumenten;
-- jedes optionale Teil: Definition, Aufruf und Seite in `#if APP_FEAT_...`; die App kompiliert, wenn alle 0 sind;
+- jedes optionale Teil: steht unter `optional:`; kein `#if` im Code; seine Zeile auf dem Bildschirm ist ein Feld mit `when:`;
 - keine Uhrzeit, andere Zone, erster Start, Mitternacht, Tages- und Monatswechsel, Wechsel in die Sommerzeit und zurück;
 - nichts blockiert: kein Warten und keine lange Schleife in `create`, `tick` oder einem Callback; ein Worker nur, wo ein `lv_timer` nicht reicht, und
   er fasst LVGL nicht an;

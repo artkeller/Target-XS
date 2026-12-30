@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the board BOMs and the Integration BOMs (tools/boardbom.py)
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at boms/, at the Integration BOMs beside the images in firmware/, and at what the tool does
 when a board answers differently."""

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - builds an app for one board, or for all with --all; without --app the Smoketest
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Builds with ESP-IDF 5.5.6, the version the released images are built with. It takes, in this order: idf.py on
@@ -53,7 +53,7 @@ logrun() {
     local log="$1"; shift
     if [ "$VB" = verbose ]; then "$@" 2>&1 | tee "$log"; else "$@" > "$log" 2>&1; fi
 }
-VERSION="P1V1R16"
+VERSION="P1V1R17"
 IDF_WANT="v5.5.6"
 # tgxs.py needs PyYAML and jsonschema: the environment of factory.sh has them (made here if missing), or PYTHON
 VENV="$HERE/_local/venv"
@@ -132,6 +132,11 @@ if [ "$APP_UI" = lvgl ]; then
     export TGXS_UI_LVGL=1
 fi
 FW="$APP_HOME/firmware"
+# does the code go with requires.yaml? Asked once, before the compiler (tools/cleaner.py); what can be healed is, and is said
+if [ "$1" != --analyzers ]; then
+    notes="$("$PY" "$HERE/tools/cleaner.py" "$APP_DIR/" --build)" || exit 1
+    [ -z "$notes" ] || say "$notes"
+fi
 
 build_one() {
     local id="$1" out="$APP_DIR/out/$1" common="$HERE/boards/esp32/app" target
@@ -231,7 +236,7 @@ release_list() {
     local f="$FW/release_${APP_NAME}_${APP_VERSION}.json" first=1 id
     mkdir -p "$FW"
     {
-        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261229",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
+        printf '{\n  "app": "%s",\n  "version": "%s",\n  "target_xs": "%s",\n  "magic": "TGXS-%s-20261230",\n  "boards": [\n' "$APP_NAME" "$APP_VERSION" "$VERSION" "$VERSION"
         for id in $("$PY" "$HERE/tools/tgxs.py" list --ids); do
             [ $first -eq 1 ] || printf ',\n'
             first=0

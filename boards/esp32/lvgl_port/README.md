@@ -1,6 +1,6 @@
 # LVGL on a board
 
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../../README.md)
 
@@ -11,6 +11,7 @@
 | `include/` | `tgxs_lvgl.h`: the interface for apps |
 | `lvgl_port.c` | display, touch and the loop |
 | `flow.c` | running text that scrolls under one finger |
+| `shows.c` | the fixed texts of a design (`show:`), and regions a board lacks: hidden |
 | `CMakeLists.txt` | the ESP-IDF component; takes the fonts of `ui/fonts` as well |
 
 ## How it works
@@ -21,7 +22,7 @@ The app hands over two functions: one builds the screens, one brings them up to 
 
 - It draws and reads touch through `../board`.
 - LVGL itself is not in this repository: `tools/lvgl.py` fetches one pinned commit into `_local/`.
-- `flow.c` is compiled for the PC preview too.
+- `flow.c` and `shows.c` are compiled for the PC preview and the studio too.
 - The fonts of LVGL's signs are linked only when the app draws one (`TGXS_SIGNS`).
 
 ## If you change something

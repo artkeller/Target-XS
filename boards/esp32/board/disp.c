@@ -1,5 +1,5 @@
 // Target-XS - board: the display, SPI (ST7789, ST7796) or RGB (ST7701 set up over 9-bit SPI, or RGB only)
-// Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 // Drawing is in the panel's own orientation (DEV_DISP_W x DEV_DISP_H); nothing is rotated.
 #include <string.h>

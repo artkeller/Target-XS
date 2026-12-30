@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -35,6 +35,7 @@ side; a database for another platform keeps the same catalog, so one manifest se
 
 Nothing here talks to hardware."""
 import copy
+import difflib
 import glob
 import io
 import json
@@ -51,8 +52,8 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R16"
-MAGIC = "TGXS-P1V1R16-20261229"
+VERSION = "P1V1R17"
+MAGIC = "TGXS-P1V1R17-20261230"
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -394,7 +395,7 @@ def readmes(root=ROOT):
 
 # ---- generating ----------------------------------------------------------------------------------
 def _c_str(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
 def gen_header(d, root=ROOT):
@@ -660,6 +661,73 @@ def _is_manifest_path(app):
     return app.endswith((".yaml", ".yml")) or os.sep in app or "/" in app or app in (".", "..")
 
 
+TOUCH_MEANS = "it says where on the screen a finger has to hit, not how the text is aligned"
+
+
+def _said(m, e):
+    """an error of the schema in words: the region by its name, and what would be possible"""
+    p, where = list(e.path), []
+    if len(p) > 2 and p[0] == "design" and p[1] in ("portrait", "landscape") and isinstance(p[2], int):
+        r = m["design"][p[1]][p[2]]
+        where, p = ["region %s (%s)" % (r.get("name", "no. %d" % (p[2] + 1)) if isinstance(r, dict) else "no. %d" % (p[2] + 1), p[1])], p[3:]
+    where += ["/".join(str(x) for x in p)] if p else []
+    if e.validator == "enum":
+        what = "%r is not possible here, only: %s%s" % (e.instance, ", ".join(str(x) for x in e.validator_value), "; " + TOUCH_MEANS if p[-1:] == ["touch"] else "")
+    elif e.validator == "additionalProperties":
+        known = e.schema.get("properties", {})
+        extra = [k for k in e.instance if k not in known]
+        near = [n for k in extra for n in difflib.get_close_matches(k, known, 1)]
+        what = "%s is not known here%s" % (", ".join(map(str, extra)), "; is it %s?" % ", ".join(near) if near else "")
+    elif e.validator == "required":
+        what = "%s is missing" % ", ".join(k for k in e.validator_value if k not in e.instance)
+    else:
+        what = e.message
+    return "%s: %s" % (", ".join(where) or "(top)", what)
+
+
+def place_regions(g):
+    """the regions of a design with every y and h as a number: without y a region stands below the one before it, "same" beside
+    it, and h: rest takes what the others of its page leave; a fixed text (show) is its own longest text"""
+    lo, hi = g["min_px"]["short"], g["min_px"]["long"]
+    if lo > hi:
+        raise SystemExit("resolve: min_px: short (%d) is larger than long (%d); short is the shorter side of the screen, whichever way the board stands" % (lo, hi))
+    for side in ("portrait", "landscape"):
+        pages = {}
+        for r in g.get(side, []):
+            pages.setdefault(r.get("page", "main"), []).append(r)
+            if "show" in r:
+                r.setdefault("text", {}).setdefault("longest", r["show"])
+        for rs in pages.values():
+            rest = [r for r in rs if r["h"] == "rest"]
+            if len(rest) > 1:
+                raise SystemExit("resolve: %s: h: rest stands in %s; only one region of a page can take the rest" % (side, " and ".join(r["name"] for r in rest)))
+            for r in rs[rs.index(rest[0]) + 1:] if rest else []:
+                if isinstance(r.get("y"), (int, float)):
+                    raise SystemExit("resolve: %s: region %s has a y of its own below %s, which takes the rest; leave the y out" % (side, r["name"], rest[0]["name"]))
+
+            def stack(h):
+                end, before, ys = 0.0, 0.0, []
+                for r in rs:
+                    y = r.get("y")
+                    if y == "same" and not ys:
+                        raise SystemExit("resolve: %s: region %s is the first of its page, there is none to stand beside (y: same)" % (side, r["name"]))
+                    if isinstance(y, (int, float)) or y == "same":
+                        if "gap" in r:
+                            raise SystemExit("resolve: %s: region %s has both y and gap; gap is only for a region without y" % (side, r["name"]))
+                    y = before if y == "same" else end + r.get("gap", 0) if y is None else y
+                    before = round(y, 4)
+                    ys.append(before)
+                    end = max(end, round(y + (h if r["h"] == "rest" else r["h"]), 4))
+                return ys, end
+            free = round(100 - stack(0)[1], 4) if rest else 0
+            if rest and free <= 0:
+                raise SystemExit("resolve: %s: nothing is left for region %s (h: rest); the others of its page take %g %% of the height" % (side, rest[0]["name"], 100 - free))
+            for r, y in zip(rs, stack(free)[0]):
+                r["y"] = y
+                r["h"] = free if r["h"] == "rest" else r["h"]
+                r.pop("gap", None)
+
+
 def load_app(app, root=ROOT):
     """an app's manifest: by name from apps/<app>/requires.yaml, or from a file or folder anywhere (another project's
     repository, e.g. MCS4-Twin) - always checked against this database's schema and capability catalog"""
@@ -673,9 +741,15 @@ def load_app(app, root=ROOT):
             raise SystemExit("tgxs: no manifest file %s" % path)
         raise SystemExit("tgxs: no manifest for app %r (apps/%s/requires.yaml; known: %s)" % (app, app, ", ".join(app_names(root)) or "-"))
     with open(path, encoding="utf-8") as fh:
-        m = yaml.safe_load(fh)
-    errs = ["%s: %s" % ("/".join(str(p) for p in e.path) or "(top)", e.message)
-            for e in jsonschema.Draft202012Validator(_app_schema(root)).iter_errors(m)]
+        try:
+            m = yaml.safe_load(fh)
+        except yaml.MarkedYAMLError as e:
+            at = e.problem_mark or e.context_mark
+            raise SystemExit("%s:%d: cannot be read from here on (%s); mostly a bracket, a quotation mark or a comma is missing here or in the line above, or the indentation is off" % (
+                os.path.basename(path), at.line + 1 if at else 1, e.problem or e.context))
+    if not isinstance(m, dict):
+        raise SystemExit("%s:1: has no entries like app: name" % os.path.basename(path))
+    errs = [_said(m, e) for e in jsonschema.Draft202012Validator(_app_schema(root)).iter_errors(m)]
     if not errs and not external and m["app"] != app:
         errs.append("app is %r, the folder is %r" % (m["app"], app))
     both = set(m.get("requires", [])) & set(m.get("optional", []))
@@ -686,6 +760,8 @@ def load_app(app, root=ROOT):
     rows = m.get("design_rows") or (m.get("design") if m.get("design", {}).get("kind") != "regions" else None)
     if rows and "copyright" not in m:               # a design in rows has the line itself
         m["copyright"] = next((b["text"] for b in rows["bottom"] if b["name"] == "copyright" and "text" in b), None)
+    if m.get("design", {}).get("kind") == "regions":
+        place_regions(m["design"])
     m["_path"] = path
     m["_own_version"] = "version" in m
     m.setdefault("version", VERSION)            # an app of this repository goes with it
@@ -989,6 +1065,8 @@ def gen(dev_id, out, root=ROOT, app=None):
             if not lr["fits"]:
                 raise NoFit("tgxs: %s skipped for %s: %s" % (r["app"], dev_id, "; ".join(lr["reasons"])))
             r["_layout_macros"] = _res.c_macros(lr)
+            import cleaner                               # what the code uses and the design has not: empty, so that it builds
+            r["_layout_macros"] += cleaner.heal(m)
             r["_layout"] = lr
     os.makedirs(out, exist_ok=True)
     with _put(os.path.join(out, "devcfg.h")) as f:
@@ -1188,6 +1266,14 @@ def main(argv):
         for e in wrong:
             print("    " + e)
             bad += 1
+        import cleaner                  # the apps that come with Target-XS: code and requires.yaml go together
+        for a in sorted(os.listdir(os.path.join(ROOT, "apps"))):
+            if os.path.isfile(os.path.join(ROOT, "apps", a, "requires.yaml")):
+                wrong = [f["en"] for f in cleaner.look(load_app(a))]
+                print("%-10s %s" % (a, "ok, code and requires.yaml go together" if not wrong else "FAIL"))
+                for e in wrong:
+                    print("    " + e)
+                    bad += 1
         if not bad:                     # nobody is taken for somebody else: every board and variant against every other
             import variants
             raws = raw_all()

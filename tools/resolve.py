@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
-# Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The resolver sits between the layers and is platform-neutral:
 
@@ -373,12 +373,15 @@ def _flow(fs, o, chars, prof, pitch):
 
 
 def _region_problem(r, others):
-    if r["x"] + r["w"] > 100 or r["y"] + r["h"] > 100:
-        return "region %s reaches beyond the screen" % r["name"]
+    much, e = 100 + 1e-6, 1e-6                        # 32.2 + 6.6 is a hair more than 38.8 for a computer
+    if r["x"] + r["w"] > much or r["y"] + r["h"] > much:
+        n, a, b = ("x + w", r["x"], r["w"]) if r["x"] + r["w"] > much else ("y + h", r["y"], r["h"])
+        return "region %s reaches beyond the screen: %s = %g + %g = %g, at most 100" % (r["name"], n, a, b, round(a + b, 4))
     for o in others:
-        if o.get("page", "main") == r.get("page", "main") and r["x"] < o["x"] + o["w"] and o["x"] < r["x"] + r["w"] \
-                and r["y"] < o["y"] + o["h"] and o["y"] < r["y"] + r["h"]:
-            return "regions %s and %s overlap" % (o["name"], r["name"])
+        if o.get("page", "main") == r.get("page", "main") and r["x"] + e < o["x"] + o["w"] and o["x"] + e < r["x"] + r["w"] \
+                and r["y"] + e < o["y"] + o["h"] and o["y"] + e < r["y"] + r["h"]:
+            o, r = (o, r) if o["y"] <= r["y"] else (r, o)
+            return "regions %s and %s overlap: %s ends at y %g, %s begins at %g" % (o["name"], r["name"], o["name"], round(o["y"] + o["h"], 4), r["name"], r["y"])
     return None
 
 
@@ -386,10 +389,11 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
     g, W, H, pitch = m["design"], out["w"], out["h"], out["properties"]["display.pitch_mm"]
     p = out["properties"]
     if p["display.short_px"] < g["min_px"]["short"] or p["display.long_px"] < g["min_px"]["long"]:
-        return "%d x %d px is below the design's %d x %d" % (p["display.short_px"], p["display.long_px"], g["min_px"]["short"], g["min_px"]["long"])
+        side, n = ("shorter", "short") if p["display.short_px"] < g["min_px"]["short"] else ("longer", "long")
+        return "the screen is too small: its %s side has %d px, the design asks for %d (min_px, %s)" % (side, p["display.%s_px" % n], g["min_px"][n], n)
     side = "landscape" if W > H else "portrait"
     if side not in g:
-        return "the design has no %s layout" % side
+        return "the design has no %s layout, and this board stands that way" % side
     names, own = {}, tgxs.own_fonts(m)
     for s in ("portrait", "landscape"):
         seen = []
@@ -407,7 +411,8 @@ def _resolve_regions(m, d, built, gov, out, prof, fs):
             continue
         x0, y0 = round(r["x"] * W / 100), round(r["y"] * H / 100)
         o = {"name": r["name"], "page": r.get("page", "main"), "x": x0, "y": y0, "w": round((r["x"] + r["w"]) * W / 100) - x0,
-             "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None, "keys": None, "flow": None}
+             "h": round((r["y"] + r["h"]) * H / 100) - y0, "font": None, "keys": None, "flow": None,
+             "show": r.get("show"), "align": r.get("align", "left"), "color": r.get("color")}
         if r.get("keys"):
             o["keys"] = _keys(o, r["keys"], min(W, H))
             if min(o["keys"]["w"], o["keys"]["h"]) < 1:
@@ -504,10 +509,11 @@ def region_macros(r):
     for n in lay["names"]:
         o, N = have.get(n), n.upper()
         L.append("#define %-28s %d" % ("APP_HAS_" + N, bool(o)))
-        if o:
+        if not o:                                    # not on this board: empty, so that the app needs no question
+            L += empty(N)
+        else:
             L.append("#define %-28s ((tgxs_rect_t){%d, %d, %d, %d})" % ("APP_R_" + N, o["x"], o["y"], o["w"], o["h"]))
-            if o["font"]:
-                L.append("#define %-28s (&%s)" % ("APP_F_" + N, o["font"]["name"]))
+            L.append("#define %-28s %s" % ("APP_F_" + N, "(&%s)" % o["font"]["name"] if o["font"] else "APP_F_BASE"))
             if o["keys"]:
                 k = o["keys"]
                 L.append("#define %-28s ((tgxs_keys_t){{%d, %d, %d, %d}, %d, %d, %d})" % ("APP_K_" + N, o["x"], o["y"], o["w"], o["h"], k["cols"], k["rows"], k["gap"]))
@@ -515,6 +521,26 @@ def region_macros(r):
                 f = o["flow"]
                 L.append("#define %-28s ((tgxs_flow_t){{%d, %d, %d, %d}, {%s}, %d, %d, %d})" % (
                     "APP_Z_" + N, o["x"], o["y"], o["w"], o["h"], ", ".join("&" + x["name"] for x in f["steps"]), len(f["steps"]), f["start"], f["pad"]))
+    return L + _show_macros(lay)
+
+
+def empty(N):
+    """the macros of a region that is not there: 0 wide, which tgxs_place() hides"""
+    return ["#define %-28s ((tgxs_rect_t){0, 0, 0, 0})" % ("APP_R_" + N), "#define %-28s APP_F_BASE" % ("APP_F_" + N),
+            "#define %-28s ((tgxs_keys_t){{0, 0, 0, 0}, 1, 1, 0})" % ("APP_K_" + N), "#define %-28s ((tgxs_flow_t){{0, 0, 0, 0}, {APP_F_BASE}, 1, 0, 0})" % ("APP_Z_" + N)]
+
+
+def _show_macros(lay):
+    """the fixed texts (show:), and the places by which boards/esp32/lvgl_port/shows.c knows the screen of a page"""
+    shows = [o for o in lay["regions"] if o.get("show")]
+    L = ["#define %-28s %d" % ("APP_SHOWS", len(shows))]
+    if shows:
+        pages = sorted({o["page"] for o in lay["regions"]})
+        at = lambda o: "%d, {%d, %d, %d, %d}" % (pages.index(o["page"]), o["x"], o["y"], o["w"], o["h"])                      # noqa: E731
+        L += ["#define %-28s %d" % ("APP_PAGES", len(pages)),
+              "#define %-28s {%s}" % ("APP_PLACE_LIST", ", ".join("{%s}" % at(o) for o in lay["regions"])),
+              "#define %-28s {%s}" % ("APP_SHOW_LIST", ", ".join("{%s, &%s, LV_TEXT_ALIGN_%s, %s, %s}" % (
+                  at(o), o["font"]["name"], o["align"].upper(), "0x" + o["color"][1:] if o["color"] else "-1", tgxs._c_str(o["show"])) for o in shows))]
     return L
 
 

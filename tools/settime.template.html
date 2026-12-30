@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Target-XS - set a board's clock from the browser (Web Serial) -->
-<!-- Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 <!-- (C) 2026 Thomas Walloschke, secon trust consult -->
 <!--MADE-->
 <html lang="en">
@@ -47,27 +47,27 @@
   <button class="go" id="go" type="button" data-t="go"></button>
   <ul id="out" aria-live="polite"></ul>
 </main>
-<footer><div>(C) 2026 Thomas Walloschke, secon trust consult</div><div>Target-XS P1V1R16 · <span id="iana"></span></div></footer>
+<footer><div>(C) 2026 Thomas Walloschke, secon trust consult</div><div>Target-XS P1V1R17 · <span id="iana"></span></div></footer>
 <script>
 "use strict";
 const DB = /*TZDB*/null;
 const T = {
   en: { h:"Set the clock", intro:"Sends this computer's time and time zone to a board with Target-XS firmware, P1V1R7 or newer. Nothing is flashed and nothing leaves this page except to the board.",
-    zone:"Time zone of the board", fix:"Fix this zone on the board (otherwise a zone fixed there stays)", go:"Choose the board and set its clock", other:"Deutsch", clear:"Clear",
+    zone:"Time zone of the board", fix:"Keep this zone, even if another PC sets the clock", go:"Choose the board and set its clock", other:"Deutsch", clear:"Clear",
     noser:"This browser has no Web Serial. Use Chrome or Edge on a computer, or the command: factory settime", nozone:"This time zone is not in the database.", wait:"Asking the board …",
     nopick:"No board chosen.", busy:"The port could not be opened. Another program may be using it.", noans:"No clock answered. The firmware on the board has to be P1V1R7 or newer.",
     board:(b,a)=>`Board: ${b} (${a})`, none:"This board has no RTC: it keeps the time until its next restart.", no_answer:"The RTC does not answer.", stopped:"The RTC had stopped: it was never set, or it was without power.",
     foreign:"The RTC was set by other software.", right:"The RTC was right.", off:(s,a)=>`The RTC was ${s} ${a?"ahead":"behind"}.`, was:"At its last start it still held local time; it holds UTC now.",
     b_ok:"RTC battery: ok.", b_missing:"RTC battery: missing or empty.", b_unknown:"RTC battery: not judged yet; that takes a time without power after the clock was set.",
-    done:(l,z,f)=>`Clock set: ${l}, zone ${z}${f?" (fixed on the board)":""}.`, rtcbad:"The RTC could not be written; the time is lost at the next start.", refused:w=>`The board refused the time: ${w}`, lost:"The connection to the board broke off." },
+    done:(l,z)=>`Clock set: ${l}, zone ${z}.`, keeps:"The board keeps this zone.", other_zone:z=>`The board keeps a zone of its own, so ${z} was not taken.`, follow:"Follow the PC's zone again", rtcbad:"The RTC could not be written; the time is lost at the next start.", refused:w=>`The board refused the time: ${w}`, lost:"The connection to the board broke off." },
   de: { h:"Uhr stellen", intro:"Schickt Uhrzeit und Zeitzone dieses Rechners an ein Board mit Target-XS-Firmware ab P1V1R7. Es wird nichts geflasht, und nichts verlässt diese Seite außer zum Board.",
-    zone:"Zeitzone des Boards", fix:"Diese Zone am Board festlegen (sonst bleibt eine dort festgelegte Zone)", go:"Board wählen und Uhr stellen", other:"English", clear:"Löschen",
+    zone:"Zeitzone des Boards", fix:"Zone behalten, auch wenn ein anderer PC die Uhr stellt", go:"Board wählen und Uhr stellen", other:"English", clear:"Löschen",
     noser:"Dieser Browser kann kein Web Serial. Chrome oder Edge am Rechner verwenden, oder den Befehl: factory settime", nozone:"Diese Zeitzone steht nicht in der Datenbank.", wait:"Das Board wird gefragt …",
     nopick:"Kein Board gewählt.", busy:"Der Anschluss ließ sich nicht öffnen. Vielleicht benutzt ihn ein anderes Programm.", noans:"Keine Uhr hat geantwortet. Auf dem Board muss Firmware ab P1V1R7 laufen.",
     board:(b,a)=>`Board: ${b} (${a})`, none:"Dieses Board hat keine RTC: Es behält die Zeit bis zum nächsten Neustart.", no_answer:"Die RTC antwortet nicht.", stopped:"Die RTC stand: Sie wurde nie gestellt oder war ohne Strom.",
     foreign:"Die RTC wurde von anderer Software gestellt.", right:"Die RTC ging richtig.", off:(s,a)=>`Die RTC ging ${s} ${a?"vor":"nach"}.`, was:"Beim letzten Start hielt sie noch Ortszeit, jetzt hält sie UTC.",
     b_ok:"RTC-Batterie: in Ordnung.", b_missing:"RTC-Batterie: fehlt oder ist leer.", b_unknown:"RTC-Batterie: noch nicht beurteilt, dafür muss das Board nach dem Stellen einmal ohne Strom gewesen sein.",
-    done:(l,z,f)=>`Uhr gestellt: ${l}, Zone ${z}${f?" (am Board festgelegt)":""}.`, rtcbad:"Die RTC ließ sich nicht beschreiben, die Zeit geht beim nächsten Start verloren.", refused:w=>`Das Board hat die Zeit abgelehnt: ${w}`, lost:"Die Verbindung zum Board ist abgebrochen." }
+    done:(l,z)=>`Uhr gestellt: ${l}, Zone ${z}.`, keeps:"Das Board behält diese Zone.", other_zone:z=>`Das Board hat eine eigene Zone behalten, ${z} wurde nicht übernommen.`, follow:"Wieder der Zone des PCs folgen", rtcbad:"Die RTC ließ sich nicht beschreiben, die Zeit geht beim nächsten Start verloren.", refused:w=>`Das Board hat die Zeit abgelehnt: ${w}`, lost:"Die Verbindung zum Board ist abgebrochen." }
 };
 const $ = id => document.getElementById(id);
 let lang = "en";
@@ -138,12 +138,22 @@ async function talk(port, zone, mode) {
     await r.cancel().catch(() => {}); r.releaseLock(); w.releaseLock();
   }
   if (!done) { say(t("noans"), "bad"); return; }
-  say(t("done")(done.local.replace("T", " "), done.zone, done.fixed === "1"), "done");
+  say(t("done")(done.local.replace("T", " "), done.zone), "done");
+  if (done.fixed === "1") {
+    say(done.zone === zone ? t("keeps") : t("other_zone")(zone));
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "go"; b.id = "follow"; b.textContent = t("follow");
+    b.onclick = () => { $("fix").checked = false; set("auto"); };
+    $("out").lastChild.append(document.createElement("br"), b);
+  }
   if (done.rtc === "no_answer") say(t("rtcbad"), "bad");
 }
-$("go").onclick = async () => {
+// mode as in tools/clocklink.py - fix: the board keeps this zone; pc: this zone, unless the board keeps one; auto: this zone, and the board keeps none any more
+$("go").onclick = () => set($("fix").checked ? "fix" : "pc");
+async function set(mode) {
   $("out").replaceChildren();
-  const zone = $("zone").value.trim();
+  const zone = mode === "auto" ? (here in DB.zones ? here : "UTC") : $("zone").value.trim();
+  if (mode === "auto") { $("zone").value = zone; tick(); }
   if (!("serial" in navigator)) return say(t("noser"), "bad");
   if (!(zone in DB.zones)) return say(t("nozone"), "bad");
   let port;
@@ -153,9 +163,9 @@ $("go").onclick = async () => {
     try { await port.open({ baudRate:115200 }); } catch (e) { return say(t("busy"), "bad"); }
     try { await port.setSignals({ dataTerminalReady:false, requestToSend:false }); } catch (e) { /* not every adapter has them */ }
     say(t("wait"));
-    try { await talk(port, zone, $("fix").checked ? "fix" : "pc"); } catch (e) { say(t("lost"), "bad"); }
+    try { await talk(port, zone, mode); } catch (e) { say(t("lost"), "bad"); }
   } finally { try { await port.close(); } catch (e) { /* gone already */ } $("go").disabled = false; }
-};
+}
 texts(); tick();
 </script>
 </body>

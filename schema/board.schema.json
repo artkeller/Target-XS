@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/board.schema.json",
   "title": "Target-XS device (after extends is resolved)",
-  "description": "Version: P1V1R16 | Magic: TGXS-P1V1R16-20261229 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R17 | Magic: TGXS-P1V1R17-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",
