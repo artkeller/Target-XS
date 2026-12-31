@@ -65,6 +65,20 @@ def main():
     d2[0x10000 + 1000] ^= 1
     r = ic.check(bytes(d2), "ESP32")
     ok(any("app0, the one that starts" in p for p in r["problems"]), "a changed byte in the starting app fails")
+    # as on the Cheap Yellow Display (2026-12-31): the bootloader's header changed while flashing, its SHA-256 left as built
+    clean = bytes(d)
+    d3 = bytearray(clean)
+    d3[0x1002], d3[0x1003] = 0, 0x2F
+    r = ic.check(bytes(d3), "ESP32")
+    bl = r["bootloader"]
+    ok(not r["problems"] and bl["ok"] and bl["built"] == (clean[0x1002], clean[0x1003]) and bl["sha_ok"] is False,
+       "bootloader with a header changed by the flashing tool: recognised, no failure")
+    ok(any("now QIO, 80 MHz, 4 MB" in n for n in r["notes"]), "the note says what stands in the header")
+    d3[0x1000 + 23 + 200] ^= 1
+    d3[0x1000 + 23 + 200 + 16] ^= 1                 # two bytes changed alike: the checksum still fits, the SHA-256 does not
+    r = ic.check(bytes(d3), "ESP32")
+    ok(r["bootloader"]["checksum_ok"] and not r["bootloader"]["ok"] and r["bootloader"]["own_sha"] in r["problems"],
+       "a changed byte in the bootloader is not taken for a changed header")
     print("test_imagecheck: %d FAIL" % len(FAILS))
     return 1 if FAILS else 0
 

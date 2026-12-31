@@ -345,8 +345,8 @@ def _read_all(esptool, cmds, esp, port, baud, total, path):
                 out.write(b"\xff" * n)
                 done += n
                 skipped += n
-                say("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, not transferred)  "
-                      % (100.0 * done / total, done >> 10, total >> 10, skipped >> 10), end="", flush=True)
+                say("\rfactory: read %5.1f %% (%d of %d KB, %d KB erased, not transferred)%s"
+                      % (100.0 * done / total, done >> 10, total >> 10, skipped >> 10, " " * 20), end="", flush=True)
                 continue
             for attempt in range(1, TRIES + 1):
                 try:
@@ -1668,7 +1668,7 @@ def verify(port, baud, path, board=True):
         bl = rep["bootloader"]
         say("  bootloader    %s  at 0x%X%s%s" % ("ok  " if bl["ok"] else "FAIL", bl["offset"],
               (", built for " + bl["chip"]) if bl.get("chip") else "",
-              ", checksum and SHA-256 match" if bl.get("sha_ok") else (", checksum matches" if bl.get("checksum_ok") else "")))
+              ", checksum and SHA-256 match" if bl.get("sha_ok") else ", checksum matches, SHA-256 matches the header as built" if bl.get("built") else (", checksum matches" if bl.get("checksum_ok") else "")))
         say("  partitions    %s  %d entries%s" % ("ok  " if rep["partitions"] else "FAIL", len(rep["partitions"]),
               {"ok": ", MD5 of the table matches", "bad": ", MD5 of the table DOES NOT match", "absent": ""}[rep["pt_md5"]]))
         for e in rep["partitions"]:
@@ -1712,6 +1712,9 @@ def verify(port, baud, path, board=True):
                     if size <= 0:
                         continue
                     same = esp.flash_md5sum(off, size) == _md5(data, off, size)
+                    if same and name == "bootloader area" and rep["bootloader"].get("own_sha") in fails:
+                        fails.remove(rep["bootloader"]["own_sha"])
+                        notes.append(rep["bootloader"]["own_sha"] + ". It is the same on the board, so the backup is a true copy of it")
                     if same:
                         say("    %-28s 0x%06X %8d  same" % (name, off, size))
                         continue
@@ -1735,6 +1738,8 @@ def verify(port, baud, path, board=True):
     if fails:
         for x in fails:
             err("  FAIL: " + x)
+        if fails == [rep["bootloader"].get("own_sha")]:
+            err("        That may be how the board came. With the board attached, verify compares the two and can tell.")
         err("factory: verify FAILED - do not rely on this backup")
         return 1
     say("factory: verify passed - the backup is complete and intact%s" % (

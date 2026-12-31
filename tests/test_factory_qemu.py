@@ -360,6 +360,27 @@ def main():
         open(bk, "wb").write(raw)
         rc, last, text = run(py, env2, "verify", "--no-board")
         ok(rc != 0 and "SHA-256 CHANGED" in text and "checksum" in text, "verify: a changed backup file fails (hash and app checksum)")
+        # a bootloader whose own SHA-256 does not fit: 1. the flashing tool changed its header (Cheap Yellow Display, 2026-12-31),
+        # 2. something else in it differs. Both are the same on the board: the backup is a true copy
+        for what, places, word in (("header", ((0x1002, 0x03), (0x1003, 0x0F)), "changed its header"),
+                                   ("contents", ((0x1080, 1), (0x1090, 1)), "It is the same on the board")):
+            env3 = dict(env, TGXS_BACKUPS=os.path.join(tmp, "backups_" + what))
+            odd = bytearray(b"\xff" * (4 << 20))
+            b = open(fw, "rb").read()
+            odd[0x1000:0x1000 + len(b)] = b
+            for at, x in places:
+                odd[at] ^= x
+            open(flash, "wb").write(odd)
+            p = qemu(q, flash, True, None, port)
+            try:
+                run(py, env3, "backup", "--port", url, "--baud", "115200")
+                rc, last, text = run(py, env3, "verify", "--port", url, "--baud", "115200")
+                ok(rc == 0 and word in text and "matches the board" in last[0], "verify: bootloader with other %s than its SHA-256, the same on the board: passes, says so" % what)
+            finally:
+                p.terminate()
+                p.wait()
+            rc, last, text = run(py, env3, "verify", "--no-board")
+            ok(rc == 0 if what == "header" else rc != 0 and "With the board attached" in text, "verify --no-board, the same backup: %s" % ("passes" if what == "header" else "fails, and says what would tell"))
 
     if os.path.isfile(fw):
         img = bytearray(b"\xff" * (4 << 20))

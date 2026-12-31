@@ -120,7 +120,7 @@ From `boards/esp32/planned/`: notes with sources. Nothing is built for them and 
 
 ### Cheap Yellow Display 2.8" (ESP32-2432S028R)
 
-State: **ordered**. Chip: ESP32-WROOM-32, 4 MB flash, no PSRAM. Display: 240 x 320, SPI; ILI9341 on the version with one USB socket, ST7789 reported on the one with two. Touch: XPT2046, resistive, on pins of its own. Battery: no battery connector and no charger.
+State: **here since 2026-12-31, not measured to the end**. Chip: ESP32-WROOM-32 (ours answers as ESP32-D0WD-V3, revision 3.1), 4 MB flash, no PSRAM. Display: 240 x 320, SPI; ILI9341 on the version with one USB socket, ST7789 reported on the one with two. Touch: XPT2046, resistive, on pins of its own. Battery: no battery connector and no charger.
 
 | plug | type and pins | note |
 |---|---|---|
@@ -136,13 +136,16 @@ How it will be recognized:
 
 - One USB socket: the display controller answers as ILI9341 (command 0xD3: 00 93 41), the Freenove as ST7789. That tells them apart without driving a pin.
 - Two USB sockets: RISK. With an ST7789 that answers the data sheet's default 85 85 52, today's check of fnk0114b would accept the board. Until this is settled, do not trust 'factory analyze' on such a board.
-- Then a second, passive feature decides: the light sensor on GPIO34, or which of GPIO4 and GPIO22 is held high by an LED's resistor. Which of them is reliable is measured on the real board, not assumed.
+- Seen on ours by its pins alone (factory probe, 2026-12-31), against the Freenove 2.8 inch: GPIO4 is open (Freenove: held up) and GPIO27 is held up (Freenove: open). Everything else recorded there is alike, except GPIO34.
+- GPIO34 read 0, the Freenove 1: it is the light sensor, its value depends on the light in the room. No feature to go by.
+- Before that was known: a second, passive feature decides: the light sensor on GPIO34, or which of GPIO4 and GPIO22 is held high by an LED's resistor. Which of them is reliable is measured on the real board, not assumed.
+- It came with lvgl-demo v4.3 (ESP-IDF v4.3), one factory partition of 1 MB. The SHA-256 stored in its bootloader does not fit; the same on the board and in two backups.
 
 First steps with the real board:
 
-- factory backup, then factory verify
-- factory analyze: note the line 'panel answers' - with one USB socket it is expected to say 'none' today
-- send the backup's .json and the analyzer's lines; the board file and the second feature are written from those
+- done: factory backup, factory verify, factory probe
+- factory probe --board fnk0114b: asks the display controller who it is, writes nothing. Nothing is flashed before that is known
+- then a board file in boards/esp32/devices/, and this note goes
 
 Sources: [pins](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md).
 

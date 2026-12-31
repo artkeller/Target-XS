@@ -31,6 +31,30 @@ def bootloader_offset(chip_name):
     return 0x1000 if chip_name.replace("-", "").upper() == "ESP32" else 0x0
 
 
+MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}
+SPEEDS = {0: "40 MHz", 1: "26 MHz", 2: "20 MHz", 0xF: "80 MHz"}
+
+
+def header_as_built(data, base, length):
+    """A flashing tool may write flash mode, speed and size into the bootloader's header and leave the SHA-256 behind it
+    as the build made it (bytes 2 and 3; the chip's ROM looks at the checksum only, which does not cover them). Tries every
+    value of the two: (byte 2, byte 3) with which the stored SHA-256 is right, or None - then something else differs."""
+    img, want = bytes(data[base:base + length - 32]), bytes(data[base + length - 32:base + length])
+    rest = img[4:]
+    for mode in range(16):
+        for sf in range(256):
+            h = hashlib.sha256(img[:2] + bytes((mode, sf)))
+            h.update(rest)
+            if h.digest() == want:
+                return mode, sf
+    return None
+
+
+def header_text(mode, sf):
+    size = "%d MB" % (1 << (sf >> 4)) if sf >> 4 <= 7 else "size code %d" % (sf >> 4)
+    return "%s, %s, %s" % (MODES.get(mode, "mode %d" % mode), SPEEDS.get(sf & 15, "speed code %d" % (sf & 15)), size)
+
+
 def esp_image(data, base, limit=None):
     """Walk an ESP image at data[base:]. Returns a dict: ok, problems, length, chip, checksum_ok, sha_ok, desc."""
     r = {"ok": False, "problems": [], "length": 0, "chip": None, "checksum_ok": None, "sha_ok": None, "desc": None}
@@ -194,7 +218,16 @@ def check(data, chip_name):
         rep["problems"].append("the file repeats its first %d MB - the flash may be smaller than reported" % (rep["repeats"] >> 20))
     bo = bootloader_offset(chip_name)
     bl = esp_image(data, bo, PT_OFFSET - bo)
-    rep["bootloader"] = dict(bl, offset=bo)
+    rep["bootloader"] = bl = dict(bl, offset=bo)
+    if bl["checksum_ok"] and bl["sha_ok"] is False and len(bl["problems"]) == 1:
+        built = header_as_built(data, bo, bl["length"])
+        if built:
+            bl["ok"], bl["problems"], bl["built"] = True, [], built
+            rep["notes"].append("the tool that flashed the bootloader changed its header (built for %s; now %s) and left the old SHA-256 "
+                                "behind it. Everything else is as built, and the board starts like that"
+                                % (header_text(*built), header_text(data[bo + 2], data[bo + 3])))
+        else:
+            bl["own_sha"] = "bootloader at 0x%X: %s" % (bo, bl["problems"][0])      # the board itself decides whether that is the backup's fault
     if not bl["ok"]:
         rep["problems"].append("bootloader at 0x%X: %s" % (bo, "; ".join(bl["problems"])))
     elif bl["chip"] and bl["chip"].replace("-", "").upper() != chip_name.replace("-", "").upper():
