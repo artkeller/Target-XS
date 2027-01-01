@@ -29,7 +29,9 @@
 | `sbom_report.py` | a page to look at from an SBOM |
 | `boardbom.py` | what a board is made of, and the Integration BOM of an image with its board |
 | `sbom_assets.lock.json` | the web libraries of that page, with SHA-256 |
-| `third_party/` | CycloneDX Sunshine, unchanged |
+| `onboard.py` | the onboarding page: a new board says who it is, a person says what is on its screen |
+| `onboard/` | what that page is made of |
+| `third_party/` | CycloneDX Sunshine and esptool-js, unchanged |
 | `lvgl.py` | fetches LVGL, pinned to one commit |
 | `requirements.txt` | the Python packages, pinned |
 | `requirements-kit.txt` | what the live preview fetches, and on Windows the preview: a compiler and Pillow, pinned |

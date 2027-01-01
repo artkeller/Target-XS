@@ -12,7 +12,7 @@ PY="${PYTHON:-}"
 export FACTORY_PYTHON="${FACTORY_PYTHON:-$PY}"
 rc=0
 "$PY" "$ROOT/tools/tgxs.py" check || rc=1
-for t in test_tgxs.py test_variants.py test_sbom.py test_boms.py test_live.py test_resolve.py test_cleaner.py test_idle.py test_clockapp.py test_buildtools.py test_smoketest_host.py test_imagecheck.py test_timezones.py test_clock.py test_options.py test_apps.py test_factory_qemu.py test_apps_qemu.py; do
+for t in test_tgxs.py test_variants.py test_sbom.py test_boms.py test_live.py test_resolve.py test_cleaner.py test_idle.py test_clockapp.py test_datasheet.py test_buildtools.py test_smoketest_host.py test_imagecheck.py test_timezones.py test_clock.py test_options.py test_onboard.py test_apps.py test_factory_qemu.py test_apps_qemu.py; do
     echo "== $t"
     "$PY" "$HERE/$t" || rc=1
 done

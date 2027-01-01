@@ -29,6 +29,7 @@
 #   ./build.sh --all                          both analyzers, the Smoketest and the other apps of apps/ for every board
 #   ./build.sh --app ../my-app ws28b          an app in its own folder, for one board
 #   ./build.sh --app ../my-app --all          and for every board it fits
+#   ./build.sh --look                         the look program only (docs/onboard.html loads it into the RAM of an ESP32)
 #   ./build.sh --analyzers                    the board analyzers and the probes only (one image each per chip target)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -232,6 +233,21 @@ build_analyzer() {
     sbom "$img" "$out" analyzer "$target" "$VERSION"
 }
 
+# the look program: pictures on a display that cannot be asked, for docs/onboard.html; in the RAM only, for the ESP32
+build_look() {
+    local dir="$HERE/boards/esp32/look" out="$HERE/boards/esp32/look/out" img="$HERE/firmware/look_esp32_${VERSION}.bin"
+    mkdir -p "$out" "$HERE/firmware"
+    "$PY" "$HERE/tools/tgxs.py" boards esp32 "$out/gen" >/dev/null
+    [ ! "$dir/sdkconfig.base" -nt "$out/sdkconfig" ] && [ ! "$dir/sdkconfig.esp32" -nt "$out/sdkconfig" ] || rm -f "$out/sdkconfig"
+    local args=(-C "$dir" -B "$out/build" -D SDKCONFIG="$out/sdkconfig" -D SDKCONFIG_DEFAULTS="$dir/sdkconfig.base;$dir/sdkconfig.esp32" -D TGXS_GEN="$out/gen")
+    [ -f "$out/sdkconfig" ] || logrun "$out/set-target.log" idf.py "${args[@]}" set-target esp32 || { tail -20 "$out/set-target.log" >&2; return 1; }
+    logrun "$out/build.log" idf.py "${args[@]}" build || { grep -E "error:|undefined ref|overflowed" "$out/build.log" | sort -u | head -40 >&2 || true; echo >&2 "build of the look program failed (log: $out/build.log)"; return 1; }
+    cp "$out/build/look.bin" "$img"
+    ( cd "$HERE/firmware" && sha256sum "$(basename "$img")" > "$(basename "$img").sha256" )
+    printf '{"look": true, "target": "esp32", "version": "%s", "address": "ram", "file": "%s"}\n' "$VERSION" "$(basename "$img")" > "$img.json"
+    say "look program: firmware/$(basename "$img") ($(stat -c %s "$img") bytes, for the RAM)"
+}
+
 # the probe: the analyzer as a program for the RAM, one image per chip target; loaded by "factory probe", never flashed
 build_probe() {
     local target="$1" dir="$HERE/boards/esp32/probe" out="$HERE/boards/esp32/probe/out/$1"
@@ -295,6 +311,8 @@ case "$1" in
         done ;;
     --analyzers)
         for t in esp32 esp32s3; do build_analyzer "$t"; build_probe "$t"; done ;;
+    --look)
+        build_look ;;
     *)
         rc=0
         build_one "$1" || rc=$?

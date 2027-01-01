@@ -323,6 +323,10 @@
         "mirror_x": {
           "type": "boolean"
         },
+        "varies": {
+          "type": "boolean",
+          "description": "boards sold under this name come with different displays: a person looks before an app is flashed (docs/onboard.html)"
+        },
         "mirror_y": {
           "type": "boolean"
         },

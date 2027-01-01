@@ -30,7 +30,13 @@ bool snd_default_on(void) { return DEV_SOUND_DEFAULT_ON; }
 
 #if DEV_SOUND_DAC
 static dac_cosine_handle_t s_dac;
-static void amp(bool on) { gpio_set_level(DEV_SOUND_AMP_PIN, DEV_SOUND_AMP_ACTIVE_LOW ? !on : on); }
+static void amp(bool on) {
+#if DEV_SOUND_AMP_PIN >= 0                      // else the amplifier has no switch
+    gpio_set_level(DEV_SOUND_AMP_PIN, DEV_SOUND_AMP_ACTIVE_LOW ? !on : on);
+#else
+    (void)on;
+#endif
+}
 
 static void tone_open(void) {
     dac_cosine_config_t cfg = {.chan_id = DEV_SOUND_DAC_GPIO == 25 ? DAC_CHAN_0 : DAC_CHAN_1, .freq_hz = 2000,
@@ -96,7 +102,7 @@ static void sound_task(void* arg) {
 }
 
 void snd_init(void) {
-#if DEV_SOUND_DAC
+#if DEV_SOUND_DAC && DEV_SOUND_AMP_PIN >= 0
     gpio_config_t c = {.pin_bit_mask = 1ULL << DEV_SOUND_AMP_PIN, .mode = GPIO_MODE_OUTPUT};
     gpio_set_level(DEV_SOUND_AMP_PIN, DEV_SOUND_AMP_ACTIVE_LOW ? 1 : 0);    // amplifier off first
     gpio_config(&c);

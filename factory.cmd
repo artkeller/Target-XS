@@ -9,6 +9,7 @@ rem   factory.cmd flash ws43b                refused without a backup of exactly
 rem   factory.cmd settime                    set the board's clock from this PC; says how it was found
 rem   factory.cmd options                    look for parts added to the board, keep the result there
 rem   factory.cmd recal                      erase the stored touch calibration; the board calibrates again
+rem   factory.cmd onboard                    a new board: opens a page in the browser that gets to know it; writes nothing to it
 rem   factory.cmd studio                     no board needed: the Smoketest in the browser, its files beside it: change, save, see
 rem   factory.cmd studio ..\my-app           the same for your own app
 rem   factory.cmd restore backups\<file>.bin

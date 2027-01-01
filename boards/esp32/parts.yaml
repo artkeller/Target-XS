@@ -8,6 +8,7 @@
 # maker is left out where neither the schematic nor the part's name says it. runs: the part runs code of its own.
 parts:
   # controllers of the display and the touch
+  ili9341:   {name: ILI9341, maker: Ilitek, what: display controller, use: display}
   st7789:    {name: ST7789, maker: Sitronix, what: display controller, use: display}
   st7796:    {name: ST7796, maker: Sitronix, what: display controller, use: display}
   st7701:    {name: ST7701, maker: Sitronix, what: display controller, use: display}
@@ -39,6 +40,7 @@ parts:
 # the flash, by the identity it answers with (JEDEC: maker, type, size). An identity is shared by sisters of a part.
 flash:
   "C46016": {name: GT25Q32, maker: Giantec Semiconductor, source: "flashrom, include/flashchips.h: GIANTEC_GT25Q32"}
+  "204016": {name: XMC flash 204016, maker: XMC (Wuhan Xinxin Semiconductor Manufacturing), source: "the same maker and type bytes as 204018; the name of the part is not looked up"}
   "204018": {name: XM25QH128C or XM25QH128D, maker: XMC (Wuhan Xinxin Semiconductor Manufacturing), source: "flashrom, include/flashchips.h: XMC_XM25QH128C; ESP-IDF lists it among the XMC chips"}
   "464018": {name: XMC flash 464018, maker: XMC (Wuhan Xinxin Semiconductor Manufacturing), source: "ESP-IDF, spi_flash_hpm_enable.c: listed among the XMC chips, without the name of the part"}
 

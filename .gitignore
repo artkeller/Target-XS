@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 boards/esp32/analyzer/out/
 boards/esp32/probe/out/
+boards/esp32/look/out/
 tests/*/out/
 tests/*/firmware/
 tests/*/preview/

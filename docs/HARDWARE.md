@@ -139,12 +139,15 @@ How it will be recognized:
 - Seen on ours by its pins alone (factory probe, 2026-12-31), against the Freenove 2.8 inch: GPIO4 is open (Freenove: held up) and GPIO27 is held up (Freenove: open). Everything else recorded there is alike, except GPIO34.
 - GPIO34 read 0, the Freenove 1: it is the light sensor, its value depends on the light in the room. No feature to go by.
 - Before that was known: a second, passive feature decides: the light sensor on GPIO34, or which of GPIO4 and GPIO22 is held high by an LED's resistor. Which of them is reliable is measured on the real board, not assumed.
-- It came with lvgl-demo v4.3 (ESP-IDF v4.3), one factory partition of 1 MB. The SHA-256 stored in its bootloader does not fit; the same on the board and in two backups.
+- It came with lvgl-demo v4.3 (ESP-IDF v4.3), one factory partition of 1 MB. The flashing tool changed the size in the header of its bootloader from 2 MB to 4 MB and left the old SHA-256; factory verify says so and passes.
+- Its display controller answers command 0x04 and 0xDA to 0xDC with zeros only (factory probe --board fnk0114b, 2026-12-31): no ST7789 with IDs we know. Zeros alone prove nothing else yet: 0xD3 has to be asked.
+- Flash ID 20 40 16 (4 MB), chip package 1, USB chip 1A86:7523 (CH340).
 
 First steps with the real board:
 
 - done: factory backup, factory verify, factory probe
-- factory probe --board fnk0114b: asks the display controller who it is, writes nothing. Nothing is flashed before that is known
+- done: factory probe --board fnk0114b (command 0x04)
+- factory probe --board fnk0114s: asks command 0xD3 on the same five pins and writes nothing; an ILI9341 answers 00 93 41. Nothing is flashed before that is known
 - then a board file in boards/esp32/devices/, and this note goes
 
 Sources: [pins](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md).

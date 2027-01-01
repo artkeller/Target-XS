@@ -8,6 +8,20 @@ Written by `python tools/boardbom.py boards` from the released variants (`govern
 *There* and *what it is* are known in different ways: **measured** - a real board answered; **vendor** - the schematic says so;
 **derived** - looked up from what was measured. Resistors, plugs and the glass of the panel are not listed.
 
+## `cyd2usb` Cheap Yellow Display 2.8" 2 USB, variant "first"
+
+Seen: 1 device, 4 recordings by the probe. File: `boms/cyd2usb-first.cdx.json`.
+
+| part | what | maker | there | what it is | seen |
+|---|---|---|---|---|---|
+| ESP32-D0WD-V3 v3.1 | microcontroller | Espressif Systems (Shanghai) CO LTD | measured | measured | its fuses: package 1, revision 3.1 |
+| ESP32 ROM code v3.1 | the first program that runs; fixed in the chip, so only another chip revision changes it | Espressif Systems (Shanghai) CO LTD | measured | derived | the chip starts through it; it goes with the chip revision |
+| XMC flash 204016 | flash memory, 4 MB: holds the image | XMC (Wuhan Xinxin Semiconductor Manufacturing) | measured | derived | answers with identity 204016; the same maker and type bytes as 204018; the name of the part is not looked up |
+| ESP32-WROOM-32 | module with the chip and its flash | not stated | vendor | vendor | the vendor's schematic |
+| ILI9341 | display controller | Ilitek | measured | vendor | shows a picture; it cannot be asked for its name |
+| XPT2046 | resistive touch controller | not stated | measured | vendor | answers its commands; the schematic names the part |
+| CH340C | USB to serial converter | WCH (Nanjing Qinheng Microelectronics) | measured | vendor | the PC sees it as USB 1A86:7523; the schematic names the part |
+
 ## `fnk0114b` Freenove ESP32 Display 2.8" FNK0114B, variant "first"
 
 Seen: 1 device, 4 recordings. File: `boms/fnk0114b-first.cdx.json`.

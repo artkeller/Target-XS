@@ -78,6 +78,9 @@ eigenes Bild an die Stelle von `silk.png`, dann ist es deine Uhr.
 
 Das Wetter ist erfunden, und der Bildschirm sagt das auch. Target-XS hat noch keinen Funk; sobald es ihn hat, ändert sich die Quelle des Wertes und die Seite nicht.
 
+**Was dieses Release kann:** Das [Datenblatt zu P1V1R19](docs/DATASHEET.de.md) ist eine Tabelle aller Merkmale, von den 598 Zeitzonen bis zur Stückliste, und kennzeichnet, was ein echtes Board noch nicht bestätigt hat.
+Was noch offen ist, steht im [Testplan](docs/TESTPLAN.de.md).
+
 **Ohne Board ausprobieren:** [docs/live-clock.html](docs/live-clock.html) oder für den Boardtest [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Die App läuft dort auf allen vier Boards zugleich, und
 du kannst auf die Bildschirme tippen.
 

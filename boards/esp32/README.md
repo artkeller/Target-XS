@@ -20,6 +20,7 @@
 | `app/` | the ESP-IDF project around any app |
 | `analyzer/` | which board is this? flashed |
 | `probe/` | the same, in the RAM, nothing flashed |
+| `look/` | pictures on a display that cannot be asked, for a person to look at; in the RAM as well |
 
 ## How it works
 

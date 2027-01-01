@@ -78,6 +78,9 @@ the place of `silk.png`, and it is your clock.
 
 The weather is made up, and the screen says so. Target-XS has no radio yet; when it has, the source of the value changes and the page does not.
 
+**What this release can do:** the [data sheet of P1V1R19](docs/DATASHEET.md) is one table of all features, from the 598 time zones to the bill of materials, and marks what a real board has not confirmed yet.
+What is still open is in the [test plan](docs/TESTPLAN.md).
+
 **Try it without a board:** download [docs/live-clock.html](docs/live-clock.html), or [docs/live.html](docs/live.html) for the board test, and open it in a browser. The app runs there on all four boards at once, and you
 can tap the screens. To change it as well: [the studio](#the-studio-change-an-app-and-see-it-at-once).
 

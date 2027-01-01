@@ -1,0 +1,167 @@
+# Target-XS - the onboarding page: its words, and what it tries on a display
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+baud: 230400
+speeds: [230400, 115200]             # for the flash; the next one after a piece that arrived damaged
+apps: [clock, smoketest]              # what can be written, in this order; the images are beside the page, in firmware/
+# Ways to make a pale picture richer, by controller. "plain": as the controller is after its reset. regs: command and data in hex;
+# the look program refuses every command that would stay in the controller.
+looks:
+  st7789:
+    - {id: plain, regs: []}
+    - id: tuned
+      regs: ["B2 0C 0C 00 33 33", "B7 35", "BB 28", "C0 0C", "C2 01 FF", "C3 10", "C4 20", "C6 0F",
+             "E0 D0 00 02 07 0A 28 32 44 42 06 0E 12 14 17", "E1 D0 00 02 07 0A 28 31 54 47 0E 1C 17 1B 1E"]
+    - {id: curve, regs: ["26 02", "wait 120", "26 01"]}
+  other:
+    - {id: plain, regs: []}
+    - id: tuned
+      regs: ["C0 23", "C1 10", "C5 3E 28", "C7 86", "F2 00", "26 01",
+             "E0 0F 31 2B 0C 0E 08 4E F1 37 07 10 03 0E 09 00", "E1 00 0E 14 03 11 07 31 C1 48 08 0F 0C 31 36 0F"]
+    - {id: curve, regs: ["26 02", "wait 120", "26 01"]}
+text:
+  lang: {en: "Deutsch", de: "English"}
+  state: {en: "second part - look, keep, write; not a release yet", de: "zweiter Teil – hinsehen, sichern, aufspielen; noch kein Release"}
+  hello: {en: "Let us get to know your board", de: "Wir lernen dein Board kennen"}
+  hello_1: {en: "Plug it into this computer with a USB data cable, then connect. After that you only say what you see on its screen; there is nothing to know and nothing to set.", de: "Stecke es mit einem USB-Datenkabel an diesen Computer und verbinde es. Danach sagst du nur, was du auf seinem Bildschirm siehst; du musst nichts wissen und nichts einstellen."}
+  hello_2: {en: "Nothing is written to the board until you say so, and never before its own software is safe with you.", de: "Auf das Board wird nichts geschrieben, bevor du es sagst, und nie, bevor seine eigene Software bei dir gesichert ist."}
+  connect: {en: "Connect the board", de: "Board verbinden"}
+  noserial: {en: "This browser cannot talk to USB boards. Chrome, Edge or Firefox (151 or newer) on a computer can.", de: "Dieser Browser kann nicht mit USB-Boards sprechen. Chrome, Edge oder Firefox (ab 151) auf einem Computer können es."}
+  loading: {en: "Looking at the board", de: "Ich sehe mir das Board an"}
+  loading_more: {en: "The screen may go dark or white meanwhile. That is fine.", de: "Der Bildschirm kann dabei dunkel oder weiß werden. Das ist in Ordnung."}
+  found: {en: "This looks like a {0}", de: "Das sieht aus wie ein {0}"}
+  found_more: {en: "Its wiring says so. Which display was fitted it cannot tell by itself, so you help: about eight short questions.", de: "Das verrät die Verdrahtung. Welches Display verbaut ist, kann es selbst nicht sagen, deshalb hilfst du: etwa acht kurze Fragen."}
+  known: {en: "This is a {0}", de: "Das ist ein {0}"}
+  known_more: {en: "We know this board. The questions are not needed, but you can check that everything works.", de: "Dieses Board kennen wir. Die Fragen sind nicht nötig, aber du kannst prüfen, ob alles arbeitet."}
+  skip: {en: "Skip, on to the apps", de: "Überspringen, weiter zu den Apps"}
+  begin: {en: "Begin", de: "Los geht’s"}
+  stop: {en: "Stop", de: "Abbrechen"}
+  "yes": {en: "Yes", de: "Ja"}
+  "no": {en: "No", de: "Nein"}
+  nothing: {en: "No, nothing", de: "Nein, nichts"}
+  blink: {en: "Is the screen blinking?", de: "Blinkt der Bildschirm?"}
+  blink_more: {en: "Its light goes on and off, about once a second. There is no picture yet.", de: "Sein Licht geht etwa einmal in der Sekunde an und aus. Ein Bild gibt es noch nicht."}
+  see: {en: "Do you see something?", de: "Siehst du was?"}
+  see_more: {en: "Coloured fields, it does not matter which colours. A screen that is only white or only dark is a no.", de: "Farbige Felder, egal in welchen Farben. Ist der Bildschirm nur weiß oder nur dunkel, ist das ein Nein."}
+  now: {en: "And now?", de: "Jetzt?"}
+  now_more: {en: "Setting {0} of {1}. Coloured fields are a yes.", de: "Einstellung {0} von {1}. Farbige Felder sind ein Ja."}
+  same: {en: "Does your board show exactly this?", de: "Zeigt dein Board genau das?"}
+  same_more: {en: "Look at the background, the letter F, and where which colour is. Hold the board upright.", de: "Achte auf den Hintergrund, das F und darauf, welche Farbe wo ist. Halte das Board hochkant."}
+  shall: {en: "It should look like this", de: "So soll es aussehen"}
+  exactly: {en: "Yes, exactly", de: "Ja, genau so"}
+  different: {en: "No, different", de: "Nein, anders"}
+  ground: {en: "Which one is it?", de: "Welches ist es?"}
+  ground_more: {en: "Only look at light and dark.", de: "Achte nur auf Hell und Dunkel."}
+  g_black: {en: "White on black", de: "Weiß auf Schwarz"}
+  g_white: {en: "Black on white", de: "Schwarz auf Weiß"}
+  colour: {en: "Which colour is the field?", de: "Welche Farbe hat das Feld?"}
+  red: {en: "Red", de: "Rot"}
+  blue: {en: "Blue", de: "Blau"}
+  other: {en: "Another colour", de: "Eine andere Farbe"}
+  letter: {en: "Which F looks like yours?", de: "Welches F sieht aus wie deins?"}
+  letter_more: {en: "Hold the board so that its USB socket is where it was before.", de: "Halte das Board so, dass die USB-Buchse dort ist, wo sie vorher war."}
+  f_right: {en: "Normal", de: "Normal"}
+  f_mirror: {en: "Mirrored", de: "Gespiegelt"}
+  f_upside: {en: "Upside down, mirrored", de: "Kopfüber, gespiegelt"}
+  f_turned: {en: "Turned round", de: "Auf dem Kopf"}
+  still: {en: "Does the field stay red?", de: "Bleibt das Feld rot?"}
+  still_more: {en: "Watch it for three seconds.", de: "Sieh drei Sekunden lang hin."}
+  stays: {en: "Yes, it stays red", de: "Ja, es bleibt rot"}
+  changes: {en: "No, it changes its colour", de: "Nein, es wechselt die Farbe"}
+  nicer: {en: "Which picture looks best?", de: "Welches Bild ist am schönsten?"}
+  nicer_more: {en: "Press A, B and C and look at the board: rich colours, and all steps of grey can be told apart. No difference? Take A.", de: "Drücke A, B und C und sieh auf das Board: kräftige Farben, und alle Graustufen sind zu unterscheiden. Kein Unterschied? Nimm A."}
+  look_a: {en: "A", de: "A"}
+  look_b: {en: "B", de: "B"}
+  look_c: {en: "C", de: "C"}
+  take: {en: "Take this one", de: "Dieses nehmen"}
+  tap: {en: "Tap the white cross on the board", de: "Tippe auf das weiße Kreuz auf dem Board"}
+  tap_more: {en: "Press firmly, a fingernail or a pen works best. The next question comes by itself.", de: "Drücke fest, am besten mit dem Fingernagel oder einem Stift. Die nächste Frage kommt von allein."}
+  nothing_happens: {en: "Nothing happens", de: "Es passiert nichts"}
+  lamp: {en: "Does the small lamp shine red, green, blue in turn?", de: "Leuchtet die kleine Lampe abwechselnd rot, grün, blau?"}
+  lamp_more: {en: "It is on the board, often on the back.", de: "Sie sitzt auf dem Board, oft auf der Rückseite."}
+  right: {en: "Yes, in this order", de: "Ja, in dieser Reihenfolge"}
+  wrong_colours: {en: "Other colours or order", de: "Andere Farben oder Reihenfolge"}
+  dark: {en: "It stays dark", de: "Sie bleibt dunkel"}
+  done: {en: "Done, now we know your board", de: "Fertig, jetzt kennen wir dein Board"}
+  done_more: {en: "The board starts its own software again. Copy the result and send it to us: it holds no serial number and nothing about you.", de: "Das Board startet wieder seine eigene Software. Kopiere das Ergebnis und schick es uns: Es enthält keine Seriennummer und nichts über dich."}
+  nolight: {en: "The light of the screen does not answer", de: "Das Licht des Bildschirms antwortet nicht"}
+  nolight_more: {en: "So this is wired in another way than we know. Copy the result and send it to us; the board is as it was.", de: "Es ist also anders verdrahtet, als wir es kennen. Kopiere das Ergebnis und schick es uns; das Board ist wie vorher."}
+  nopicture: {en: "No setting brought a picture", de: "Keine Einstellung brachte ein Bild"}
+  nopicture_more: {en: "This display is new to us. Copy the result and send it to us; the board is as it was.", de: "Dieses Display kennen wir noch nicht. Kopiere das Ergebnis und schick es uns; das Board ist wie vorher."}
+  nomatch: {en: "The picture does not come right", de: "Das Bild wird nicht richtig"}
+  nomatch_more: {en: "We rather stop than guess. Copy the result and send it to us; the board is as it was.", de: "Wir hören lieber auf, als zu raten. Kopiere das Ergebnis und schick es uns; das Board ist wie vorher."}
+  l_light: {en: "Light", de: "Licht"}
+  l_picture: {en: "Picture", de: "Bild"}
+  l_chip: {en: "Display controller", de: "Display-Chip"}
+  l_colours: {en: "Colours", de: "Farben"}
+  l_look: {en: "Best picture", de: "Schönstes Bild"}
+  l_touch: {en: "Touch", de: "Touch"}
+  l_led: {en: "Lamp", de: "Lampe"}
+  c_st7789: {en: "behaves like an ST7789", de: "verhält sich wie ein ST7789"}
+  c_other: {en: "not an ST7789, probably an ILI9341", de: "kein ST7789, vermutlich ein ILI9341"}
+  v_colours: {en: "order {0}, {1}", de: "Reihenfolge {0}, {1}"}
+  inverted: {en: "inverted", de: "invertiert"}
+  notinverted: {en: "not inverted", de: "nicht invertiert"}
+  works: {en: "works", de: "arbeitet"}
+  doesnot: {en: "does not answer", de: "antwortet nicht"}
+  copy: {en: "Copy the result", de: "Ergebnis kopieren"}
+  copied: {en: "Copied", de: "Kopiert"}
+  notcopied: {en: "Not allowed here, use the file", de: "Hier nicht erlaubt, nimm die Datei"}
+  save: {en: "Keep the factory software", de: "Die Werks-Software aufheben"}
+  save_more: {en: "This file brings your board back to how it came. It stays with you; we never see it. For factory restore, unpack it into the folder backups.", de: "Mit dieser Datei wird dein Board wieder so, wie es kam. Sie bleibt bei dir, wir sehen sie nie. Für factory restore entpackst du sie in den Ordner backups."}
+  save_it: {en: "Save the backup ({0} MB)", de: "Sicherung speichern ({0} MB)"}
+  save_file: {en: "Save as a file", de: "Als Datei speichern"}
+  again: {en: "From the beginning", de: "Von vorn"}
+  notyet: {en: "This board has an {0}", de: "Dieses Board hat einen {0}"}
+  notyet_more: {en: "This page can only look at boards with the classic ESP32 so far. For the others: factory probe.", de: "Diese Seite kann bisher nur Boards mit dem klassischen ESP32 ansehen. Für die anderen: factory probe."}
+  foreign: {en: "We do not know this board yet", de: "Dieses Board kennen wir noch nicht"}
+  foreign_more: {en: "Nearest is {0}, but this differs: {1}. We drive nothing on a board we do not know, so it ends here; the board is as it was.", de: "Am nächsten kommt {0}, aber hier unterscheidet es sich: {1}. Auf einem unbekannten Board steuern wir nichts an, deshalb ist hier Schluss; das Board ist wie vorher."}
+  lost: {en: "The board is gone", de: "Das Board ist weg"}
+  lost_more: {en: "The cable came loose, or the board stopped answering. Plug it in again and begin anew.", de: "Das Kabel hat sich gelöst, oder das Board antwortet nicht mehr. Stecke es neu an und beginne von vorn."}
+  busy: {en: "Another program holds the board", de: "Ein anderes Programm hält das Board fest"}
+  busy_more: {en: "Close the serial monitor, the Arduino IDE or the other browser tab, then try again.", de: "Schließe den seriellen Monitor, die Arduino IDE oder den anderen Browser-Tab und versuche es noch einmal."}
+  silent: {en: "The board does not answer", de: "Das Board antwortet nicht"}
+  silent_more: {en: "Hold the BOOT key, press RESET once, let BOOT go, then try again. Some cables only charge: take another one.", de: "Halte die Taste BOOT, drücke einmal RESET, lass BOOT los und versuche es noch einmal. Manche Kabel laden nur: Nimm ein anderes."}
+  wrong: {en: "Something went wrong", de: "Etwas ist schiefgegangen"}
+  wrong_more: {en: "The board is as it was. What it said: {0}", de: "Das Board ist wie vorher. Gemeldet wurde: {0}"}
+  done_app: {en: "Your display fits our images. The board has its own software again; next you can put an app on it.", de: "Dein Display passt zu unseren Images. Das Board hat wieder seine eigene Software; als Nächstes kannst du eine App aufspielen."}
+  to_app: {en: "Put an app on it", de: "App aufspielen"}
+  go_on: {en: "Go on", de: "Weiter"}
+  keep: {en: "First we keep what is on it", de: "Zuerst heben wir auf, was darauf ist"}
+  keep_more: {en: "The software of the maker is read out completely, so you can go back at any time. This takes about two minutes.", de: "Die Software des Herstellers wird vollständig ausgelesen, damit du jederzeit zurückkannst. Das dauert etwa zwei Minuten."}
+  read_it: {en: "Read it out", de: "Auslesen"}
+  have_it: {en: "I have a backup of it (.bin)", de: "Ich habe eine Sicherung davon (.bin)"}
+  ours: {en: "Target-XS runs on it already", de: "Darauf läuft schon Target-XS"}
+  ours_more: {en: "It is {0}. The software of the maker was kept before that; mind that file. There is nothing new to keep.", de: "Es ist {0}. Die Software des Herstellers wurde davor gesichert; heb diese Datei gut auf. Neues zu sichern gibt es nicht."}
+  read_again: {en: "Read it out anyway", de: "Trotzdem auslesen"}
+  reading: {en: "Reading the board", de: "Ich lese das Board aus"}
+  reading_more: {en: "Every piece is checked by the chip. If one arrives damaged it is read again, then it takes a little longer.", de: "Jedes Stück prüft der Chip mit. Kommt eines beschädigt an, wird es noch einmal gelesen, dann dauert es etwas länger."}
+  comparing: {en: "Comparing the file with the board", de: "Ich vergleiche die Datei mit dem Board"}
+  comparing_more: {en: "A few seconds.", de: "Ein paar Sekunden."}
+  notsame: {en: "This file is not what is on the board", de: "Diese Datei ist nicht das, was auf dem Board ist"}
+  notsame_more: {en: "It may be of another board, or damaged. Better read the board out now.", de: "Sie gehört vielleicht zu einem anderen Board oder ist beschädigt. Lies das Board besser jetzt aus."}
+  which: {en: "Which app do you want?", de: "Welche App möchtest du?"}
+  which_more: {en: "It is written at once. You can change it at any time.", de: "Sie wird sofort aufgespielt. Du kannst jederzeit wechseln."}
+  app_clock: {en: "Clock", de: "Uhr"}
+  app_smoketest: {en: "Smoketest: every part of the board", de: "Smoketest: jedes Teil des Boards"}
+  writing: {en: "Writing the app", de: "Ich spiele die App auf"}
+  writing_more: {en: "Leave the cable in. About half a minute.", de: "Lass das Kabel stecken. Etwa eine halbe Minute."}
+  starting: {en: "The board starts", de: "Das Board startet"}
+  starting_more: {en: "The app checks first whether it is on the right board.", de: "Die App prüft zuerst, ob sie auf dem richtigen Board ist."}
+  clock: {en: "Setting the clock", de: "Ich stelle die Uhr"}
+  clock_more: {en: "To the time and the time zone of this computer.", de: "Auf die Zeit und die Zeitzone dieses Computers."}
+  runs: {en: "It runs: {0}", de: "Läuft: {0}"}
+  runs_more: {en: "The app has recognised the board.", de: "Die App hat das Board erkannt."}
+  clock_set: {en: "Its clock is set, time zone {0}.", de: "Die Uhr ist gestellt, Zeitzone {0}."}
+  clock_not: {en: "Its clock could not be set. The page settime.html does that, or factory settime.", de: "Die Uhr ließ sich nicht stellen. Das macht die Seite settime.html oder factory settime."}
+  corners: {en: "If four crosses or corners appear, tap them one after the other: so the board learns where your finger is.", de: "Erscheinen vier Ecken, tippe sie nacheinander an: So lernt das Board, wo dein Finger ist."}
+  way_back: {en: "Back to the software of the maker: factory restore.", de: "Zurück zur Software des Herstellers: factory restore."}
+  another: {en: "Another app", de: "Eine andere App"}
+  refused: {en: "The app does not accept this board", de: "Die App nimmt dieses Board nicht an"}
+  refused_more: {en: "It drives nothing on it. It said: {0}", de: "Sie steuert nichts darauf an. Gemeldet hat sie: {0}"}
+  quiet: {en: "Written, but the board says nothing", de: "Aufgespielt, aber das Board sagt nichts"}
+  quiet_more: {en: "Press RESET once and look at its screen.", de: "Drücke einmal RESET und sieh auf den Bildschirm."}
+  halfway: {en: "The writing was interrupted", de: "Das Aufspielen wurde unterbrochen"}
+  halfway_more: {en: "The board may stay dark until an app is written again. Nothing is broken: begin anew. It said: {0}", de: "Das Board kann dunkel bleiben, bis wieder eine App aufgespielt ist. Kaputt ist nichts: Beginne von vorn. Gemeldet wurde: {0}"}
+  noimage: {en: "The app could not be fetched", de: "Die App ließ sich nicht holen"}
+  noimage_more: {en: "It has to be in the folder firmware, unchanged. Nothing was written.", de: "Sie muss unverändert im Ordner firmware liegen. Es wurde nichts aufgespielt."}

@@ -1,0 +1,353 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:b67207b3-5606-580a-aaf5-13d999e1e340",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-30T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "discovery"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R19",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "board:cyd2usb",
+   "manufacturer": {
+    "name": "Sunton and others"
+   },
+   "name": "Cheap Yellow Display 2.8\" 2 USB",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 4 recordings by the probe",
+   "externalReferences": [
+    {
+     "type": "documentation",
+     "url": "https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md",
+     "comment": "pins"
+    },
+    {
+     "type": "documentation",
+     "url": "https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/DisplayConfig/CYD2USB/User_Setup.h",
+     "comment": "TFT_eSPI set-up of the version with two USB sockets"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R19-20261230"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "cyd2usb"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "documented"
+    },
+    {
+     "name": "tgxs:seen",
+     "value": "1 device, 4 recordings by the probe"
+    },
+    {
+     "name": "tgxs:released",
+     "value": "Thomas Walloschke, 2026-12-31"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "name": "ESP32-D0WD-V3",
+   "description": "microcontroller",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v3.1",
+   "cpe": "cpe:2.3:h:espressif:esp32-d0wd-v3:-:*:*:*:*:*:*:*",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "its fuses: package 1, revision 3.1"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "name": "ESP32 ROM code",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "version": "v3.1",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the chip starts through it; it goes with the chip revision"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "name": "XMC flash 204016",
+   "description": "flash memory, 4 MB: holds the image",
+   "manufacturer": {
+    "name": "XMC (Wuhan Xinxin Semiconductor Manufacturing)"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "derived"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers with identity 204016; the same maker and type bytes as 204018; the name of the part is not looked up"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    },
+    {
+     "name": "tgxs:jedec_id",
+     "value": "204016"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "module",
+   "name": "ESP32-WROOM-32",
+   "description": "module with the chip and its flash",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the vendor's schematic"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ili9341",
+   "name": "ILI9341",
+   "description": "display controller",
+   "manufacturer": {
+    "name": "Ilitek"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "shows a picture; it cannot be asked for its name"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "xpt2046",
+   "name": "XPT2046",
+   "description": "resistive touch controller",
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "answers its commands; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ch340",
+   "name": "CH340C",
+   "description": "USB to serial converter",
+   "manufacturer": {
+    "name": "WCH (Nanjing Qinheng Microelectronics)"
+   },
+   "properties": [
+    {
+     "name": "tgxs:presence",
+     "value": "measured"
+    },
+    {
+     "name": "tgxs:identity",
+     "value": "vendor"
+    },
+    {
+     "name": "tgxs:evidence",
+     "value": "the PC sees it as USB 1A86:7523; the schematic names the part"
+    },
+    {
+     "name": "tgxs:use",
+     "value": "always"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "board:cyd2usb",
+   "dependsOn": [
+    "ch340",
+    "ili9341",
+    "module",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "module",
+   "dependsOn": [
+    "chip",
+    "flash"
+   ]
+  },
+  {
+   "ref": "ili9341",
+   "dependsOn": []
+  },
+  {
+   "ref": "xpt2046",
+   "dependsOn": []
+  },
+  {
+   "ref": "ch340",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:cyd2usb"
+   ]
+  }
+ ]
+}

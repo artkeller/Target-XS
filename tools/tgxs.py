@@ -163,7 +163,8 @@ def _pins(d):
     s = d["sound"]
     if s["kind"] == "dac":
         add(s["dac_gpio"], "sound dac")
-        add(s["amp_enable"]["pin"], "sound amp enable")
+        if "amp_enable" in s:
+            add(s["amp_enable"]["pin"], "sound amp enable")
     led = d["led"]
     if led["kind"] == "rgb_gpio":
         for k in ("r", "g", "b"):
@@ -523,8 +524,9 @@ def gen_header(d, root=ROOT):
     D("DEV_SOUND_" + s["kind"].upper(), 1)
     if s["kind"] == "dac":
         D("DEV_SOUND_DAC_GPIO", s["dac_gpio"])
-        D("DEV_SOUND_AMP_PIN", s["amp_enable"]["pin"])
-        D("DEV_SOUND_AMP_ACTIVE_LOW", 1 if s["amp_enable"]["active_low"] else 0)
+        amp = s.get("amp_enable")               # some amplifiers are always on
+        D("DEV_SOUND_AMP_PIN", amp["pin"] if amp else -1)
+        D("DEV_SOUND_AMP_ACTIVE_LOW", 1 if amp and amp["active_low"] else 0)
     if s["kind"] == "buzzer_expander":
         D("DEV_SOUND_EXP_BIT", e["outputs"][s["bit"]])
     D("DEV_SOUND_MIN_STEP_MS", s.get("min_step_ms", 2))

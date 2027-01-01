@@ -1,0 +1,21 @@
+# Target-XS - a released variant of a board (rules: governance/policies/board-variants.md)
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2026 Thomas Walloschke, secon trust consult
+kind: board-variant
+board: cyd2usb
+variant: first
+evidence: documented
+seen: "1 device, 4 recordings by the probe"
+by: "Thomas Walloschke"
+date: "2026-12-31"
+reason: "seen by its pins; until its display is settled every device goes to the doctor"
+marks:                             # pins: u held up, d held down, o open, l low, 0 and 1 as read; GPIO34 is the light sensor and not among them
+  chip: "esp32"
+  chip.package: "1"
+  chip.revision: "3.1"
+  flash.id: "204016"
+  flash.kb: "4096"
+  panel.04: "00 00 00 00 00"
+  panel.D3: "00 00 00 00 00"
+  usb: "1A86:7523"
+  pins: "0:u 2:o 4:o 5:u 12:o 13:o 14:o 15:o 16:o 17:o 18:o 19:u 20:o 21:d 22:o 23:u 25:o 27:u 32:o 33:o 35:0 36:1 37:0 38:0 39:0"
