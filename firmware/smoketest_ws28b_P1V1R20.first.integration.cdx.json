@@ -1,0 +1,569 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:6eee63c2-fcd1-567e-aa4a-3a8aa4911b4b",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-02T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "build"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R20",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "device",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_ws28b_P1V1R20 on Waveshare ESP32-S3-Touch-LCD-2.8B",
+   "version": "P1V1R20 on first",
+   "description": "Integration BOM: a board of this variant with this image on it",
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R20-20270102"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "ws28b"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:parts_used",
+     "value": "10"
+    },
+    {
+     "name": "tgxs:parts_left_alone",
+     "value": "0"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "firmware",
+   "bom-ref": "image:smoketest_ws28b_P1V1R20.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_ws28b_P1V1R20",
+   "version": "P1V1R20",
+   "description": "smoketest for ws28b",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "3492a913f5f755afce17cb9d5230c936e10250a07ee0ce6d981553e039b354cc"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "a294300f08acafcd207e6e62bd65aa884a4acf2eea836649fcf7524ebd3b3768f07977ce98fdf460e92745a8d81489cb7779c1e6be6710f6395314ea596b3fd9"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:e4f9d78d-0197-5be2-93c9-836607d72fbb/1",
+     "comment": "SBOM of the image: smoketest_ws28b_P1V1R20.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "09ee511d6550f116f78ba898d09a56c25ac1455337369dea642d242a5d1158b8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "board:ws28b",
+   "manufacturer": {
+    "name": "Waveshare"
+   },
+   "name": "Waveshare ESP32-S3-Touch-LCD-2.8B",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 9 recordings",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1",
+     "comment": "board BOM: ws28b-first.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "fb98c94e740566353b8ea1ebcaf34ddc1be8e9e6485f95922ac7d8150c9544c4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-S3 (QFN56)",
+   "version": "v0.2",
+   "description": "microcontroller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#chip",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-S3 ROM code",
+   "version": "v0.2",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#chip-rom",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "manufacturer": {
+    "name": "XMC (Wuhan Xinxin Semiconductor Manufacturing)"
+   },
+   "name": "XM25QH128C or XM25QH128D",
+   "description": "flash memory, 16 MB: holds the image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#flash",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "psram",
+   "manufacturer": {
+    "name": "AP Memory"
+   },
+   "name": "PSRAM in the chip's package",
+   "description": "external RAM, octal 8192 KB",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#psram",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "st7701",
+   "manufacturer": {
+    "name": "Sitronix"
+   },
+   "name": "ST7701",
+   "description": "display controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#st7701",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "gt911",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "name": "GT911",
+   "description": "capacitive touch controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#gt911",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "gt911-firmware",
+   "manufacturer": {
+    "name": "Goodix"
+   },
+   "name": "GT911 firmware",
+   "version": "0x1060",
+   "description": "the touch controller's own program, not part of our image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#gt911-firmware",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "tca9554",
+   "manufacturer": {
+    "name": "Texas Instruments"
+   },
+   "name": "TCA9554PWR",
+   "description": "port expander",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#tca9554",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "qmi8658",
+   "manufacturer": {
+    "name": "QST Corporation"
+   },
+   "name": "QMI8658C",
+   "description": "motion sensor",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#qmi8658",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: imu"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "pcf85063",
+   "manufacturer": {
+    "name": "NXP Semiconductors"
+   },
+   "name": "PCF85063ATL",
+   "description": "real-time clock",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#pcf85063",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: rtc"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "eta6098",
+   "name": "ETA6098",
+   "description": "lithium battery charger",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#eta6098",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "mp1605",
+   "manufacturer": {
+    "name": "Monolithic Power Systems"
+   },
+   "name": "MP1605G",
+   "description": "3.3 V converter",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f6c1dc24-3652-5d63-bfe3-b5ff3f9153ec/1#mp1605",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "device",
+   "dependsOn": [
+    "board:ws28b",
+    "image:smoketest_ws28b_P1V1R20.bin"
+   ]
+  },
+  {
+   "ref": "image:smoketest_ws28b_P1V1R20.bin",
+   "dependsOn": [
+    "chip",
+    "chip-rom",
+    "flash",
+    "gt911",
+    "gt911-firmware",
+    "pcf85063",
+    "psram",
+    "qmi8658",
+    "st7701",
+    "tca9554"
+   ]
+  },
+  {
+   "ref": "board:ws28b",
+   "dependsOn": [
+    "chip",
+    "eta6098",
+    "flash",
+    "gt911",
+    "mp1605",
+    "pcf85063",
+    "qmi8658",
+    "st7701",
+    "tca9554"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom",
+    "psram"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "psram",
+   "dependsOn": []
+  },
+  {
+   "ref": "st7701",
+   "dependsOn": []
+  },
+  {
+   "ref": "gt911",
+   "dependsOn": [
+    "gt911-firmware"
+   ]
+  },
+  {
+   "ref": "gt911-firmware",
+   "dependsOn": []
+  },
+  {
+   "ref": "tca9554",
+   "dependsOn": []
+  },
+  {
+   "ref": "qmi8658",
+   "dependsOn": []
+  },
+  {
+   "ref": "pcf85063",
+   "dependsOn": []
+  },
+  {
+   "ref": "eta6098",
+   "dependsOn": []
+  },
+  {
+   "ref": "mp1605",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:ws28b"
+   ]
+  }
+ ]
+}

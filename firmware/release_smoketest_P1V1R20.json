@@ -1,0 +1,13 @@
+{
+  "app": "smoketest",
+  "version": "P1V1R20",
+  "target_xs": "P1V1R20",
+  "magic": "TGXS-P1V1R20-20270102",
+  "boards": [
+    {"board": "cyd2usb", "built": true, "file": "smoketest_cyd2usb_P1V1R20.bin", "sha256": "713edd552dad8eb0f3c69cff7b8571a0a3f7d7f7bc058b97a172d2c419fbb4d9", "size": {"flash": 568736, "ram": 18168}, "layout": {"verdict": "fail", "approved": ["all-copyright-micro"], "open": ["text-version", "text-check", "text-touch", "text-out", "text", "touch-calibration_corner"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114b", "built": true, "file": "smoketest_fnk0114b_P1V1R20.bin", "sha256": "b4d416b4a1205b1ca5ecbe4e164b65f5e5188b6fb30b053587f6532203c9cb7b", "size": {"flash": 553808, "ram": 18095}, "layout": {"verdict": "warn", "approved": ["all-copyright-micro", "smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": ["text-name", "text-version", "text-check", "text-touch", "text-out", "line-header"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114s", "built": true, "file": "smoketest_fnk0114s_P1V1R20.bin", "sha256": "b111fbebd9c4b458092eb50d4e6d6f0c49a89af3b428e50d6df02306726e607a", "size": {"flash": 568272, "ram": 18172}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro", "smoketest-fnk0114x-corner", "smoketest-fnk0114x-text"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws28b", "built": true, "file": "smoketest_ws28b_P1V1R20.bin", "sha256": "3492a913f5f755afce17cb9d5230c936e10250a07ee0ce6d981553e039b354cc", "size": {"flash": 672592, "ram": 21375}, "layout": {"verdict": "warn", "approved": ["all-copyright-micro", "smoketest-ws28b-text"], "open": ["text-version", "text-check", "text-touch", "text-out", "text-imu", "text-rtc", "line-header"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws43b", "built": true, "file": "smoketest_ws43b_P1V1R20.bin", "sha256": "b16011e945fa0bde7b613f384e2903b687586d7aab004b2eb7c205cf26031dd3", "size": {"flash": 654976, "ram": 20412}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}}
+  ]
+}

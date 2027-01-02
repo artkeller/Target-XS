@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the resolver: an app's basic design, mapped to a board and judged by ergonomic minimums
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The resolver sits between the layers and is platform-neutral:
 
@@ -201,7 +201,7 @@ def _resolve(m, d, built, root=tgxs.ROOT, gov=None):
     gov = gov or governance(root)
     ergo = gov["standard"]
     p = board_properties(d)
-    W, H = p["display.w_px"], p["display.h_px"]       # orientation natural: the panel's own
+    W, H = p["display.w_px"], p["display.h_px"]       # as the board is held (tgxs.resolve)
     out = {"board": d["id"], "app": m["app"], "properties": p, "w": W, "h": H, "fits": True, "reasons": [],
            "dropped": [], "elements": [], "proposal": []}
     a = p["display.aspect"]

@@ -1,7 +1,7 @@
 // Target-XS - board: the display, SPI (ST7789, ST7796) or RGB (ST7701 set up over 9-bit SPI, or RGB only)
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
-// Drawing is in the panel's own orientation (DEV_DISP_W x DEV_DISP_H); nothing is rotated.
+// Drawing is in DEV_DISP_W x DEV_DISP_H. Where the board is held across (DEV_DISP_TURN), an SPI panel turns the picture itself.
 #include <string.h>
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
@@ -73,7 +73,11 @@ bool disp_init(void) {
     uint8_t colmod = 0x55;                           // 16 bits per pixel
     cmd(0x3A, &colmod, 1);
     // MADCTL: colour order (BGR 0x08) and mirroring (MX 0x40, MY 0x80) from the device file
-    uint8_t madctl = (DEV_DISP_BGR ? 0x08 : 0) | (DEV_DISP_MIRROR_X ? 0x40 : 0) | (DEV_DISP_MIRROR_Y ? 0x80 : 0);
+    // turned by 90 or 270 degrees: rows and columns change places (MV 0x20), and which ends are mirrored changes with them
+    bool mx = DEV_DISP_MIRROR_X, my = DEV_DISP_MIRROR_Y;
+    if (DEV_DISP_TURN == 90) mx = !mx;
+    if (DEV_DISP_TURN == 270) my = !my;
+    uint8_t madctl = (DEV_DISP_BGR ? 0x08 : 0) | (DEV_DISP_TURN ? 0x20 : 0) | (mx ? 0x40 : 0) | (my ? 0x80 : 0);
     cmd(0x36, &madctl, 1);
     cmd(DEV_DISP_INVERT ? 0x21 : 0x20, NULL, 0);
     cmd(0x13, NULL, 0);                              // normal display mode

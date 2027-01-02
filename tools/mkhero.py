@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Target-XS - makes docs/hero.png, the picture at the top of the README: one app on four boards
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Target-XS - makes docs/hero.png, the picture at the top of the README: one app on five boards
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkhero.py            docs/preview/clock_<board>.png -> docs/hero.png
@@ -23,7 +23,7 @@ import tgxs  # noqa: E402
 ROOT = tgxs.ROOT
 W, H, MM = 1240, 620, 3.02                          # the picture; CSS pixels per millimetre of a board
 CX, CY = 868, 292                                   # the app in the middle
-PLACE = {"ws28b": (706, 143, -5), "ws43b": (1048, 137, 3), "fnk0114b": (702, 455, 4), "fnk0114s": (1058, 435, -4)}      # centre and turn
+PLACE = {"ws28b": (706, 143, -5), "ws43b": (1048, 137, 3), "fnk0114b": (688, 452, 4), "fnk0114s": (1094, 437, -4), "cyd2usb": (880, 517, 2)}      # centre and turn
 
 
 def uri(path, kind):
@@ -58,7 +58,7 @@ def traces():
         x1, y1 = [(rnd.uniform(1010, 1236), rnd.uniform(8, 612)), (rnd.uniform(596, 760), rnd.uniform(8, 612)),
                   (rnd.uniform(620, 1220), rnd.uniform(4, 90)), (rnd.uniform(620, 1220), rnd.uniform(530, 616))][side]
         path(x0, y0, x1, y1, False)
-    for x0, y0, x1, y1 in ((-50, -22, 779, 200), (-50, -10, 782, 226), (50, -22, 990, 196), (50, -10, 1012, 200), (-50, 12, 774, 380), (-50, 24, 770, 402), (50, 12, 966, 360), (50, 24, 962, 388)):
+    for x0, y0, x1, y1 in ((-50, -22, 779, 200), (-50, -10, 782, 226), (50, -22, 990, 196), (50, -10, 1012, 200), (-50, 12, 760, 380), (-50, 24, 757, 402), (50, 12, 1000, 360), (50, 24, 998, 388), (-8, 50, 868, 438), (8, 50, 892, 438)):
         path(CX + x0, CY + y0, x1, y1, True)
     return "".join(out)
 
@@ -73,9 +73,9 @@ def board(i):
     wide = w > h
     bx, by = (17, 9) if wide else (9, 17)           # the circuit board stands out where the holes are
     holes = "".join('<i style="%s:4px;%s:4px"></i>' % (a, b) for a in ("left", "right") for b in ("top", "bottom"))
-    return ('<div class="pcb" style="left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;transform:rotate(%ddeg)">%s'
+    return ('<div class="pcb%s" style="left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;transform:rotate(%ddeg)">%s'
             '<div class="glass" style="left:%dpx;top:%dpx;width:%.1fpx;height:%.1fpx"><img src="%s"></div></div>'
-            % (x - w / 2 - bx, y - h / 2 - by, w + 2 * bx, h + 2 * by, turn, holes, bx - 5, by - 5, w + 10, h + 10, pic))
+            % (" yellow" if i.startswith("cyd") else "", x - w / 2 - bx, y - h / 2 - by, w + 2 * bx, h + 2 * by, turn, holes, bx - 5, by - 5, w + 10, h + 10, pic))
 
 
 ICONS = [
@@ -108,6 +108,7 @@ p{position:absolute;left:58px;top:250px;font-size:24px;line-height:36px;color:#c
 .c{position:absolute;left:58px;bottom:22px;font-size:10.5px;color:#7f8b9c}
 .pcb{position:absolute;border-radius:9px;background:linear-gradient(145deg,#1b212b,#0a0d12 60%%);border:1px solid #333d4c;
  box-shadow:0 0 0 1px #000,0 16px 34px #000c,0 0 34px #1c7dff70}
+.pcb.yellow{background:linear-gradient(145deg,#f3c63a,#b98a10 70%%);border-color:#ffe08a}
 .pcb i{position:absolute;width:8px;height:8px;border-radius:50%%;background:#05070b;border:1.6px solid #9b8650}
 .glass{position:absolute;background:#000;border-radius:4px;padding:5px;box-shadow:0 0 0 1px #2b3340,0 0 12px #000}
 .glass img{width:100%%;height:100%%;display:block}
@@ -117,8 +118,8 @@ p{position:absolute;left:58px;top:250px;font-size:24px;line-height:36px;color:#c
 .app b{display:block;font:700 25px/1 M}.app span{display:block;margin-top:9px;font-size:10.4px;line-height:14px;color:#a9d6ff}
 </style><svg class="t" width="%d" height="%d">%s</svg>
 <h1>Target<b>-XS</b></h1><div class="rule"></div>
-<p>One app. Four boards.<br><b>The same picture.</b></p>
-<div class="icons">%s</div><div class="c">(C) 2026 Thomas Walloschke, secon trust consult</div>
+<p>One app. Five boards.<br><b>The same picture.</b></p>
+<div class="icons">%s</div><div class="c">(C) 2027 Thomas Walloschke, secon trust consult</div>
 <div class="app"><b>1 app</b><span>requires.yaml<br>main/</span></div>%s""" % (
         face, W, H, CX - 52, CY - 52, W, H, traces(), icons, "".join(board(i) for i in PLACE))
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - nobody is there: dimming, sleep and what brings the board back, in the preview
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """tests/idle_app dims after 2 s and sleeps after 5. The states, the light and the swallowed finger are the same code as on the board
 (boards/esp32/lvgl_port/idle.c). What the preview cannot show is the chip's sleep itself (boards/esp32/board/doze.c)."""

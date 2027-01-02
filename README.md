@@ -5,17 +5,26 @@
   <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="420">
 </picture>
 
-![Target-XS: one app on four ESP32 display boards with the same picture](docs/hero.png)
+![Target-XS: one app on five ESP32 display boards with the same picture](docs/hero.png)
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+**Built by me, with AI as a tool.** Who did what, and why you need not simply trust it: [AI-DECLARATION.md](AI-DECLARATION.md)
 
-**The app does not know which board it runs on.** The same sources run unchanged on four boards from two makers, from 240 × 320 to 800 × 480
+**A proof of concept, made with ambition.** What it can do, where it ends, and how testers can help: [LIMITATIONS.md](LIMITATIONS.md)
+
+**See it run:** [artkeller.github.io/Target-XS](https://artkeller.github.io/Target-XS/) - the clock on five boards in your browser, and a way to see it on yours without changing anything on it.
+
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+
+**The app does not know which board it runs on.** The same sources run unchanged on five boards, from 240 × 320 to 800 × 480
 pixels, with resistive or capacitive touch, with or without PSRAM.
 
 Capability-based board support. An app says what it needs - a display, touch, a clock - in words of a shared
 catalog; Target-XS decides which boards fit, says why the others do not, generates the app's configuration
 for each board that fits, checks at start that the board is the one the build is for, and flashes it (with a
 backup of the factory firmware first). Programs carry no board knowledge of their own.
+
+The aim is portability: a design that moves to the next board. Pages are written in percent, and Target-XS sets the pixels, on purpose. Who would rather set every pixel by hand finds very good
+tools for that; the two go together well.
 
 What the displays above show is not drawn for the picture: it is the output of the app below, from one set of sources, in the
 boards' true sizes to each other (`tools/preview.py`, `tools/mkhero.py`).
@@ -26,7 +35,7 @@ This is the whole program:
 
 ```c
 // Clock - this is the whole program
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 
@@ -40,7 +49,7 @@ This is the whole design:
 
 ```yaml
 # Clock - this is the whole design
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: clock
 name: Clock
@@ -72,16 +81,16 @@ And this brings it onto a board:
 factory.cmd flash --app clock           finds out which board it is, and flashes the image for it
 ```
 
-The work has not gone away. It is in Target-XS, where it is done once and not again in every app: four display drivers, two kinds of touch, the fonts that fit, the picture
+The work has not gone away. It is in Target-XS, where it is done once for a board and not again in every app: the display drivers, two kinds of touch, the fonts that fit, the picture
 cut for each screen and made darker where a text needs it, the clock with its time zones, the light that goes down when nobody is there. Put your own picture in
 the place of `silk.png`, and it is your clock.
 
 The weather is made up, and the screen says so. Target-XS has no radio yet; when it has, the source of the value changes and the page does not.
 
-**What this release can do:** the [data sheet of P1V1R19](docs/DATASHEET.md) is one table of all features, from the 598 time zones to the bill of materials, and marks what a real board has not confirmed yet.
+**What this release can do:** the [data sheet of P1V1R20](docs/DATASHEET.md) is one table of all features, from the 598 time zones to the bill of materials, and marks what a real board has not confirmed yet.
 What is still open is in the [test plan](docs/TESTPLAN.md).
 
-**Try it without a board:** download [docs/live-clock.html](docs/live-clock.html), or [docs/live.html](docs/live.html) for the board test, and open it in a browser. The app runs there on all four boards at once, and you
+**Try it without a board:** download [docs/live-clock.html](docs/live-clock.html), or [docs/live.html](docs/live.html) for the board test, and open it in a browser. The app runs there on all five boards at once, and you
 can tap the screens. To change it as well: [the studio](#the-studio-change-an-app-and-see-it-at-once).
 
 ## Find your way
@@ -91,6 +100,7 @@ can tap the screens. To change it as well: [the studio](#the-studio-change-an-ap
 | know what is in which board | [docs/BOARDS.md](docs/BOARDS.md) |
 | know which plug, battery or add-on part fits where, and which boards come next | [docs/HARDWARE.md](docs/HARDWARE.md) |
 | keep the factory firmware, find out which board you have, flash it | [the factory backup](#before-flashing-anything-the-factory-backup) |
+| do the first steps in the browser: display test, backup, first app | [the onboarding page](#the-first-steps-in-the-browser) |
 | set the clock | `factory settime`, [the clock](#the-clock) |
 | use a battery or a part you added | [added parts and the battery](#added-parts-and-the-battery) |
 | add a board, a part or a plug | the end of [docs/HARDWARE.md](docs/HARDWARE.md#adding-something) |
@@ -151,10 +161,11 @@ gone after Ctrl+C. It needs Chrome or Edge from 137, Firefox from 153 or Safari 
 
 ## Boards
 
-See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R19:
+See [docs/BOARDS.md](docs/BOARDS.md) (generated). Status P1V1R20:
 
 | id | board | chip | display |
 |---|---|---|---|
+| `cyd2usb` | Cheap Yellow Display 2.8″, two USB sockets | ESP32 (WROOM-32), 4 MB, no PSRAM | 240 × 320 ILI9341, SPI, held across |
 | `ws28b` | Waveshare ESP32-S3-Touch-LCD-2.8B | ESP32-S3, 16 MB flash, 8 MB PSRAM | 480 × 640 ST7701, RGB |
 | `ws43b` | Waveshare ESP32-S3-Touch-LCD-4.3B | ESP32-S3, 16 MB / 8 MB | 800 × 480, RGB |
 | `fnk0114b` | Freenove ESP32 Display 2.8″ FNK0114B | ESP32 (WROOM-32E), 4 MB, no PSRAM | 240 × 320 ST7789, SPI |
@@ -172,7 +183,7 @@ catalog/timezones.json        the time zones of the world, made from the IANA da
 schema/app.schema.json        what an app manifest may contain (strict)
 schema/option.schema.json     what the file of an added part may contain (strict)
 schema/board.schema.json      what a board file may contain (strict)
-apps/clock/                   the clock at the top of this page: a program of three lines
+apps/clock/                   the clock at the top of this page: 26 lines in all
 apps/smoketest/               the Smoketest app: requires.yaml and main/, the example of how an app uses all this
 prompt/                       the prompt for an AI that writes an app (English, German)
 ui/fonts/                     the fonts of LVGL apps, with their measures
@@ -194,6 +205,10 @@ tools/preview.py              the app's screen on every board as pictures, befor
 tools/factory.py              backup, list, verify, restore, analyze, flash, settime, options, recal, log, probe, marks, doctor, release (factory.cmd / factory.sh)
 tools/mktz.py                 makes the time zone files from the IANA database
 docs/settime.html             sets a board's clock from the browser (Web Serial)
+docs/onboard.html             the first steps with a board in the browser, made by tools/onboard.py
+web/, tools/mksite.py         the website: its first page in three languages, and what collects the site
+.github/workflows/            pages.yml puts the website online, timezones.yml looks for new time zone rules
+AI-DECLARATION.md             who did what: the author, and AI as a tool
 tools/mkhero.py               makes docs/hero.png, the picture at the top, from the preview
 tools/mkmodel.py              makes docs/target-xs-model.md; tools/lvgl.py fetches LVGL, tools/mkuifont.py makes ui/fonts
 tools/sbom.py                 what an image is made of (SBOM); tools/sbom_report.py makes a page to look at from it
@@ -242,6 +257,23 @@ Two sides, kept apart:
 
 The Smoketest app requires display, backlight and touch; sound, LED, motion sensor, RTC and battery voltage are optional.
 
+## The first steps in the browser
+
+[docs/onboard.html](docs/onboard.html) needs nothing installed: Chrome or Edge on a computer, or Firefox from 151, from the [website](https://artkeller.github.io/Target-XS/docs/onboard.html) or from this PC with `factory.cmd
+onboard`. It is a **preview**, for the boards with a classic ESP32: the Yellow Board (tested), both Freenove boards (not tried on the boards yet).
+
+**Show it on your board.** Our small program goes into the RAM of the board and draws a picture. The flash is neither read out nor written. To recognise the board, the page asks the chip for its type and
+looks at the pins. Your app stops meanwhile and starts again afterwards; what it has not saved is lost, as with any restart. With the proof ticked, the chip works out the checksum of its whole flash before and after.
+
+**Get to know your board.** Picture, corners and colours: a person says what is to be seen, because on some boards no measurement tells which display is on them. Then the complete backup of the maker's software, which goes
+to your PC and nowhere else; then an app; then the clock. Without a backup nothing is written. The MAC address of your board never leaves your browser.
+
+**A board we do not know yet.** The page shows what it has measured: chip, flash, how the pins are wired. If you like, it prepares a message at GitHub with it; you read it there and send it yourself. We try to take the
+board in as soon as we can. The MAC address and the serial number are not in it.
+
+**The Yellow Board** is sold with one of two displays under the same name, and it does not say which. So the command line sends each one to the doctor first (`factory doctor`, `factory release`), and the page asks you to look. It is held
+across: upright, its picture turns pale after a few degrees of tilt.
+
 ## Before flashing anything: the factory backup
 
 A board comes with the vendor's firmware. It is read out completely before anything of ours is written.
@@ -255,7 +287,7 @@ factory.cmd verify                      the newest backup: what is inside, and r
 factory.cmd analyze                     flashes the board analyzer: which board is this? sets its clock and time zone
 factory.cmd probe                       which board is this? writes nothing, needs no backup
 factory.cmd flash                       analyze, then the Smoketest app for the board found
-factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R19.bin directly, then reports the app's board check
+factory.cmd flash ws43b                 writes firmware/smoketest_ws43b_P1V1R20.bin directly, then reports the app's board check
                                         (both refused without a backup of this board)
 factory.cmd flash --app ..\my-app       the same for another app, built with build.sh --app
 factory.cmd settime                     sets the board's clock from this PC and says how it was found; flashes nothing, needs
@@ -454,7 +486,7 @@ afterwards. `settime` first says how the clock was found:
 | ahead or behind by whole hours | set as local time, or from a clock in another zone |
 | ahead or behind by seconds or minutes | the drift of the crystal since it was last set |
 
-The PC's zone is taken, unless the board keeps one of its own (`--zone Asia/Tokyo`); `--zone auto` lets it follow the PC's zone again. A board without an RTC (Freenove) keeps the
+The PC's zone is taken, unless the board keeps one of its own (`--zone Asia/Tokyo`); `--zone auto` lets it follow the PC's zone again. A board without an RTC (Yellow Board, Freenove) keeps the
 time until its next restart. A board whose time is lost says so instead of showing a wrong one.
 
 **The RTC battery.** No board here has a pin that measures it. The firmware judges it by its effect: *missing or
@@ -578,7 +610,7 @@ The app itself is about 400 lines, half of them for the two pages; everything ab
 
 ## Building
 
-The released images are in `firmware/` (`smoketest_<id>_P1V1R19.bin`, `.sha256`, `.json` with the write address:
+The released images are in `firmware/` (`smoketest_<id>_P1V1R20.bin`, `.sha256`, `.json` with the write address:
 0x0 for the ESP32-S3, 0x1000 for the ESP32). They are built with ESP-IDF 5.5.6 on Linux. To build yourself
 (Linux, or WSL on Windows; there is no build.cmd yet):
 
@@ -634,8 +666,13 @@ SBOM and the board BOM by number and SHA-256, and says for every part whether th
 - Nothing in it tells your board from another of its kind: no MAC address, no serial number.
 - Vulnerabilities are in none of the three. They belong into a VEX document, which can point to each part by its BOM-Link.
 
-## What is tested (P1V1R19)
+## What is tested (P1V1R20)
 
+- P1V1R20 on the Yellow Board (2027-01-01, by hand, picture still upright): display test, backup, clock and Smoketest, calibration, LED, setting the clock, all from the browser. Reading ran at 230,400 baud to about the middle and then
+  more slowly: the page steps down by itself. **Open, on the boards:** the picture across, the touch that wakes, "show it on your board", the page with both Freenove boards.
+- P1V1R20, in the tests: the onboarding page in Chrome against an emulated ESP32: every answer, a wrong board, a cable pulled, a damaged piece of a picture; "show it on your board" leaves every byte of the flash as it was, and the boot loader
+  gets no command that reads or writes it. A board held across shows the picture the right way round with every mirroring. The clock page stands still when dragged, on all five boards.
+- P1V1R20: the website (`tests/test_site.py`): every link, the 26 lines against the clock's own files, the clock running on five boards in three languages, on a phone's width too. **Open:** online.
 - P1V1R19: dimming, sleep and waking in the preview on all four boards (`tests/test_idle.py`): the touch that wakes presses nothing, an app can object and can be woken at a time.
   In QEMU the firmware goes to sleep as far as the emulator can follow; it does not know the chip's sleep. **Open, on the boards:** the sleep itself, and each way out of it: touch,
   moving, BOOT; above all the picture after it on the two boards with an RGB panel.

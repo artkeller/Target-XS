@@ -1,5 +1,5 @@
 // Target-XS - the look program: "do you see something?" Runs in the RAM; nothing on the board is written
-// Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // First it looks at the pins, as the probe does, and drives nothing. Then it waits for the PC (docs/onboard.html), which asks a
@@ -9,6 +9,8 @@
 //   disp mode kHz madctl invert width height   reg <hex> <hex> ...   show <picture> [x y]
 //   light 0|1|2   0 off, 1 on, 2 blinking      flip 0|1   the red picture, its bytes in turn      lamp r g b   0 or 1 each
 //   finger        how the touch panel reads now             rest   everything off
+//   img y rows    rows of a picture follow after the "ok": 2 bytes a pixel as the display takes them, then their CRC (high byte
+//                 first); drawn if that is right: TGXS img ok | no <why>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,12 +34,13 @@ __attribute__((used, aligned(4))) static volatile struct {
 
 static panel_pins_t s_pins = {-1, -1, -1, -1, -1, -1};
 static int s_light = -1, s_on, s_tp[4] = {-1, -1, -1, -1}, s_led[3] = {-1, -1, -1}, s_led_on;
-static int s_blink, s_flip;
+static int s_blink, s_flip, s_img_y, s_img_rows;
 
-static uint16_t crc(const char* s, int n) {
+static uint16_t crc(const void* p, int n) {
+    const uint8_t* s = p;
     uint16_t c = 0xFFFF;
     for (int i = 0; i < n; i++) {
-        c ^= (uint16_t)((uint8_t)s[i] << 8);
+        c ^= (uint16_t)(s[i] << 8);
         for (int k = 0; k < 8; k++) c = c & 0x8000 ? (uint16_t)(c << 1 ^ 0x1021) : (uint16_t)(c << 1);
     }
     return c;
@@ -170,6 +173,12 @@ static const char* act(char* s, char* more, int room) {
         s_blink = s_flip = 0;
         light(false);
         lamp(0, 0, 0);
+    } else if (!strcmp(s, "img")) {
+        if (ints(arg, v, 2) != 2) return "numbers";
+        if (!panel_rows(v[0], v[1])) return "range";
+        s_flip = 0;
+        s_img_y = v[0];
+        s_img_rows = v[1];
     } else if (strcmp(s, "hello")) return "unknown";
     return NULL;
 }
@@ -184,6 +193,26 @@ static void heard(char* l) {
     const char* e = strtol(star + 1, NULL, 16) == crc(l, (int)strlen(l)) ? act(w + 1, more, sizeof more) : "damaged";
     if (e) printf("\nTGXS @%d no %s\n", id, e);
     else printf("\nTGXS @%d ok%s\n", id, more);
+}
+
+// the rows announced by "img": the line is read without a pause, its buffer in the chip holds only 128 bytes
+static void rows_in(uart_dev_t* u) {
+    int want = panel_rows(s_img_y, s_img_rows), n = 0;
+    uint8_t *d = panel_rows_at(), sum[2] = {0};
+    TickType_t last = xTaskGetTickCount();
+    s_img_rows = 0;
+    while (n < want + 2 && xTaskGetTickCount() - last < pdMS_TO_TICKS(600)) {
+        if (!uart_ll_get_rxfifo_len(u)) continue;
+        uint8_t c;
+        uart_ll_read_rxfifo(u, &c, 1);
+        if (n < want) d[n] = c;
+        else sum[n - want] = c;
+        n++;
+        last = xTaskGetTickCount();
+    }
+    const char* e = n < want + 2 ? "short" : crc(d, want) != (sum[0] << 8 | sum[1]) ? "damaged" : panel_rows_show(s_img_y, want);
+    if (e) printf("\nTGXS img no %s\n", e);
+    else printf("\nTGXS img ok\n");
 }
 
 void app_main(void) {
@@ -208,13 +237,14 @@ void app_main(void) {
                 if (n) {
                     asked = asked || l[0] == '@';
                     heard(l);
+                    if (s_img_rows) rows_in(u);
                 }
                 n = 0;
             } else if (n < (int)sizeof l - 1) l[n++] = (char)c;
         }
         if (!asked && now >= next) {                // until the PC speaks: who I am and what I saw
             next = now + 1000;
-            printf("\nTGXS look: P1V1R20 TGXS-P1V1R20-20261231 (C) 2026 Thomas Walloschke, secon trust consult\n");
+            printf("\nTGXS look: P1V1R20 TGXS-P1V1R20-20270102 (C) 2026 Thomas Walloschke, secon trust consult\n");
             fp_print();
         }
         if (now >= turn) {

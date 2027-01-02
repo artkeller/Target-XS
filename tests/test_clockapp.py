@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the clock whose program is nothing: what README.md prints is what runs; values that live, the picture behind the page
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The two files stand in README.md in full; here they are compared with apps/clock/, letter by letter. The rest is measured on the
 pictures of the preview: the picture is there, the texts in front of it can be read."""
@@ -21,7 +21,7 @@ import resolve    # noqa: E402
 import tgxs       # noqa: E402
 
 FAILS = []
-BOARDS = ("fnk0114b", "fnk0114s", "ws28b", "ws43b")
+BOARDS = ("cyd2usb", "fnk0114b", "fnk0114s", "ws28b", "ws43b")
 OPT = {"after": 1000, "taps": [], "shots": [], "notime": False, "cal": False}
 
 
@@ -89,6 +89,12 @@ def pictures(tmp):
         ok(worst >= 4.4, "%s: every text stands out from the picture, at least %.1f : 1" % (b, worst))
     late = preview.render("clock", "fnk0114b", tmp, dict(OPT, after=60000))["main"].convert("RGB")
     ok(late.tobytes() != p["fnk0114b"].tobytes(), "a minute later the clock shows another time, without a line of code")
+    # the copyright line is gone after 10 s: a finger that pulls at the page moves nothing, and the line comes back where it was
+    for b in BOARDS:
+        early = preview.render("clock", b, tmp, dict(OPT, after=16000, taps=[(50, 99, 15000)]))["main"].convert("RGB").tobytes()
+        for a, z in ((70, 20), (20, 70)):
+            v = preview.render("clock", b, tmp, dict(OPT, after=16000, drags=[(50, a, 50, z, 12000)], taps=[(50, 99, 15000)]))["main"].convert("RGB").tobytes()
+            ok(v == early, "%s: pulled %s while the copyright line is away: the page stands still" % (b, "up" if a > z else "down"))
     none = preview.render("clock", "fnk0114b", tmp, dict(OPT, notime=True))["main"].convert("RGB")
     ok(none.tobytes() != p["fnk0114b"].tobytes(), "a board without a time shows dashes, not a wrong time")
 

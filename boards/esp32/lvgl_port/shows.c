@@ -1,5 +1,5 @@
 // Target-XS - the texts that stand in requires.yaml (show:), put on the screen without a line of code in the app
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // A page of the design is a screen of the app, and only the app knows which. The first object it puts on a region tells: the

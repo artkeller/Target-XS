@@ -2,16 +2,33 @@
 
 | Field | Value |
 |---|---|
-| Version | **P1V1R19** (P1 = proof of concept, V1 = first version, R19 = its twentieth release) |
-| Magic | `TGXS-P1V1R19-20261230` |
+| Version | **P1V1R20** (P1 = proof of concept, V1 = first version, R20 = its twenty-first release) |
+| Magic | `TGXS-P1V1R20-20270102` |
 | Project ID | `TGXS` |
 | Organisation ID | `SECON-TC` |
 | User ID | read from the login at runtime, not stored in the code |
-| Date | 2026-12-30 |
+| Date | 2027-01-02 |
 
-(C) 2026 Thomas Walloschke, secon trust consult
+(C) 2027 Thomas Walloschke, secon trust consult
 
-## New in P1V1R19
+## New in P1V1R20
+
+**The fifth board, a website, and a picture on your own board without changing anything on it.**
+
+- Board `cyd2usb`: the Cheap Yellow Display 2.8" with two USB sockets. It starts across, because its picture turns pale when it is tilted upright.
+- Board files say how a board is held: `defaults: {orientation, turn}`, and from where its display can be read: `display: {view}`. Apps need nothing for it.
+- `docs/onboard.html`: the first steps in the browser. Display test by a person, complete backup, first app, clock. A preview: Yellow Board tested, Freenove open.
+- "Show it on your board": a picture from the RAM. The flash is neither read out nor written, and the chip can prove it.
+- A board the page does not know yet: it shows what it has measured and prepares a message at GitHub, if its owner wants to give us these data. No MAC address, no serial number, and nothing is sent by the page.
+- Website: `web/`, `tools/mksite.py`, `.github/workflows/pages.yml`. The clock runs on all five boards, and each of its 26 lines says what it does. English, German, Japanese.
+- `AI-DECLARATION.md`: who did what. `LIMITATIONS.md`: what you can rely on, where it ends, and how testers can help.
+- Waking: a touch controller with an interrupt line wakes the chip itself.
+- Corrected: after the copyright line had stepped aside, the page of the clock could be dragged away, on the boards and in the browser. A page stands still now.
+- Corrected: the clock was called "a program of three lines". It is 26 lines, 21 of design and 5 of C.
+- The favicon is the green pixel alone. The picture at the top shows five boards.
+- Under every table made from the board files stands that it is without guarantee.
+
+## P1V1R19
 
 **An app may have no code for its screen at all: the clock in `apps/clock` is a program of three lines.**
 

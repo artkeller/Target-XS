@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Target-XS - set a board's clock from the browser (Web Serial) -->
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 <!-- (C) 2026 Thomas Walloschke, secon trust consult -->
 <!--MADE-->
 <html lang="en">
@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Target-XS: set the clock</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%20width=%22512%22%20height=%22512%22%3E%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22104%22%20fill=%22%2313202B%22/%3E%3Cg%20transform=%22translate(300%20218)%20scale(2.35)%22%3E%3Cpath%20fill=%22%23F4F7F6%22%20d=%22M-100.00%20-55.00A7%207%200%200%201%20-93.00%20-62.00L-13.00%20-62.00A7%207%200%200%201%20-6.00%20-55.00L-6.00%20-28.00L-28.00%20-28.00L-28.00%20-6.00L-93.00%20-6.00A7%207%200%200%201%20-100.00%20-13.00ZM6.00%20-56.00A7%207%200%200%201%2013.00%20-63.00L42.00%20-63.00A7%207%200%200%201%2049.00%20-56.00L49.00%20-13.00A7%207%200%200%201%2042.00%20-6.00L28.00%20-6.00L28.00%20-28.00L6.00%20-28.00ZM6.00%2028.00L28.00%2028.00L28.00%206.00L55.00%206.00A7%207%200%200%201%2062.00%2013.00L62.00%2083.00A7%207%200%200%201%2055.00%2090.00L13.00%2090.00A7%207%200%200%201%206.00%2083.00ZM-49.00%2013.00A7%207%200%200%201%20-42.00%206.00L-28.00%206.00L-28.00%2028.00L-6.00%2028.00L-6.00%2056.00A7%207%200%200%201%20-13.00%2063.00L-42.00%2063.00A7%207%200%200%201%20-49.00%2056.00Z%22/%3E%3Crect%20x=%22-17%22%20y=%22-17%22%20width=%2234%22%20height=%2234%22%20rx=%222%22%20fill=%22%231CCB8E%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='104' fill='%2313202B'/%3E%3Crect x='112' y='112' width='288' height='288' rx='26' fill='%231CCB8E'/%3E%3C/svg%3E">
 <style>
   :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d2126; --dim:#5b636c; --line:#c9cbc8; --acc:#0b5f73; --accfg:#fff; --bad:#a63a12; --card:#fff; }
   @media (prefers-color-scheme: dark) { :root { --bg:#15181b; --fg:#e6e8e8; --dim:#9aa3aa; --line:#3a4147; --acc:#5fb7cb; --accfg:#0c1a1e; --bad:#f0916a; --card:#1d2125; } }
@@ -48,7 +48,7 @@
   <button class="go" id="go" type="button" data-t="go"></button>
   <ul id="out" aria-live="polite"></ul>
 </main>
-<footer><div>(C) 2026 Thomas Walloschke, secon trust consult</div><div>Target-XS P1V1R19 · <span id="iana"></span></div></footer>
+<footer><div>(C) 2027 Thomas Walloschke, secon trust consult</div><div>Target-XS P1V1R20 · <span id="iana"></span></div></footer>
 <script>
 "use strict";
 const DB = /*TZDB*/null;
@@ -71,7 +71,7 @@ const T = {
     done:(l,z)=>`Uhr gestellt: ${l}, Zone ${z}.`, keeps:"Das Board behält diese Zone.", other_zone:z=>`Das Board hat eine eigene Zone behalten, ${z} wurde nicht übernommen.`, follow:"Wieder der Zone des PCs folgen", rtcbad:"Die RTC ließ sich nicht beschreiben, die Zeit geht beim nächsten Start verloren.", refused:w=>`Das Board hat die Zeit abgelehnt: ${w}`, lost:"Die Verbindung zum Board ist abgebrochen." }
 };
 const $ = id => document.getElementById(id);
-let lang = "en";
+let lang = new URLSearchParams(location.search).get("lang") === "de" ? "de" : "en";
 const t = k => T[lang][k];
 function texts() {
   document.documentElement.lang = lang;

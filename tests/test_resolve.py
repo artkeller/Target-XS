@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the resolver: the design mapped to each board, the verdict, the preview
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import json
@@ -64,7 +64,8 @@ def main():
         r = resolve.resolve(whole, d, set(tgxs.match(whole, d)["features"]))
         c = next(o for o in r["layout"]["regions"] if o["name"] == "copyright")
         mm = c["font"]["cap_px"] * r["properties"]["display.pitch_mm"]
-        ok(r["fits"] and r["layout"]["kind"] == "regions" and r["rows"]["layout"]["scale"] == res[i]["layout"]["scale"] and r["verdict"] != "fail",
+        ok(r["fits"] and r["layout"]["kind"] == "regions" and r["rows"]["layout"]["scale"] == res[i]["layout"]["scale"] and (r["verdict"] != "fail" or i == "cyd2usb" and [x for x in r["open"] if x != "text" and not x.startswith("text-")] == ["touch-calibration_corner"])
+           and all(e["verdict"] != "fail" for e in r["elements"]),            # its corner marks of 3.5 mm wait for a person's decision, as those of the Freenove boards once did
            "%s: both pages resolved, nothing fails" % i)
         ok(1.05 <= mm <= 1.30 and resolve.text_width(c["font"], whole["copyright"]) <= c["w"] and "all-copyright-micro" in r["approved"],
            "%s: the copyright line on one line in micro type, capitals %.2f mm, approved for every app" % (i, mm))
@@ -182,7 +183,7 @@ def main():
                                      stdout=subprocess.DEVNULL)
                 from PIL import Image
                 sizes = {i: Image.open(os.path.join(out, "smoketest_%s.png" % i)).size for i in ids}
-                ok(rc == 0 and sizes == {"fnk0114b": (240, 320), "fnk0114s": (320, 480), "ws28b": (480, 640), "ws43b": (800, 480)},
+                ok(rc == 0 and sizes == {"cyd2usb": (320, 240), "fnk0114b": (240, 320), "fnk0114s": (320, 480), "ws28b": (480, 640), "ws43b": (800, 480)},
                    "preview: one picture per board in the panel's pixels")
                 ok(os.path.exists(os.path.join(out, "smoketest_sheet.png")) and os.path.exists(os.path.join(out, "smoketest_fnk0114b_calibration.png"))
                    and not os.path.exists(os.path.join(out, "smoketest_ws28b_calibration.png")),

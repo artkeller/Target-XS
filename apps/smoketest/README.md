@@ -1,6 +1,6 @@
 # The Smoketest app
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../README.md)
 

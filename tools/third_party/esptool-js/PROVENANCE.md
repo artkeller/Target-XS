@@ -1,6 +1,6 @@
 # esptool-js: where this copy comes from
 
-<!-- Target-XS P1V1R20 | Magic: TGXS-P1V1R20-20261231 | (C) 2026 Thomas Walloschke, secon trust consult (this note only) -->
+<!-- Target-XS P1V1R20 | Magic: TGXS-P1V1R20-20270102 | (C) 2026 Thomas Walloschke, secon trust consult (this note only) -->
 
 | | |
 |---|---|

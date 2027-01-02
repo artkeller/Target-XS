@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - pictures from PNG files, scaled for a board, as LVGL takes them
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For the logo of an app (away: logo: in requires.yaml) and the picture behind its page (background:). Python's own means only, so that a build needs nothing more: PNG with 8 bits a
 channel - grey, colours, palette, each with or without transparency - and not interlaced, as nearly every program writes it."""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the live preview: an app in the browser; and the studio that builds it again when a file is saved
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The page in docs/ needs nothing. Building needs the compiler in _local/kit (fetched by the first 'factory studio' or 'factory live');
 running needs Chrome or Chromium. What is missing is skipped, and said.
@@ -303,7 +303,7 @@ def the_first_page():
         text = "".join(open(os.path.join(d, f), encoding="utf-8").read() for d, _, fs in os.walk(top) for f in fs)
         ok("{{" not in text and "(C) %d Test Person" % datetime.date.today().year in text and "Walloschke" not in text, "studio: it carries the name of the one who made it")
         ok(any(y["dir"] == top and y["where"] == "added" and not y["error"] for y in studio.find_apps()), "studio: and is on the list from now on")
-        ok(ask("/open", dir=top)[0] == 200 and wait(lambda x: x["app"] and not x["building"] and x["boards"]) and not s.state["error"] and not s.state["notes"] and all(b["verdict"] == "ok" and b["hash"] for b in s.state["boards"]),
+        ok(ask("/open", dir=top)[0] == 200 and wait(lambda x: x["app"] and not x["building"] and x["boards"] and all(b["hash"] for b in x["boards"])) and not s.state["error"] and not s.state["notes"] and all(b["verdict"] == "ok" and b["hash"] for b in s.state["boards"]),
            "studio: it runs on every board, without a word of complaint")
         with open(os.path.join(top, "p.png"), "wb") as f:
             f.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
@@ -341,16 +341,16 @@ def the_first_page():
                     return o
                 tgxs.raw_all = raw
                 ask("/open", dir=os.path.join(tgxs.ROOT, "apps", "smoketest"))
-                ok(wait(lambda x: x["app"] and not x["building"] and len(x["boards"]) == 24) and len(s.state["shown"]) == 4 and c.wait("boards.size === 4"), "studio: of 24 boards four are shown, not alike")
+                ok(wait(lambda x: x["app"] and not x["building"] and len(x["boards"]) == 25) and len(s.state["shown"]) == 4 and c.wait("boards.size === 4"), "studio: of 25 boards four are shown, not alike")
                 ok(len({(b["w"], b["h"]) for b in s.state["boards"] if b["id"] in s.state["shown"]}) == 4, "studio: each of another resolution")
                 c.ask("$('which').click()")
-                ok(c.ask("document.querySelectorAll('#list input').length") == 24 and c.ask("$('which').getBoundingClientRect().height") < 60, "studio: the others are in a list, the head of the page stays as it is")
+                ok(c.ask("document.querySelectorAll('#list input').length") == 25 and c.ask("$('which').getBoundingClientRect().height") < 60, "studio: the others are in a list, the head of the page stays as it is")
                 c.ask("$('find').value = 'many07', $('find').oninput()")
                 ok(c.ask("document.querySelectorAll('#list input').length") == 1, "studio: the list can be searched")
                 c.ask("document.querySelector('#list input').click()")
                 ok(c.wait("boards.size === 5 && boards.has('many07')", 60), "studio: one more is picked, and it runs")
                 c.ask("document.querySelector('[data-x=find]').click()")
-                ok(c.ask("$('find').value === '' && document.querySelectorAll('#list input').length === 24"), "studio: the cross empties the field")
+                ok(c.ask("$('find').value === '' && document.querySelectorAll('#list input').length === 25"), "studio: the cross empties the field")
                 ok(wait(lambda x: not x["building"] and x["rest"] == 0 and all(b["hash"] for b in x["boards"]), 200), "studio: the boards nobody looks at are built after the others")
             finally:
                 c.close()

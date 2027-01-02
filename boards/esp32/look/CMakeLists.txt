@@ -1,5 +1,5 @@
 # Target-XS - the look program: pictures on a display nobody can ask, for a person to look at. Runs in the RAM only
-# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 cmake_minimum_required(VERSION 3.16)
 if(NOT DEFINED TGXS_GEN)

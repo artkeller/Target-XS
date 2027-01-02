@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - test: added parts (options), the battery's tendency, the hardware directory
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob
@@ -154,7 +154,7 @@ def catalog():
     ok(any("needs pin and factor" in e for e in errs("ws28b", lambda d: d["battery"].pop("factor"))), "a battery input without its divider is refused")
     ids = set(raws)
     pl = tgxs.planned()
-    ok(len(pl) == 3 and not {p["id"] for p in pl} & ids, "planned boards: %s - not among the boards that are built" % ", ".join(p["id"] for p in pl))
+    ok(len(pl) == 5 and not {p["id"] for p in pl} & ids, "planned boards: %s - not among the boards that are built" % ", ".join(p["id"] for p in pl))
     path = os.path.join(ROOT, "docs", "HARDWARE.md")
     before = open(path, encoding="utf-8").read()
     tgxs.hardware()

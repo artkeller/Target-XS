@@ -1,0 +1,493 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:6fbbff7c-aee3-5a5d-9f7f-d1db3eda3816",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-02T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "build"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R20",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "device",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_fnk0114b_P1V1R20 on Freenove ESP32 Display 2.8\" FNK0114B",
+   "version": "P1V1R20 on first",
+   "description": "Integration BOM: a board of this variant with this image on it",
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R20-20270102"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "fnk0114b"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:parts_used",
+     "value": "8"
+    },
+    {
+     "name": "tgxs:parts_left_alone",
+     "value": "0"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "firmware",
+   "bom-ref": "image:smoketest_fnk0114b_P1V1R20.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "smoketest_fnk0114b_P1V1R20",
+   "version": "P1V1R20",
+   "description": "smoketest for fnk0114b",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "b4d416b4a1205b1ca5ecbe4e164b65f5e5188b6fb30b053587f6532203c9cb7b"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "969e3ccbadb77c3a05ab0b1b143490a2416cb8b1f4b720153d0d5f812fdc4ef4fb2fb645ba196c1e84d2cfb7729fc47fc3cef41844cf5e221369063e4d9f2d4d"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:be3ac703-cbdb-53de-8c25-506a00833aca/1",
+     "comment": "SBOM of the image: smoketest_fnk0114b_P1V1R20.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "bb4e2268d1ab787f079bc0c6b684e874a5fe148232c8f87acd7026ae21c49ea2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "board:fnk0114b",
+   "manufacturer": {
+    "name": "Freenove"
+   },
+   "name": "Freenove ESP32 Display 2.8\" FNK0114B",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 4 recordings",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1",
+     "comment": "board BOM: fnk0114b-first.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "bd2d878745e02ed3175f2c7055653d532ba3546dfeb1db81a5a86d52f6ce1015"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-D0WD-V3",
+   "version": "v3.1",
+   "description": "microcontroller",
+   "cpe": "cpe:2.3:h:espressif:esp32-d0wd-v3:-:*:*:*:*:*:*:*",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#chip",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32 ROM code",
+   "version": "v3.1",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#chip-rom",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "manufacturer": {
+    "name": "Giantec Semiconductor"
+   },
+   "name": "GT25Q32",
+   "description": "flash memory, 4 MB: holds the image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#flash",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "module",
+   "name": "ESP32-32E",
+   "description": "module with the chip and its flash",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#module",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "st7789",
+   "manufacturer": {
+    "name": "Sitronix"
+   },
+   "name": "ST7789",
+   "description": "display controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#st7789",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "xpt2046",
+   "name": "XPT2046",
+   "description": "resistive touch controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#xpt2046",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ch340",
+   "manufacturer": {
+    "name": "WCH (Nanjing Qinheng Microelectronics)"
+   },
+   "name": "CH340C",
+   "description": "USB to serial converter",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#ch340",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "sc8002b",
+   "name": "SC8002B",
+   "description": "audio amplifier",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#sc8002b",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: sound"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "tp4054",
+   "name": "TP4054",
+   "description": "lithium battery charger",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#tp4054",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "me6217",
+   "name": "ME6217C33M5G",
+   "description": "3.3 V regulator",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:134e7b04-9c2d-50eb-883c-4b4073fcb937/1#me6217",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "itself"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "works without the program"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "device",
+   "dependsOn": [
+    "board:fnk0114b",
+    "image:smoketest_fnk0114b_P1V1R20.bin"
+   ]
+  },
+  {
+   "ref": "image:smoketest_fnk0114b_P1V1R20.bin",
+   "dependsOn": [
+    "ch340",
+    "chip",
+    "chip-rom",
+    "flash",
+    "module",
+    "sc8002b",
+    "st7789",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "board:fnk0114b",
+   "dependsOn": [
+    "ch340",
+    "me6217",
+    "module",
+    "sc8002b",
+    "st7789",
+    "tp4054",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "module",
+   "dependsOn": [
+    "chip",
+    "flash"
+   ]
+  },
+  {
+   "ref": "st7789",
+   "dependsOn": []
+  },
+  {
+   "ref": "xpt2046",
+   "dependsOn": []
+  },
+  {
+   "ref": "ch340",
+   "dependsOn": []
+  },
+  {
+   "ref": "sc8002b",
+   "dependsOn": []
+  },
+  {
+   "ref": "tp4054",
+   "dependsOn": []
+  },
+  {
+   "ref": "me6217",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:fnk0114b"
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 // Target-XS - does the RTC battery hold? Judged from what the clock did while the board was off
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // No board so far can measure the voltage of its RTC battery. What can be seen is its effect: the clock had been

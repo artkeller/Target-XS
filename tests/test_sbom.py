@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the SBOM of each image, its page, and the READMEs of the folders
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at the released images in firmware/ and at the rules in tools/sbom.py."""
 import glob
@@ -68,7 +68,7 @@ def one(path):
         bad.append("vulnerabilities")
     # the parts are the program: their bytes add up to it, up to what lies between them (ESP-IDF's own sum is over its components)
     n = sum(int(props(c).get("tgxs:bytes:app", 0)) for c in comps if c["bom-ref"] != "esp-idf")
-    if "_probe_" not in "_" + os.path.basename(path) and not 0.85 * len(raw) < n + 0x10000 < 1.02 * len(raw):
+    if not os.path.basename(path).startswith(("probe_", "look_")) and not 0.85 * len(raw) < n + 0x10000 < 1.02 * len(raw):
         bad.append("the parts add up to %d of %d bytes" % (n, len(raw)))
     return bad
 
@@ -89,8 +89,8 @@ def main():
             ok("esp-idf/esp_psram" in have["ws28b"] and "esp-idf/esp_psram" not in have["fnk0114s"], "what only one board needs is only in its SBOM (PSRAM)")
         ok(all("esp-idf-carries/freertos" in h and "compiler/newlib" in h and "esp-idf/wpa_supplicant" not in h and "esp-idf/esp_wifi" not in h for h in have.values()),
            "FreeRTOS and Newlib are named on their own; Wi-Fi is compiled by ESP-IDF, but not in the image, so not in the SBOM")
-        probes = [json.load(open(f, encoding="utf-8")) for f in files if "/probe_" in f.replace(os.sep, "/")]
-        ok(all(not any(c["bom-ref"] in ("esp-idf/spi_flash", "esp-idf/nvs_flash") for c in b["components"]) for b in probes), "the probe has no driver for the flash: its SBOM shows it")
+        probes = [json.load(open(f, encoding="utf-8")) for f in files if os.path.basename(f).startswith(("probe_", "look_"))]
+        ok(all(not any(c["bom-ref"] in ("esp-idf/spi_flash", "esp-idf/nvs_flash") for c in b["components"]) for b in probes), "the probe and the look program have no driver for the flash: their SBOM shows it")
 
         try:
             from cyclonedx.schema import SchemaVersion
@@ -120,7 +120,7 @@ def main():
     # the READMEs of the folders
     ok(not tgxs.readmes(), "every folder has its README, and it names what is there")
     with tempfile.TemporaryDirectory() as t:
-        for d in ("apps", "boards", "boms", "catalog", "docs", "governance", "prompt", "schema", "tests", "tools", "ui"):
+        for d in ("apps", "boards", "boms", "catalog", "docs", "governance", "prompt", "schema", "tests", "tools", "ui", "web"):
             shutil.copytree(os.path.join(ROOT, d), os.path.join(t, d), ignore=shutil.ignore_patterns("out", "__pycache__", "firmware", "sdkconfig"))
         shutil.copy(os.path.join(ROOT, "README.md"), t)
         ok(not tgxs.readmes(t), "the same in a copy")

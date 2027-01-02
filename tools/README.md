@@ -1,6 +1,6 @@
 # The tools on the PC
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -31,6 +31,7 @@
 | `sbom_assets.lock.json` | the web libraries of that page, with SHA-256 |
 | `onboard.py` | the onboarding page: a new board says who it is, a person says what is on its screen |
 | `onboard/` | what that page is made of |
+| `mksite.py` | collects the website: the first page out of `web/`, and the pages of `docs/` |
 | `third_party/` | CycloneDX Sunshine and esptool-js, unchanged |
 | `lvgl.py` | fetches LVGL, pinned to one commit |
 | `requirements.txt` | the Python packages, pinned |

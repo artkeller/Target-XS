@@ -1,5 +1,5 @@
 # Target-XS - Smoketest: what the app asks of any board, and how its pages are arranged
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: smoketest
 name: smoke test app
@@ -45,14 +45,14 @@ design:
        away: &away {after: 10, strip: {h: 1, color: "#3A4450"}, logo: {file: logo.png, wander: 40},
                back: [touch, imu, page, 300]}}
   landscape:
-    - {name: name,      gap: 0.5, x: 3, w: 94, h: 12.6, touch: center, text: {longest: "{board.name}"}}             # h: 7 mm for a finger
-    - {name: version,   x: 3, w: 94, h: 6.4, text: {longest: "Target-XS {version} {board.status}  2/2", group: head}}
-    - {name: check,     x: 3, w: 94, h: 6.4, text: {longest: "board check passed: {board.id}", group: head}}
+    - {name: name,      gap: 0.5, x: 3, w: 94, h: 16.8, touch: center, text: {longest: "{board.name}"}}             # h: 7 mm for a finger on the smallest board
+    - {name: version,   x: 3, w: 94, h: 7.2, text: {longest: "Target-XS {version} {board.status}  2/2", group: head}}
+    - {name: check,     x: 3, w: 94, h: 7.2, text: {longest: "board check passed: {board.id}", group: head}}
     - {name: bars,      gap: 1.1, x: 0, w: 100, h: rest, touch: center}
-    - {name: touch,     gap: 1, x: 2, w: 48, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
-    - {name: imu,       y: same, x: 50, w: 48, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
+    - {name: touch,     gap: 1, x: 2, w: 96, h: 8, text: {longest: "touch the bars - top: page 1", group: lines}}
     - {name: out,       x: 2, w: 96, h: 8, text: {longest: "BL ramp  LED cycle  sound off", group: lines}}
     - {name: rtc,       x: 2, w: 96, h: 8, when: rtc, text: {longest: "RTC 2026-12-26 03:40:00 +01:00", group: lines}}
+    - {name: imu,       x: 2, w: 96, h: 8, when: imu, text: {longest: "IMU +0.03 -0.45 -0.94 g", group: lines}}
     - {name: copyright, gap: 0.4, x: 2, w: 96, h: 5.6, away: *away}         # as above
   ergonomics: {profile: handheld, mode: report}
 

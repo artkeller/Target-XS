@@ -1,5 +1,5 @@
 // Target-XS - board: asleep for a moment - light sleep, and what ends it
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The chip sleeps a quarter of a second at a time, then looks at touch, motion sensor and BOOT key (idle.c does). Where a pin
@@ -53,7 +53,10 @@ bool doze_end(void) {
 }
 
 // the other level than now wakes; a line that rests high and one that rests low are both right
-#if DEV_TOUCH_GT911
+#if defined(DEV_TOUCH_INT) && DEV_TOUCH_INT >= 0
+#define TOUCH_TELLS 1
+#endif
+#if TOUCH_TELLS
 static void watch(int pin) { gpio_wakeup_enable(pin, gpio_get_level(pin) ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL); }
 #endif
 
@@ -67,7 +70,7 @@ bool doze(int ms, bool touch, bool boot) {
 #endif
     fflush(stdout);
     esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000);
-#if defined(DEV_TOUCH_INT) && DEV_TOUCH_GT911
+#if TOUCH_TELLS
     if (touch) watch(DEV_TOUCH_INT);
 #endif
     boot = boot && boot_ready();
@@ -79,7 +82,7 @@ bool doze(int ms, bool touch, bool boot) {
 #endif
     esp_light_sleep_start();
     bool pc = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UART;
-#if defined(DEV_TOUCH_INT) && DEV_TOUCH_GT911
+#if TOUCH_TELLS
     if (touch) gpio_wakeup_disable(DEV_TOUCH_INT);
 #endif
     if (boot) gpio_wakeup_disable(DEV_BOOT_GPIO);

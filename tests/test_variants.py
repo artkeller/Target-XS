@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - known, to the doctor, or foreign: fingerprints judged against the released variants
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board needed. The recordings are made up from the released variants, with the swings measured on our boards on 2026-12-28."""
 import copy
@@ -51,7 +51,7 @@ def rec(board, cold=False, **over):
             out[k] = v
     out["pins"] = " ".join("%s:%s" % p for p in pins.items())
     out.update(over)
-    return {"tool": "Target-XS P1V1R19", "board": board, "result": board, "marks": out}
+    return {"tool": "Target-XS P1V1R20", "board": board, "result": board, "marks": out}
 
 
 def pin(r, n, c):
@@ -65,15 +65,17 @@ def judged(r):
 
 
 def rules():
-    ok(sorted(v["board"] for v in VS) == sorted(DS) and all(v["evidence"] == "tested" for v in VS), "every board has one released variant, tested")
+    ok(sorted(v["board"] for v in VS) == sorted(DS) and {v["board"] for v in VS if v["evidence"] != "tested"} == {"cyd2usb"},
+       "every board has one released variant, tested; only the Yellow Board, sold with one of two displays, is looked at each time")
     ok(not any(len(x) == 12 and all(c in "0123456789ABCDEF" for c in x) for v in VS for x in open(v["_file"]).read().replace('"', " ").split()),
        "no released file names a device")
     for b in sorted(DS):
-        ok(judged(rec(b))["verdict"] == "known" and judged(rec(b, cold=True))["verdict"] == "known", "%s: known after the Smoketest and cold" % b)
+        want = "documented" if b == "cyd2usb" else "known"
+        ok(judged(rec(b))["verdict"] == want and judged(rec(b, cold=True))["verdict"] == want, "%s: %s after the Smoketest and cold" % (b, want))
     r = rec("ws28b", cold=True)
     r["tool"], r["marks"]["qmi8658.6B"] = "Target-XS P1V1R11", "05 05"
     ok(judged(r)["verdict"] == "known", "a recording of P1V1R11 with the sensor's register read twice is understood")
-    r["tool"] = "Target-XS P1V1R19"
+    r["tool"] = "Target-XS P1V1R20"
     ok(judged(r)["findings"][0][0] == "qmi8658.6B", "from P1V1R12 on the same bytes are another revision, and a finding")
     j = judged(rec("ws28b", flash="id C84018, 16384 KB"))
     ok(j["verdict"] == "doctor" and [f[0::3] for f in j["findings"]] == [("flash.id", "variant")], "another maker of the flash: to the doctor, speaks for a variant")
@@ -192,13 +194,14 @@ def looked_at():
     """the probe's first step: the pins alone, before anything is asked"""
     import factory as F
     F.MARKS = F.RELEASED = os.path.join(tempfile.gettempdir(), "tgxs-none")
-    target = {"esp32": ["fnk0114b", "fnk0114s"], "esp32s3": ["ws28b", "ws43b"]}
+    target = {"esp32": ["cyd2usb", "fnk0114b", "fnk0114s"], "esp32s3": ["ws28b", "ws43b"]}
     for b in sorted(DS):
         ids = target[DS[b]["chip"]["target"]]
         for cold in (False, True):
             m = {k: v for k, v in rec(b, cold)["marks"].items() if k in ("pins", "chip", "flash", "psram")}
             f = F._pins_fit(m, ids, "X")
-            ok([x[1] for x in f if x[0] == 0] == [b] and f[1][0] >= 5, "%s%s: its pins fit it, and not %s (%d marks apart)" % (b, ", cold" if cold else "", f[1][1], f[1][0]))
+            ok([x[1] for x in f if x[0] == 0] == [b] and f[1][0] >= (2 if {b, f[1][1]} == {"cyd2usb", "fnk0114b"} else 5),      # the Yellow Board is wired like the small Freenove but for two pins
+               "%s%s: its pins fit it, and not %s (%d marks apart)" % (b, ", cold" if cold else "", f[1][1], f[1][0]))
     m = pin(rec("ws28b"), 8, "u")["marks"]
     f = F._pins_fit(m, target["esp32s3"], "X")
     ok(f[0][:2] == (1, "ws28b") and "pin 8" in f[0][2][0], "one pin apart: nothing is asked, the nearest board and the pin are named")

@@ -1,6 +1,6 @@
 # What the boards are made of
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 Written by `python tools/boardbom.py boards` from the released variants (`governance/variants/`), the board files and
 `boards/esp32/parts.yaml`. For programs: `boms/*.cdx.json`, CycloneDX 1.6.
@@ -99,6 +99,8 @@ Seen: 1 device, 3 recordings. File: `boms/ws43b-first.cdx.json`.
 | AP3032KTR-G1 | switching regulator | Diodes Incorporated | vendor | vendor | the vendor's schematic |
 | SY8293FCC | switching regulator | Silergy | vendor | vendor | the vendor's schematic |
 | SGM2212-3.3 | 3.3 V regulator | SG Micro | vendor | vendor | the vendor's schematic |
+
+Determined to the best of our knowledge and belief, without guarantee. Nach bestem Wissen und Gewissen ermittelt, ohne Gewähr.
 
 Part names and makers are trademarks of their owners; not affiliated.
 

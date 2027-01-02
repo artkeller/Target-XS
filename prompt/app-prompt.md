@@ -1,6 +1,6 @@
 # App prompt for Target-XS
 
-<!-- Target-XS P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 > **For you, the person.** Copy this file, fill in **part B**, leave part A as it is. Give both to the AI: this prompt as the message,
 > `docs/target-xs-model.md` as attachment. Any AI that reads a file of about 45 KB will do. Lines beginning with `>` are for you; the AI may

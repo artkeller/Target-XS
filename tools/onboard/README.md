@@ -1,6 +1,6 @@
 # The onboarding page
 
-<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../../README.md)
 
@@ -10,6 +10,7 @@
 |---|---|
 | `page.html` | the frame of the page and its looks |
 | `page.js` | connecting, recognising the board, the questions, the backup, writing an app, setting its clock |
+| `silk.jpg` | the picture of the Clock, small, for "show it on your board" (`#show`) |
 | `data.yaml` | every sentence in English and German, and the settings tried for a richer picture |
 
 ## How it works

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of the database, the schema checks and the generator (no hardware)
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import json
@@ -76,7 +76,7 @@ def needs():
 def main():
     raws = tgxs.raw_all()
     ids = sorted(raws)
-    ok(ids == ["fnk0114b", "fnk0114s", "ws28b", "ws43b"], "four boards in boards/esp32/devices/: %s" % ids)
+    ok(ids == ["cyd2usb", "fnk0114b", "fnk0114s", "ws28b", "ws43b"], "five boards in boards/esp32/devices/: %s" % ids)
     rep = tgxs.check()
     ok(all(not e for e in rep.values()), "every board passes schema and cross-checks")
 
@@ -112,7 +112,7 @@ def main():
             tgxs.gen(i, out)
             h = open(os.path.join(out, "devcfg.h"), encoding="utf-8").read()
             ok('#define DEV_ID                       "%s"' % i in h, "%s: devcfg.h names the board" % i)
-            ok("TGXS-P1V1R19-20261230" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
+            ok("TGXS-P1V1R20-20270102" in h and "Thomas Walloschke" in h, "%s: magic and copyright in the header" % i)
             ok(os.path.isfile(os.path.join(out, "sdkconfig.tgxs")), "%s: sdkconfig.tgxs written" % i)
             gb = open(os.path.join(out, "devguard_board.h"), encoding="utf-8").read()
             ok('static const dg_board_t DEV_BOARD = {/*id*/ "%s"' % i in gb, "%s: devguard_board.h holds its guard" % i)
@@ -129,7 +129,7 @@ def main():
             i += 4 + vals[i + 1]
             n += 1
         ok(i == len(vals) and n == 46, "ws28b: init table holds 46 entries and ends exactly (%d)" % n)
-        for target, want in (("esp32", ["fnk0114b", "fnk0114s"]), ("esp32s3", ["ws28b", "ws43b"])):
+        for target, want in (("esp32", ["cyd2usb", "fnk0114b", "fnk0114s"]), ("esp32s3", ["ws28b", "ws43b"])):
             path, n = tgxs.gen_boards(target, os.path.join(tmp, "b_" + target))
             txt = open(path, encoding="utf-8").read()
             ok(n == len(want) and all('{/*id*/ "%s"' % w in txt for w in want), "analyzer %s: guards of %s" % (target, want))

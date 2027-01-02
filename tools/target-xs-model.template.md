@@ -95,7 +95,7 @@ belongs into `optional`.
 
 ## 5 Boards
 
-What an app may want to know when it is designed - never in its code. The panel is used in its natural orientation, nothing is rotated.
+What an app may want to know when it is designed - never in its code. The board file says how it is held; an app never turns anything. A page does not scroll.
 
 {{BOARDS}}
 

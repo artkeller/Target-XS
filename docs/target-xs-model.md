@@ -1,8 +1,8 @@
 # The Target-XS model
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
-**What this file is.** The complete description of Target-XS P1V1R19 for someone - a person or an AI - who writes an app for
+**What this file is.** The complete description of Target-XS P1V1R20 for someone - a person or an AI - who writes an app for
 it without having the repository at hand. It is made by `tools/mkmodel.py` from the sources of this release: the interfaces, the
 tables and the example below are the real files, not a retelling. Where this file and your general knowledge of ESP32 boards
 disagree, this file is right. What is not in it does not exist: do not invent functions, macros, fonts or capabilities.
@@ -111,10 +111,11 @@ belongs into `optional`.
 
 ## 5 Boards
 
-What an app may want to know when it is designed - never in its code. The panel is used in its natural orientation, nothing is rotated.
+What an app may want to know when it is designed - never in its code. The board file says how it is held; an app never turns anything. A page does not scroll.
 
 | id | board | panel in pixels | size | touch | chip |
 |---|---|---|---|---|---|
+| `cyd2usb` | Cheap Yellow Display 2.8" 2 USB | 320 x 240, landscape | 2.8 in, 143 ppi | resistive, 1 point | esp32, 4 MB flash, app up to 3 MB, no PSRAM |
 | `fnk0114b` | Freenove ESP32 Display 2.8" FNK0114B | 240 x 320, portrait | 2.8 in, 143 ppi | resistive, 1 point | esp32, 4 MB flash, app up to 3 MB, no PSRAM |
 | `fnk0114s` | Freenove ESP32 Display 4.0" FNK0114S | 320 x 480, portrait | 4.0 in, 144 ppi | resistive, 1 point | esp32, 4 MB flash, app up to 3 MB, no PSRAM |
 | `ws28b` | Waveshare ESP32-S3-Touch-LCD-2.8B | 480 x 640, portrait | 2.8 in, 286 ppi | capacitive, 5 points | esp32s3, 16 MB flash, app up to 6 MB, 8 MB PSRAM |
@@ -124,6 +125,7 @@ What each board has (`-`: does not have it):
 
 | id | `display` | `backlight` | `backlight_dim` | `touch` | `multitouch` | `sound` | `led` | `imu` | `rtc` | `rtc_battery` | `psram` | `battery` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cyd2usb` | yes | yes | yes | yes | - | yes | yes | - | - | - | - | - |
 | `fnk0114b` | yes | yes | yes | yes | - | yes | yes | - | - | - | - | - |
 | `fnk0114s` | yes | yes | yes | yes | - | yes | yes | - | - | - | - | - |
 | `ws28b` | yes | yes | yes | yes | yes | yes | - | yes | yes | yes | yes | yes |
@@ -291,7 +293,7 @@ itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a s
 
 ```c
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -304,7 +306,7 @@ itself (keyboard, dropdown, checkbox, message box, menu, calendar, list). If a s
 //   APP_NAME, APP_VERSION, APP_COPYRIGHT        texts from the app's manifest
 //   APP_FEAT_DISPLAY, APP_FEAT_RTC, ...         0 or 1 for each capability of catalog/capabilities.yaml
 //   DEV_ID, DEV_NAME, DEV_STATUS                the board, as texts
-//   DEV_DISP_W, DEV_DISP_H                      the panel in pixels (its natural orientation)
+//   DEV_DISP_W, DEV_DISP_H                      the display in pixels, as the board is held
 //   the layout: APP_R_<REGION>, APP_F_<REGION> (design kind regions) or APP_SCALE, APP_ROW_<ROW> (kind rows)
 #pragma once
 #include <stdbool.h>
@@ -409,7 +411,7 @@ Work beside the screen, `tgxs_worker.h`:
 
 ```c
 // Target-XS - work beside the screen: one task on the other core, and rings to hand things over
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // For what cannot wait for the screen or would hold it up: an emulation in real time, a long calculation. The worker runs
@@ -446,7 +448,7 @@ bool tgxs_get(tgxs_ring_t* r, void* item);              // false: empty
 
 ```c
 // Target-XS - LVGL on a board: display, touch and the loop, ready for an app's screens
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app with "ui: lvgl" in its manifest has two functions and hands them over at the end of app_main():
@@ -646,7 +648,7 @@ it for a usual app; ask for it when you need one of these.
 
 ```yaml
 # Hello - what the app asks of any board, and how its page is arranged
-# Version: P1V1R1 | Magic: HELLO-P1V1R1-20261230 | ID: P=HELLO U=<login at runtime>
+# Version: P1V1R1 | Magic: HELLO-P1V1R1-20270102 | ID: P=HELLO U=<login at runtime>
 # (C) 2026 Your Name
 app: hello
 name: Hello
@@ -681,7 +683,7 @@ design:
 
 ```c
 // Hello - one page: the time, a button, and how often it was tapped
-// Version: P1V1R1 | Magic: HELLO-P1V1R1-20261230 | ID: P=HELLO U=<login at runtime>
+// Version: P1V1R1 | Magic: HELLO-P1V1R1-20270102 | ID: P=HELLO U=<login at runtime>
 // (C) 2026 Your Name
 //
 // Where things stand and how large the text is: requires.yaml. What happens: here.

@@ -1,12 +1,12 @@
 # Target-XS - planned: "Cheap Yellow Display" ESP32-2432S028R
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 # Planned boards are notes with sources, not board files: nothing is built from them and the analyzer does not
 # recognise them (a note's "markers" only tell it where to look when it records a fingerprint). A board moves to boards/esp32/devices/ once one of ours has been measured.
 id: cyd28
-name: "Cheap Yellow Display 2.8\" (ESP32-2432S028R)"
+name: "Cheap Yellow Display 2.8\", one USB socket (ESP32-2432S028R)"
 vendor: Sunton and others
-state: "here since 2026-12-31, not measured to the end"
+state: "not here. The version with two USB sockets is, and is a board of ours: cyd2usb"
 chip: ESP32-WROOM-32 (ours answers as ESP32-D0WD-V3, revision 3.1), 4 MB flash, no PSRAM
 display: 240 x 320, SPI; ILI9341 on the version with one USB socket, ST7789 reported on the one with two
 touch: XPT2046, resistive, on pins of its own

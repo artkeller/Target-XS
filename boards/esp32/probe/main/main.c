@@ -1,5 +1,5 @@
 // Target-XS - the probe: what is on this board? Runs in the RAM; nothing on the board is written
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The PC loads it through the chip's boot loader (tools/factory.py probe); after a reset the board runs its own firmware
@@ -62,7 +62,7 @@ void app_main(void) {
     }
     fp_run(b, FP_BUSES, b || ask == ASK_BUSES ? FP_BUSES_N : 0);
     for (;;) {
-        printf("\nTGXS probe: P1V1R19 TGXS-P1V1R19-20261230 ask=%lu (C) 2026 Thomas Walloschke, secon trust consult\n", (unsigned long)ask);
+        printf("\nTGXS probe: P1V1R20 TGXS-P1V1R20-20270102 ask=%lu (C) 2026 Thomas Walloschke, secon trust consult\n", (unsigned long)ask);
         printf("%s", line);
         if (x && r.diag[0]) printf("TGXS panel %s: %s\n", x->id, r.diag);
         printf("%s\n", result);

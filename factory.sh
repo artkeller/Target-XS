@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Target-XS - factory backup / restore / Smoketest flashing (Linux, macOS)
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #   ./factory.sh ports                    the serial ports; the board is marked
 #   ./factory.sh backup                   the one board found, or: ./factory.sh backup --port /dev/ttyUSB0

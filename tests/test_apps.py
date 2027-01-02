@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - tests of what apps rely on: regions, fonts, app folders, local time, the model document, the LVGL preview
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 import copy
 import glob

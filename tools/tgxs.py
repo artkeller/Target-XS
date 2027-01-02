@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the catalog, the app manifests and the ESP32 board layer: check, decide, generate
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Target-XS in three layers:
   catalog/capabilities.yaml     the capabilities apps and boards share (platform-neutral)
@@ -52,8 +52,9 @@ PLATFORM = "esp32"          # the board layer this tool reads: boards/<PLATFORM>
 
 def _devices(root):
     return os.path.join(root, "boards", PLATFORM, "devices")
-VERSION = "P1V1R19"
-MAGIC = "TGXS-P1V1R19-20261230"
+VERSION = "P1V1R20"
+MAGIC = "TGXS-P1V1R20-20270102"
+WITHOUT_GUARANTEE = "Determined to the best of our knowledge and belief, without guarantee. Nach bestem Wissen und Gewissen ermittelt, ohne Gewähr."
 HEADER = ("Version: %s | Magic: %s | ID: P=TGXS O=SECON-TC U=<login at runtime>\n"
           "(C) 2026 Thomas Walloschke, secon trust consult") % (VERSION, MAGIC)
 
@@ -111,8 +112,21 @@ def resolve(dev_id, raws=None, root=ROOT, _seen=()):
         merged["extends"] = d["extends"]
         # the sources of the base stay valid for what was not overridden
         merged["sources"] = d.get("sources", []) + [s for s in base.get("sources", []) if s not in d.get("sources", [])]
-        return merged
-    return copy.deepcopy(d)
+        return merged if _seen else _held(merged)
+    return copy.deepcopy(d) if _seen else _held(copy.deepcopy(d))
+
+
+def _held(d):
+    """the display as it is used: where defaults.orientation is not the panel's own, width and height change places. What the panel
+    itself is stays in _panel (width, height), and how far the picture is turned on it in _turn (degrees, clockwise)"""
+    x, f = d.get("display"), d.get("defaults", {})
+    if not isinstance(x, dict) or "width" not in x or "height" not in x:
+        return d                                         # an incomplete file: the check says so
+    d["_panel"], d["_turn"] = (x["width"], x["height"]), 0
+    if f.get("orientation", x.get("natural")) != x.get("natural"):
+        x["width"], x["height"] = x["height"], x["width"]
+        d["_turn"] = f.get("turn", 90)
+    return d
 
 
 def init_table(name, root=ROOT):
@@ -194,6 +208,10 @@ def check_one(d, raws, root=ROOT):
     for p in d.get("safety", {}).get("never_drive", []):
         if p in seen:
             errs.append("GPIO %d is on the never-drive list but assigned to %s" % (p, seen[p]))
+    if ("turn" in d["defaults"]) != (d["defaults"]["orientation"] != d["display"]["natural"]):
+        errs.append("defaults.turn goes with an orientation that is not the panel's own (display.natural), and only with it")
+    if d.get("_turn") and d["display"]["bus"] != "spi":
+        errs.append("defaults.orientation: only a display on SPI turns the picture by itself")
     # targets: what the chip can do
     chip = d["chip"]
     if chip["target"] == "esp32":
@@ -362,7 +380,7 @@ def check(root=ROOT):
 # ---- the README of each folder, for whoever changes something there --------------------------------------
 READMES = ("apps/clock", "apps/smoketest", "boards/esp32", "boards/esp32/analyzer", "boards/esp32/app", "boards/esp32/battery", "boards/esp32/board",
            "boards/esp32/devguard", "boards/esp32/devices", "boards/esp32/lvgl_port", "boards/esp32/options", "boards/esp32/planned", "boards/esp32/probe",
-           "boards/esp32/timekeep", "boms", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts")
+           "boards/esp32/timekeep", "boms", "catalog", "governance", "prompt", "schema", "tests", "tools", "ui/fonts", "web")
 README_PARTS = ("What is here", "How it works", "How it connects", "If you change something", "What not to touch")
 README_MARK = "> **For developers.** This explains the folder you are in, not the project."
 
@@ -462,7 +480,8 @@ def gen_header(d, root=ROOT):
     # how the panel's memory is mapped onto the glass: mirrored columns (MADCTL MX) or rows (MY)
     D("DEV_DISP_MIRROR_X", 1 if disp.get("mirror_x") else 0)
     D("DEV_DISP_MIRROR_Y", 1 if disp.get("mirror_y") else 0)
-    D("DEV_DISP_LANDSCAPE", 1 if disp["natural"] == "landscape" else 0)
+    D("DEV_DISP_LANDSCAPE", 1 if disp["width"] > disp["height"] else 0)
+    D("DEV_DISP_TURN", d.get("_turn", 0))       # the picture on the panel, degrees clockwise: done by the display itself
     # the panel's own reset line where it is not part of the SPI pins or the set-up bus
     if isinstance(disp.get("rst"), dict):
         D("DEV_DISP_RST_EXP_BIT", e["outputs"][disp["rst"]["expander"]])
@@ -1307,6 +1326,7 @@ def docs(root=ROOT):
           "What each app needs is in `apps/<app>/requires.yaml`. A board that lacks a requirement is skipped at",
           "build time, with the reason, and has no image in the release; an optional capability the board lacks is",
           "not built in."] + approws + ["",
+          WITHOUT_GUARANTEE, "",
           "Trademarks: Waveshare, Freenove and Espressif are trademarks of their owners; not affiliated.", ""]
     path = os.path.join(root, "docs", "BOARDS.md")
     with open(path, "w", encoding="utf-8") as f:
@@ -1391,6 +1411,7 @@ def hardware(root=ROOT):
            "- **A board you only read about:** a note in `boards/esp32/planned/`, with sources.",
            "- **A part for any board:** a file in `catalog/options/`. `tgxs.py options` then says which boards it fits.",
            "- **A plug nobody listed:** a family in `catalog/connectors.yaml`.", "",
+           WITHOUT_GUARANTEE, "",
            "Trademarks: Waveshare, Freenove, Espressif, M5Stack, Adafruit, STEMMA, SparkFun, Qwiic, JST, Molex, PicoBlade, Seeed,",
            "Grove, Maxim Integrated and Analog Devices are names or trademarks of their owners; not affiliated.", ""]
     path = os.path.join(root, "docs", "HARDWARE.md")

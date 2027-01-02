@@ -1,5 +1,5 @@
 // Target-XS - work beside the screen: one task on the other core, and rings to hand things over
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // For what cannot wait for the screen or would hold it up: an emulation in real time, a long calculation. The worker runs

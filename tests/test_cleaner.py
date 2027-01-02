@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the cleaner: requires.yaml is changed, the code is not, and the app still builds; and what it says in both languages
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The Smoketest is changed as a user would, in requires.yaml only: a region bound to a part, taken away, renamed, added. After each
 change the app is compiled for a board. Needs a compiler (gcc, or the kit in _local/); without one the sayings are tested alone."""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - keep the factory firmware before anything of ours is flashed; flash only after that
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/factory.py ports                          the serial ports, boards marked
@@ -50,7 +50,7 @@
                                                            and the clock is set
     python tools/factory.py fits    <app>                  no board needed: which boards an app fits, its layout and verdict on each
     python tools/factory.py onboard                        a new board? opens a page that gets to know it: connect, then say what you see
-                                                           on its screen; writes nothing to it (tools/onboard.py)
+                                                           on its screen; an app only after a complete backup (tools/onboard.py)
     python tools/factory.py studio  [<app>] [...]          no board needed: the files of an app beside the app itself, running on every
                                                            board: change, save, see (tools/studio.py; no name: all apps); live <app>: one file of it
     python tools/factory.py preview <app> [...]            no board needed: the app's screen on every board as pictures (Linux:
@@ -92,8 +92,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-VERSION = "P1V1R19"
-MAGIC = "TGXS-P1V1R19-20261230"
+VERSION = "P1V1R20"
+MAGIC = "TGXS-P1V1R20-20270102"
 # how much is said: 0 quiet (errors only, on stderr), 1 normal (one line per step), 2 verbose (esptool too)
 VERB = {"quiet": 0, "normal": 1, "verbose": 2}.get(os.environ.get("TGXS_VERBOSITY", "normal").lower(), 1)
 

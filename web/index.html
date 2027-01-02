@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!-- Target-XS - the first page: the story, and the clock running on every board -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- (C) 2027 Thomas Walloschke, secon trust consult -->
+<!--MADE-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="One app for many ESP32 boards with a display: 26 lines, five boards, the same picture.">
+<meta name="tgxs-version" content="P1V1R20">
+<meta property="og:title" content="Target-XS: one app, many ESP32 displays">
+<meta property="og:image" content="https://artkeller.github.io/Target-XS/docs/hero.png">
+<title>Target-XS</title>
+<!--ICON-->
+<style>
+  :root { color-scheme:dark; --bg:#0d1419; --deep:#080d11; --card:#15202a; --line:#26343f; --fg:#eef2f1; --dim:#a3b1b8; --acc:#1ccb8e; --accfg:#04140e; --warm:#ff9a4d;
+          --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  html { scroll-behavior:smooth; scroll-padding-top:72px; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif; }
+  a { color:var(--acc); } a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--acc); outline-offset:3px; border-radius:4px; }
+  .in { width:min(1180px,100%); margin:0 auto; padding:0 28px; }
+  @media (max-width:760px) { nav a { display:none; } .in { padding:0 18px !important; } }
+  nav { position:sticky; top:0; z-index:9; background:color-mix(in srgb,var(--bg) 92%,transparent); border-bottom:1px solid var(--line); backdrop-filter:blur(8px); }
+  nav .in { display:flex; align-items:center; gap:22px; min-height:60px; flex-wrap:wrap; }
+  nav b { display:flex; align-items:center; gap:10px; font-size:17px; margin-right:auto; } nav b svg { width:30px; height:28px; }
+  nav a { color:var(--dim); text-decoration:none; font-size:15px; } nav a:hover { color:var(--fg); }
+  .lang { display:flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; } .lang button { font:600 13px var(--mono); color:var(--dim); background:none; border:0; padding:8px 11px; cursor:pointer; } .lang [aria-pressed=true] { background:var(--acc); color:var(--accfg); }
+  header { padding:70px 0 34px; }
+  .kicker { color:var(--warm); font:600 14px/1.4 var(--mono); margin:0 0 20px; }
+  h1 { font-size:clamp(34px,6vw,72px); line-height:1.08; letter-spacing:-.025em; margin:0 0 6px; font-weight:700; text-wrap:balance; } h1 i { font-style:normal; color:var(--acc); font-variant-numeric:tabular-nums; }
+  :lang(ja) h1 { letter-spacing:0; font-size:clamp(30px,5vw,58px); line-height:1.25; }
+  .lead { font-size:clamp(18px,2vw,21px); color:var(--dim); max-width:62ch; margin:24px 0 28px; }
+  .go { display:flex; flex-wrap:wrap; gap:12px; } .btn { display:inline-flex; align-items:center; min-height:50px; padding:8px 22px; border-radius:9px; border:1px solid var(--line); color:var(--fg); text-decoration:none; font-weight:600; } .btn:hover { border-color:var(--dim); } .btn.main { background:var(--acc); color:var(--accfg); border-color:var(--acc); }
+  .stage { background:var(--deep); border-block:1px solid var(--line); padding:34px 0 26px; }
+  .row { display:flex; flex-wrap:wrap; gap:26px; align-items:flex-end; justify-content:center; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; } .glass { position:relative; width:max-content; padding:calc(1.6px*var(--s)); border-radius:calc(2.2px*var(--s)); background:#1c242c; } .glass.yellow { background:#dfae1c; } .glass canvas, .glass img { display:block; border-radius:2px; touch-action:none; cursor:pointer; background:#000; }
+  .hl { position:absolute; border:3px solid var(--acc); border-radius:5px; box-shadow:0 0 0 9999px #0009, 0 0 22px var(--acc); opacity:0; transition:opacity .15s; pointer-events:none; } .hl.on { opacity:1; } .glass .clip { position:absolute; inset:calc(1.6px*var(--s)); overflow:hidden; pointer-events:none; }
+  figcaption { font-size:13px; line-height:1.35; color:var(--dim); margin-top:9px; text-align:center; max-width:20ch; margin-inline:auto; }
+  .hint { text-align:center; color:var(--dim); font-size:15px; margin:22px auto 0; max-width:74ch; }
+  section { padding:72px 0 0; } h2 { font-size:clamp(26px,3.6vw,40px); line-height:1.18; letter-spacing:-.015em; margin:0 0 14px; text-wrap:balance; } :lang(ja) h2 { letter-spacing:0; line-height:1.35; } h3 { font-size:20px; line-height:1.3; margin:0 0 8px; } p { margin:0 0 14px; max-width:68ch; } .dim { color:var(--dim); }
+  .code { margin-top:20px; background:var(--deep); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .code h3 { font:600 14px var(--mono); color:var(--dim); margin:0; padding:12px 18px; border-bottom:1px solid var(--line); } .code h3 + ol { padding-top:10px; } .code ol + h3 { border-top:1px solid var(--line); }
+  .code ol { margin:0; padding:0 0 12px; list-style:none; overflow-x:auto; font:13px/1.65 var(--mono); } .code li { display:flex; min-width:max-content; cursor:pointer; } .code li:before { content:attr(data-i); flex:0 0 52px; text-align:right; padding-right:16px; color:#61717b; user-select:none; }
+  .code li pre { margin:0; font:inherit; padding-right:24px; } .code li.same { background:#17252b; } .code li.on { background:#1b3a33; } .code .c { color:#7c8d97; } .code .k { color:#7cc7ff; } .code .s { color:#ffb77c; } .code .n { color:#9fe3c1; }
+  .read { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,400px); gap:28px; align-items:start; } .read .code { min-width:0; } .echo { position:sticky; top:84px; margin-top:20px; }
+  .echo .row { gap:12px; } .echo .hl { border-width:2px; }
+  @media (max-width:980px) { .read { grid-template-columns:minmax(0,1fr); gap:0; } .echo { order:-1; top:var(--nav,60px); z-index:5; background:var(--bg); padding:10px 0; margin:0 -6px; border-bottom:1px solid var(--line); } .echo .row { gap:4px; flex-wrap:nowrap; } .code { overflow:visible; } }
+  @media (min-width:981px) { .code .says { display:none; } .echo .says { position:static; border:1px solid var(--line); border-radius:10px; margin:20px 0 0; min-height:110px; } } @media (max-width:980px) { .echo .says { display:none; } }
+  .says { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:14px 18px; min-height:56px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; margin-top:22px; } .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; } .card p { margin:0; color:var(--dim); font-size:16px; }
+  a.card { color:inherit; text-decoration:none; display:block; } a.card:hover { border-color:var(--acc); } a.card h3 { color:var(--acc); }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:22px 48px; }
+  .mem { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; margin:22px 0; } .mem div { border-radius:12px; padding:22px; border:1px solid var(--line); } .mem .f { background:#000; } .mem .r { background:color-mix(in srgb,var(--acc) 14%,var(--bg)); border-color:var(--acc); border-style:dashed; } .mem p { margin:0; color:var(--dim); font-size:16px; } @media (max-width:640px) { .mem { grid-template-columns:1fr; } }
+  ul.plain { padding-left:20px; margin:0; } ul.plain li { margin:0 0 8px; max-width:62ch; } .tag { display:inline-block; font:600 13px var(--mono); color:var(--warm); border:1px solid var(--warm); border-radius:6px; padding:2px 8px; vertical-align:middle; margin-left:10px; letter-spacing:0; }
+  footer { margin-top:84px; border-top:1px solid var(--line); padding:26px 0 40px; font-size:14px; color:var(--dim); } footer p { max-width:90ch; }
+</style>
+</head>
+<body>
+<nav><div class="in"><b><!--MARK-->Target-XS</b><a href="#try" data-t="n_show"></a><a href="#why" data-t="n_why"></a><a href="#state" data-t="n_state"></a><a href="#more" data-t="n_more"></a><a href="https://github.com/artkeller/Target-XS">GitHub</a>
+  <span class="lang" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="de">DE</button><button type="button" data-l="ja">JA</button></span></div></nav>
+<header><div class="in">
+  <p class="kicker" data-t="kicker"></p>
+  <h1><i data-n="lines"></i> <span data-t="h_lines"></span></h1>
+  <h1 role="presentation"><i data-n="boards"></i> <span data-t="h_boards"></span></h1>
+  <p class="lead" data-t="lead"></p>
+  <div class="go"><a class="btn main" href="docs/onboard.html#show" data-t="b_show"></a><a class="btn" href="#code" data-t="code_h"></a><a class="btn" href="https://github.com/artkeller/Target-XS" data-t="b_github"></a></div>
+</div></header>
+<div class="stage"><div class="in"><div class="row" id="boards"></div><p class="hint" id="hint" role="status"></p></div></div>
+<main class="in">
+<section id="code" style="padding-top:48px"><h2 data-t="code_h"></h2><p class="dim" data-t="code_p"></p><div class="read"><div class="code"><!--CODE--><p class="says" id="says" role="status" style="max-width:none;margin:0"></p></div><div class="echo"><div class="row" id="echo" aria-hidden="true"></div><p class="says" id="says2" role="status"></p></div></div></section>
+<section><h2 data-t="rest_h"></h2><p data-t="rest_p"></p></section>
+<section id="try"><h2 data-t="try_h"></h2><p data-t="try_p"></p><div class="cards">
+  <div class="card"><h3 data-t="try_1h"></h3><p data-t="try_1"></p></div><div class="card"><h3 data-t="try_2h"></h3><p data-t="try_2"></p></div><div class="card"><h3 data-t="try_3h"></h3><p data-t="try_3"></p></div></div>
+  <p style="margin-top:24px"><a class="btn main" href="docs/onboard.html#show" data-t="b_show"></a></p></section>
+<section id="show"><h2><span data-t="show_h"></span><span class="tag" data-t="preview"></span></h2><p data-t="show_p"></p>
+  <div class="mem"><div class="f"><h3 data-t="mem_flash"></h3><p data-t="mem_flash_p"></p></div><div class="r"><h3 data-t="mem_ram"></h3><p data-t="mem_ram_p"></p></div></div>
+  <ul class="plain"><li data-t="show_1"></li><li data-t="show_2"></li><li data-t="show_3"></li><li data-t="show_4"></li></ul>
+  </section>
+<section id="why"><h2 data-t="why_h"></h2><div class="cards">
+  <div class="card"><h3 data-t="why_1h"></h3><p data-t="why_1"></p></div><div class="card"><h3 data-t="why_2h"></h3><p data-t="why_2"></p></div><div class="card"><h3 data-t="why_3h"></h3><p data-t="why_3"></p></div></div></section>
+<section><div class="two"><div><h2 data-t="move_h"></h2><p data-t="move_p"></p></div><div><h2 data-t="pix_h"></h2><p data-t="pix_p"></p></div></div></section>
+<section id="state"><h2 data-t="state_h"></h2><p data-t="state_p"></p><div class="two" style="margin-top:20px">
+  <div><h3 data-t="state_yes"></h3><ul class="plain"><li data-t="yes_1"></li><li data-t="yes_2"></li><li data-t="yes_3"></li></ul></div>
+  <div><h3 data-t="state_no"></h3><ul class="plain"><li data-t="no_1"></li><li data-t="no_2"></li><li data-t="no_3"></li><li data-t="no_4"></li></ul></div></div></section>
+<section><h2 data-t="test_h"></h2><p data-t="test_p"></p></section>
+<section><h2 data-t="ai_h"></h2><p data-t="ai_p"></p></section>
+<section id="more"><h2 data-t="more_h"></h2><div class="cards">
+  <a class="card" href="docs/onboard.html"><h3><span data-t="m_onboard"></span><span class="tag" data-t="preview"></span></h3><p data-t="m_onboard_p"></p></a>
+  <a class="card" href="docs/settime.html"><h3 data-t="m_settime"></h3><p data-t="m_settime_p"></p></a>
+  <a class="card" href="docs/live.html"><h3 data-t="m_live"></h3><p data-t="m_live_p"></p></a>
+  <a class="card" data-doc="DATASHEET"><h3 data-t="m_data"></h3><p data-t="m_data_p"></p></a>
+  <a class="card" data-doc="BOARDS"><h3 data-t="m_boards"></h3><p data-t="m_boards_p"></p></a>
+  <a class="card" data-doc="README"><h3 data-t="m_start"></h3><p data-t="m_start_p"></p></a></div></section>
+</main>
+<footer><div class="in"><p data-t="ja_note"></p><p data-t="foot"></p><div>(C) 2027 Thomas Walloschke, secon trust consult · Target-XS P1V1R20</div></div></footer>
+<script>/*RUN*/</script>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const $ = (id) => document.getElementById(id), all = (q) => document.querySelectorAll(q), pick = ["en", "de", "ja"];
+const asked = new URLSearchParams(location.search).get("lang"), mine = (navigator.language || "en").slice(0, 2);
+let lang = pick.includes(asked) ? asked : pick.includes(mine) ? mine : "en", hint = "", line = null;
+const fill = (s) => s.replace(/\{(\w+)\}/g, (m, k) => { const v = DATA.n[k]; return v === undefined ? m : typeof v === "object" ? v[lang] : v; });
+const where = (d) => DATA.docs[d][lang] || DATA.docs[d].en;
+function put(e, s) {                                                     // a sentence, [[text|document]] in it is a link; all as text
+  e.replaceChildren();
+  fill(s).split(/(\[\[[^\]]*\]\])/).forEach((x) => {
+    const m = /^\[\[([^|]*)\|(\w+)\]\]$/.exec(x);
+    e.append(m ? Object.assign(document.createElement("a"), { href: where(m[2]), textContent: m[1] }) : x);
+  });
+  e.hidden = !s;
+}
+function words() {
+  document.documentElement.lang = lang;
+  document.title = DATA.text.title[lang];
+  all("[data-t]").forEach((e) => put(e, DATA.text[e.dataset.t][lang]));
+  all("[data-n]").forEach((e) => { e.textContent = DATA.n[e.dataset.n]; });
+  all("[data-doc]").forEach((e) => { e.href = where(e.dataset.doc); });
+  all("[data-l]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === lang));
+  all('a[href*="onboard.html"],a[href*="settime.html"]').forEach((a) => { const [p, h] = a.getAttribute("href").split("#"); a.setAttribute("href", p.split("?")[0] + "?lang=" + lang + (h ? "#" + h : "")); });
+  put($("hint"), hint && DATA.text[hint][lang]);
+  tell();
+}
+all("[data-l]").forEach((b) => { b.onclick = () => { lang = b.dataset.l; words(); }; });
+
+// ---- the lines and what they do -------------------------------------------------------------------------------------
+function tell() {
+  const k = line && line.dataset.k;
+  all(".code li").forEach((l) => { l.classList.toggle("on", l === line); l.classList.toggle("same", !!k && l !== line && l.dataset.k === k); });
+  put($("says"), DATA.text[k ? "l_" + k : "code_p"][lang]);
+  put($("says2"), DATA.text[k ? "l_" + k : "code_p"][lang]);
+  for (const b of DATA.boards) { const r = k && b.regions[k]; for (const h of [b.hl, b.hl2]) { h.classList.toggle("on", !!r); if (r) Object.assign(h.style, { left: r[0] + "%", top: r[1] + "%", width: r[2] + "%", height: r[3] + "%" }); } b.echo.style.opacity = k === "idle" ? 0.35 : 1; }
+}
+all(".code li").forEach((l) => { l.onpointerenter = (e) => { if (e.pointerType === "mouse") { line = l; tell(); } }; l.onfocus = l.onclick = () => { line = l; tell(); }; });
+document.querySelector(".code").onpointerleave = (e) => { if (e.pointerType === "mouse") { line = null; tell(); } };
+
+// ---- the boards: pictures first, then the app itself ------------------------------------------------------------------------
+const row = $("boards");
+function glass(b) {                                                      // a board's edge, and a place for the frame around a part of its picture
+  const g = document.createElement("div"), c = document.createElement("canvas"), clip = document.createElement("div"), h = document.createElement("div");
+  g.className = "glass" + (b.id.startsWith("cyd") ? " yellow" : ""); clip.className = "clip"; h.className = "hl";
+  c.width = b.w; c.height = b.h;
+  clip.append(h); g.append(c, clip);
+  return [g, c, h];
+}
+for (const b of DATA.boards) {
+  const f = document.createElement("figure"), [g, c, h] = glass(b), i = new Image();
+  b.hl = h;
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", b.name);
+  i.onload = () => { if (!b.app) c.getContext("2d").drawImage(i, 0, 0); };
+  let small;
+  [small, b.echo, b.hl2] = glass(b);                                     // the same picture once more, beside the lines
+  $("echo").append(small);
+  i.src = "docs/preview/clock_" + b.id + ".png";
+  f.append(g, Object.assign(document.createElement("figcaption"), { textContent: b.name }));
+  row.append(f);
+  b.canvas = c;
+  const at = (e, down) => { const r = c.getBoundingClientRect(); if (b.app) b.app.finger(Math.floor((e.clientX - r.left) * b.w / r.width), Math.floor((e.clientY - r.top) * b.h / r.height), down); };
+  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); b.down = true; at(e, true); };
+  c.onpointermove = (e) => { if (b.down) at(e, true); };
+  c.onpointerup = c.onpointercancel = (e) => { if (b.down) { b.down = false; at(e, false); } };
+}
+function size() {                                                        // one scale for all: as large as they fit side by side
+  const wide = DATA.boards.reduce((s, b) => s + b.mm[0] + 3.2, 0), room = row.clientWidth - 26 * (DATA.boards.length - 1), big = Math.max(...DATA.boards.map((b) => b.mm[0]));
+  const s = Math.min(3.1, Math.max(room / wide, Math.min(2.5, (row.clientWidth - 8) / (big + 3.2))));
+  row.style.setProperty("--s", s);
+  const e = $("echo"), one = innerWidth <= 980 ? (e.clientWidth - 4 * DATA.boards.length) / wide : Math.min(1.9, (innerHeight - 200) / 190, (e.clientWidth - 2) / (big + 3.2));
+  e.style.setProperty("--s", one);
+  for (const b of DATA.boards) { b.canvas.style.width = b.mm[0] * s + "px"; b.echo.style.width = b.mm[0] * one + "px"; }
+  document.documentElement.style.setProperty("--nav", document.querySelector("nav").offsetHeight + "px");
+}
+addEventListener("resize", size);
+setInterval(() => { if (!document.hidden) for (const b of DATA.boards) b.echo.getContext("2d").drawImage(b.canvas, 0, 0); }, 150);
+async function run(b) {
+  const r = await fetch("live/clock_" + b.id + ".wasm.gz");
+  if (!r.ok) throw new Error(r.status);
+  let wasm = new Uint8Array(await r.arrayBuffer());
+  if (wasm[0] === 0x1f) wasm = new Uint8Array(await new Response(new Blob([wasm]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());      // some servers unpack it on the way
+  b.app = new Tgxs(wasm, b.canvas, {});
+  await b.app.start();
+}
+async function start() {
+  size();
+  if (!Tgxs.able()) { hint = "live_off"; return words(); }
+  hint = "live_load"; words();
+  const done = await Promise.allSettled(DATA.boards.map(run));
+  hint = done.some((x) => x.status === "rejected") ? "live_off" : "live_on";
+  document.body.dataset.live = done.filter((x) => x.status === "fulfilled").length;
+  size(); words();
+}
+start();
+</script>
+</body>
+</html>

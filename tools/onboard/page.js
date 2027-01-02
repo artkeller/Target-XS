@@ -1,19 +1,19 @@
 // Target-XS - the onboarding page: what a person sees decides what the display is
-// Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // First the board runs a program in its RAM (boards/esp32/look): nothing is written, and a reset ends it. Only when its display is
 // settled, its factory firmware is kept and a person has chosen an app, is that app written. The MAC address names the backup, which
 // stays with the person: it never leaves the browser. The only requests are for the images, beside this page.
 const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
-let lang = (navigator.language || "en").startsWith("de") ? "de" : "en";
+let lang = (new URLSearchParams(location.search).get("lang") || navigator.language || "en").startsWith("de") ? "de" : "en";
 const t = (k, ...a) => (DATA.text[k][lang]).replace(/\{(\d)\}/g, (_, i) => a[i]);
 
 // ---- the line to the board -------------------------------------------------------------------------------------
 class Lost extends Error {}
 class Board {
   constructor(port) { this.port = port; this.n = 0; }
-  async load(tell) {                                      // the program into the RAM, by the boot loader in the chip's ROM
+  async load(tell, apart = false) {                       // the program into the RAM, by the boot loader in the chip's ROM. apart: the flash is not even asked who it is
     this.line = new TOOL.Transport(this.port, false);
     this.line.trace = () => {};
     this.tool = new TOOL.ESPLoader({ transport: this.line, baudrate: 115200, romBaudrate: 115200, terminal: { clean() {}, writeLine() {}, write() {} } });
@@ -24,7 +24,7 @@ class Board {
     let at = -1;
     for (let i = 0; i < img.length - 16 && at < 0; i++) if ([...mark].every((c, k) => img[i + k] === c.charCodeAt(0))) at = i;
     let id = 0;
-    try { await this.tool.flashSpiAttach(0); id = await this.tool.readFlashId(); } catch (e) { id = 0; }
+    if (!apart) try { await this.tool.flashSpiAttach(0); id = await this.tool.readFlashId(); } catch (e) { id = 0; }
     const size = id >> 16 & 255;
     this.flash = size >= 16 && size <= 27 ? { "flash.id": [id & 255, id >> 8 & 255, size].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase(), "flash.kb": String(2 ** size / 1024) } : {};
     let baud = 115200;
@@ -102,6 +102,27 @@ class Board {
     }
     throw new Lost();
   }
+  // a picture (RGBA), a few rows at a time: each waits for the board's word, a damaged one goes again
+  async picture(px, w, h, tell) {
+    const rows = Math.floor(8192 / (2 * w));
+    for (let y = 0; y < h; y += rows) {
+      const n = Math.min(rows, h - y), b = new Uint8Array(2 * w * n + 2);
+      for (let i = 0, p = 4 * w * y; i < w * n; i++, p += 4) { const v = px[p] >> 3 << 11 | px[p + 1] >> 2 << 5 | px[p + 2] >> 3; b[2 * i] = v >> 8; b[2 * i + 1] = v & 255; }
+      const c = parseInt(crc(b.subarray(0, -2)), 16);
+      b[b.length - 2] = c >> 8; b[b.length - 1] = c & 255;
+      for (let k = 0; ; k++) {
+        await this.say(`img ${y} ${n}`);
+        const wr = this.port.writable.getWriter();
+        try { await wr.write(b); } finally { wr.releaseLock(); }
+        let said = "", end = Date.now() + 4000;
+        while (!said && Date.now() < end) { for (const l of this.lines()) { const x = /^TGXS img (.*)$/.exec(l); if (x) said = x[1]; } await sleep(5); }
+        if (said === "ok") break;
+        if (k === 3 || this.gone) throw new Lost();
+      }
+      tell((y + n) / h);
+    }
+  }
+  async close() { try { await this.line.disconnect(); } catch (e) { /* gone */ } }
   async end() {                                           // reset: the board runs its own firmware again
     try { if (this.line.baudrate) { await this.port.setSignals({ dataTerminalReady: false, requestToSend: true }); await sleep(120); await this.port.setSignals({ dataTerminalReady: false, requestToSend: false }); } } catch (e) { /* gone */ }
     try { await this.line.disconnect(); } catch (e) { /* gone */ }
@@ -109,13 +130,13 @@ class Board {
 }
 function crc(s) {
   let c = 0xFFFF;
-  for (const x of new TextEncoder().encode(s)) { c ^= x << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
+  for (const x of typeof s === "string" ? new TextEncoder().encode(s) : s) { c ^= x << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
   return c.toString(16).toUpperCase().padStart(4, "0");
 }
 
 // ---- the flash: by esptool-js and its helper program in the RAM -----------------------------------------------------
 class Flash {
-  constructor(port) { this.port = port; this.speeds = DATA.speeds.slice(); }
+  constructor(port) { this.port = port; this.speeds = DATA.speeds.slice(); this.pace = []; }
   async open() {
     await this.close();
     this.line = new TOOL.Transport(this.port, false);
@@ -139,6 +160,8 @@ class Flash {
   async sum(at, n) { return (await this.tool.flashMd5sum(at, n)).toLowerCase(); }
   // every byte, in pieces the chip checks by MD5. One that arrives damaged is read again after a fresh connection, slower
   async readAll(tell) {
+    const began = Date.now();
+    this.pace = [[0, this.speeds[0]]];
     const N = 0x10000, out = new Uint8Array(this.bytes).fill(255), empty = md5(new Uint8Array(N).fill(255));
     for (let at = 0; at < out.length; at += N) {
       for (let k = 1; ; k++) {
@@ -151,13 +174,15 @@ class Flash {
           break;
         } catch (e) {
           if (k === 5 || !this.port.readable) throw e;
-          if (this.speeds.length > 1) this.speeds.shift();
+          if (this.speeds.length > 1) { this.speeds.shift(); this.pace.push([at / out.length, this.speeds[0]]); }
           const mac = this.mac;
           await this.open();
           if (this.mac !== mac) throw new Lost();
         }
       }
-      tell((at + N) / out.length);
+      const part = (at + N) / out.length, s = (Date.now() - began) / 1000;
+      this.took = Math.round(s);
+      tell(part, `${Math.round(part * 100)} % · ${this.speeds[0] / 1000 | 0} kBaud · ${clock(s)}`);
     }
     return out;
   }
@@ -193,6 +218,7 @@ function md5(b) {
   v.setInt32(0, h[0], true); v.setInt32(4, h[1], true); v.setInt32(8, h[2], true); v.setInt32(12, h[3], true);
   return hex(m.slice(0, 16));
 }
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async b => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
 
@@ -275,6 +301,8 @@ function judge(marks, flash) {
 
 // ---- the pictures, as boards/esp32/look/main/panel.c draws them (tests/test_onboard.py compares them) ---------------
 const RGB = { black: "#000", white: "#fff", red: "#f00", green: "#0f0", blue: "#00f" };
+// what a board of an unknown type may be known by: nothing in it tells one board from another of its kind
+const measured = (marks, flash, best) => ({ Chip: marks.chip, ...(flash && flash["flash.kb"] ? { Flash: flash["flash.kb"] + " KB, id " + flash["flash.id"] } : {}), Pins: marks.pins, Nearest: best.board.id + " (" + best.apart.join(", ") + ")" });
 function rects(name, w, h) {
   const m = Math.min(w, h), k = Math.trunc(m / 5), u = Math.trunc(m / 12), H = x => Math.trunc(x / 2);
   const f = (x, y) => [[x, y, u + H(u), 8 * u, "white"], [x, y, 5 * u, u + H(u), "white"], [x, y + 3 * u, 4 * u, u + H(u), "white"]];
@@ -394,6 +422,10 @@ async function look(b, B) {
       stay: async (v, row) => { if (v === "ok") return false; at = +v; row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.answer === v)); await use(at); return true; } });
     if (pick === "ok") told.look = looks[at].id;
   }
+  if (!d.view || d.varies) {                              // no chip can tell: which way may one tilt it before the picture turns pale?
+    await b.say("show tones");
+    told.pale = await ask("pale", [["ends", "pale_ends"], ["sides", "pale_sides"], ["both", "pale_both"], ["none", "pale_none"]]);
+  }
 
   way(5);
   if (B.touch) {
@@ -429,10 +461,11 @@ const button = (key, on, o = {}) => el("button", { type: "button", className: "g
 // ---- keep what is on the board, then write an app -------------------------------------------------------------------
 const fits = (set, d) => !!set && set.spi_mode === d.mode && (set.color_order === "bgr") === d.bgr && set.invert === d.invert && set.mirror_x === d.mirror_x && set.mirror_y === d.mirror_y;
 const appsOf = B => DATA.apps.filter(a => a.board === B.id);
-function busy(key, bar) { redraw = () => { card(t(key), [t(key + "_more")], [bar]); $("card").dataset.ask = key; }; redraw(); }
+function busy(key, ...bar) { redraw = () => { card(t(key), [t(key + "_more")], bar); $("card").dataset.ask = key; }; redraw(); }
+const progress = () => el("progress", { max: 1, value: 0 });
 
 async function install(port, B) {
-  const f = new Flash(port), bar = el("progress", { max: 1, value: 0 }), tell = x => { bar.value = x; };
+  const f = new Flash(port), bar = progress(), note = el("p", { className: "dim", id: "note" }), tell = (x, s = "") => { bar.value = x; note.textContent = s; };
   const gone = () => { if (answer) { const a = answer; answer = null; a.no(new Lost()); } };
   port.addEventListener("disconnect", gone);
   let written = false;
@@ -451,11 +484,11 @@ async function install(port, B) {
         kept = await ask("notsame", [["read", "read_it", 1], ["have", "have_it"]]);
         continue;
       }
-      busy("reading", bar); tell(0);
+      busy("reading", bar, note); tell(0);
       const b = await f.readAll(tell), at = new Date().toISOString().replace(/[-:]|\.\d+/g, ""), name = `esp32_${f.mac.replace(/:/g, "")}_${at}`, sha = await sha256(b);
-      const meta = { chip: f.chip, description: f.about, features: [], mac: f.mac, flash_size: f.size, flash_bytes: f.bytes, port: "browser", esptool: DATA.esptool, tool: DATA.version + " onboard", magic: DATA.magic, sha256: sha, bytes: b.length, read_utc: at, blank: b.every(x => x === 255) };
+      const meta = { chip: f.chip, description: f.about, features: [], mac: f.mac, flash_size: f.size, flash_bytes: f.bytes, port: "browser", esptool: DATA.esptool, tool: DATA.version + " onboard", magic: DATA.magic, sha256: sha, bytes: b.length, read_utc: at, blank: b.every(x => x === 255), seconds: f.took, baud: f.pace.map(x => x[1]) };
       const enc = x => new TextEncoder().encode(x), pack = await zip([[name + ".bin", b], [name + ".json", enc(JSON.stringify(meta, null, 2))], [name + ".sha256", enc(`${sha}  ${name}.bin\n`)]]);
-      await saved(URL.createObjectURL(pack), name + ".zip", pack.size);
+      await saved(URL.createObjectURL(pack), name + ".zip", pack.size, () => t(f.pace.length > 1 ? "took_slower" : "took", clock(f.took), f.pace[0][1] / 1000, Math.round((f.pace[1] || [0])[0] * 100), (f.pace[f.pace.length - 1][1]) / 1000));
       break;
     }
     way(2);
@@ -496,7 +529,7 @@ async function fetched(app) {
   } catch (e) { return null; }
 }
 const pick = () => new Promise(yes => { const i = el("input", { type: "file", accept: ".bin" }); i.onchange = () => yes(i.files[0]); i.oncancel = () => yes(null); window.picking = i; i.click(); });
-function saved(url, name, size) {
+function saved(url, name, size, took) {
   return new Promise((yes, no) => {
     answer = { no };
     let done = false;
@@ -504,7 +537,7 @@ function saved(url, name, size) {
       const go = button("go_on", () => { answer = null; yes(); }, { id: "goon", disabled: !done });
       const link = el("a", { href: url, download: name, className: "go", id: "save", textContent: t("save_it", (size / 1048576).toFixed(1)) });
       link.onclick = () => { done = true; go.disabled = false; };
-      card(t("save"), [t("save_more"), el("p", { className: "dim", textContent: name })], [el("div", { className: "answers" }, link, go)]);
+      card(t("save"), [t("save_more"), el("p", { className: "dim", id: "took", textContent: took() }), el("p", { className: "dim", textContent: name })], [el("div", { className: "answers" }, link, go)]);
       $("card").dataset.ask = "save";
     };
     redraw();
@@ -543,6 +576,7 @@ function result(r, B, judged, port) {
       line(t("l_colours"), t("v_colours", s.color_order.toUpperCase(), t(s.invert ? "inverted" : "notinverted")));
       if (r.told.look) line(t("l_look"), r.told.look);
       if ("touch" in r.told) line(t("l_touch"), y(r.told.touch));
+      if (r.told.pale) line(t("l_hold"), t("hold_" + r.told.pale));
       if (r.told.led) line(t("l_led"), t({ yes: "works", colours: "wrong_colours", no: "doesnot" }[r.told.led]));
     }
     card(t(s ? "done" : r.why), [t(s ? can ? "done_app" : "done_more" : r.why + "_more")], [T, row]);
@@ -552,6 +586,74 @@ function result(r, B, judged, port) {
   redraw();
 }
 
+// ---- "show it on your board": one picture, out of the RAM. The flash is neither read nor written -------------------------
+// The one exception is asked for: then the chip itself works out the checksum of its flash, before and after, and says only that.
+const show = () => location.hash === "#show";
+function greeting(w, h, name) {
+  const c = el("canvas", { width: w, height: h }), g = c.getContext("2d"), i = greeting.silk, k = Math.max(w / i.naturalWidth, h / i.naturalHeight), W = i.naturalWidth * k, H = i.naturalHeight * k;
+  const u = Math.min(w, h) / 100, now = new Date(), two = n => String(n).padStart(2, "0");
+  g.drawImage(i, (w - W) * .54, (h - H) * .49, W, H);
+  g.fillStyle = "rgba(4,8,20,.38)"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  const line = (s, y, size, bold) => { do g.font = `${bold ? 600 : 400} ${size * u}px system-ui, sans-serif`; while (g.measureText(s).width > w * .94 && --size > 4); g.fillText(s, w / 2, h * y); };
+  line(t("pic_hello"), .2, 11, 1);
+  line(two(now.getHours()) + ":" + two(now.getMinutes()), .47, 34, 1);
+  line(name, .71, 8);
+  line(t("pic_ram"), .86, 7.5);
+  c.setAttribute("role", "img");
+  return c;
+}
+async function teaser(port, proof) {
+  const b = new Board(port), bar = progress(), tell = x => { bar.value = x; };
+  const gone = () => { b.gone = true; if (answer) { const a = answer; answer = null; a.no(new Lost()); } };
+  port.addEventListener("disconnect", gone);
+  let f = null, before = "";
+  const sum = async key => { busy(key, bar); bar.removeAttribute("value"); f = new Flash(port); await f.open(); const s = await f.sum(0, f.bytes); await f.close(); f = null; return s; };
+  try {
+    way(1);
+    if (proof) before = await sum("proof_before");
+    busy("show_loading", bar); tell(0);
+    if (!await b.load(tell, true)) return trouble("notyet", b.chip, { Chip: b.chip });
+    const marks = await b.marks(), list = judge(marks, {}), best = list[0];
+    if (best.apart.length || list[1] && !list[1].apart.length) return trouble("foreign", best.board.name, best.apart.slice(0, 6).join(", "), measured(marks, b.flash, best));
+    const B = best.board, d = B.display, across = d.turn === 90 || d.turn === 270;
+    way(2);
+    let mx = d.mirror_x, my = d.mirror_y;                 // as boards/esp32/board/disp.c: held across, rows and columns change places
+    if (d.turn === 90) mx = !mx;
+    if (d.turn === 270) my = !my;
+    const [w, h] = across ? [d.h, d.w] : [d.w, d.h], pic = greeting(w, h, B.name);
+    await b.say("pins " + B.pins.join(" "));
+    await b.say(`disp ${d.mode} 20000 ${(d.bgr ? 8 : 0) | (across ? 0x20 : 0) | (mx ? 0x40 : 0) | (my ? 0x80 : 0)} ${d.invert ? 1 : 0} ${w} ${h}`);
+    await b.say("light 1");
+    busy("show_sending", bar, el("div", { className: "show" }, pic)); tell(0);
+    await b.picture(pic.getContext("2d").getImageData(0, 0, w, h).data, w, h, tell);
+    way(4);
+    const seen = await ask("shown", [["yes", "shown_yes", 1], ["no", "shown_no"]], { example: () => pic });
+    await b.say("rest");
+    way(5);
+    let after = "";
+    if (proof) { await b.close(); after = await sum("proof_after"); await letGo(port); b.ended = true; }
+    way(6);
+    redraw = () => {
+      const lines = [t(seen === "yes" ? "back_more" : "back_no")], row = el("div", { className: "answers" }, button(seen === "yes" ? "to_look" : "to_test", () => { location.hash = ""; }, { id: "tolook" }), button("show_again", start, { id: "again", className: "link" }));
+      if (proof) lines.push(el("p", { id: "proof", className: before === after ? "" : "bad", textContent: t(before === after ? "proof_same" : "proof_other", before, after) }));
+      card(t("back"), lines, [row]);
+      $("card").dataset.ask = "back";
+    };
+    redraw();
+  } catch (e) {
+    if (f) await f.close();
+    if (e.message === "stop") return start();
+    if (b.gone || e instanceof Lost) return trouble("lost");
+    if (/open|busy|access/i.test(e.message) && e.name !== "Error") return trouble("busy");
+    if (/connect|sync/i.test(e.message)) return trouble("silent");
+    trouble("wrong", String(e.message).slice(0, 120));
+  } finally {
+    port.removeEventListener("disconnect", gone);
+    if (!b.ended) { if (b.line && b.line.baudrate) await b.end(); else await letGo(port); }
+  }
+}
+
 function start() {
   way(0);
   redraw = () => {
@@ -559,19 +661,46 @@ function start() {
     go.onclick = run;
     const row = Object.assign(document.createElement("div"), { className: "answers" });
     row.append(go);
-    card(t("hello"), [t("hello_1"), t("hello_2"), ...(can ? [] : [Object.assign(document.createElement("p"), { className: "bad", textContent: t("noserial") })])], [row]);
+    const bad = can ? [] : [el("p", { className: "bad", textContent: t("noserial") })];
+    if (show()) {
+      go.textContent = t("show_go");
+      const box = el("input", { type: "checkbox", id: "prove" }), names = DATA.boards.map(b => b.name).filter((x, i, a) => a.indexOf(x) === i).join(", ");
+      card(t("show"), [t("show_1"), t("show_2"), el("details", {}, el("summary", { textContent: t("show_how") }), ...["show_how_1", "show_how_2", "show_how_3"].map(k => el("p", { textContent: t(k) }))), t("show_boards", names), ...bad],
+        [el("label", { className: "box" }, box, el("span", { textContent: t("show_proof") })), row]);
+    } else card(t("hello"), [t("hello_1"), t("hello_2"), ...bad], [row]);
     $("card").dataset.ask = "start";
   };
   redraw();
 }
+// a board we do not know: what was measured, in plain sight, and a way to give it to us. Nothing is sent from here: the person does it, at GitHub.
+const given = {};
+function share(facts) {
+  const field = k => {
+    const i = el("input", { type: "text", id: "my_" + k, autocomplete: "off", value: given[k] || "" }), x = el("button", { type: "button", className: "clear", textContent: "×", ariaLabel: t("clear") });
+    i.oninput = () => { given[k] = i.value; fill(); };
+    x.onclick = () => { i.value = given[k] = ""; i.focus(); fill(); };
+    return el("label", { className: "field" }, el("span", { textContent: t(k) }), el("span", { className: "line" }, i, x));
+  };
+  const pre = el("pre", { id: "facts" }), go = el("a", { className: "go", id: "give", target: "_blank", rel: "noopener", textContent: t("share_go") });
+  const copy = el("button", { type: "button", className: "link", id: "copyfacts", textContent: t("copy") });
+  const text = () => ["Board: " + (given.share_name || "?").trim(), "Product page or schematic: " + (given.share_link || "?").trim(), ...Object.entries(facts).map(([k, v]) => k + ": " + v), DATA.version].join("\n");
+  function fill() {
+    pre.textContent = text();
+    go.href = "https://github.com/artkeller/Target-XS/issues/new?" + new URLSearchParams({ title: "New board: " + (given.share_name || "?").trim(), body: "```\n" + text() + "\n```\nI give these data free (CC0 1.0)." });
+  }
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(text()); copy.textContent = t("copied"); } catch (e) { copy.textContent = t("notcopied"); } };
+  fill();
+  return el("section", { id: "share" }, el("h2", { textContent: t("share") }), el("p", { textContent: t("share_1") }), field("share_name"), field("share_link"), pre, el("p", { textContent: t("share_2") }), el("div", { className: "answers" }, go, copy));
+}
 function trouble(key, ...a) {
+  const facts = a.length && typeof a[a.length - 1] === "object" ? a.pop() : null;
   way(0);
   redraw = () => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "go", id: "again", textContent: t("again") });
     b.onclick = start;
     const row = Object.assign(document.createElement("div"), { className: "answers" });
     row.append(b);
-    card(t(key, ...a), [t(key + "_more", ...a)], [row]);
+    card(t(key, ...a), [t(key + "_more", ...a)], facts ? [share(facts), row] : [row]);
     $("card").dataset.ask = key;
   };
   redraw();
@@ -579,7 +708,9 @@ function trouble(key, ...a) {
 
 async function run() {
   let port;
+  const teasing = show(), prove = teasing && $("prove").checked;
   try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+  if (teasing) return teaser(port, prove);
   const b = new Board(port);
   const gone = () => { b.gone = true; if (answer) { const a = answer; answer = null; a.no(new Lost()); } };
   port.addEventListener("disconnect", gone);
@@ -587,9 +718,9 @@ async function run() {
   redraw = () => { card(t("loading"), [t("loading_more")], [bar]); $("card").dataset.ask = "loading"; };
   redraw();
   try {
-    if (!await b.load(x => { bar.value = x; })) return trouble("notyet", b.chip);
+    if (!await b.load(x => { bar.value = x; })) return trouble("notyet", b.chip, { Chip: b.chip });
     const marks = await b.marks(), list = judge(marks, b.flash), best = list[0], alone = best.apart.length === 0 && (!list[1] || list[1].apart.length > 0);
-    if (!alone) return trouble("foreign", best.board.name, best.apart.slice(0, 6).join(", "));
+    if (!alone) return trouble("foreign", best.board.name, best.apart.slice(0, 6).join(", "), measured(marks, b.flash, best));
     const B = best.board;
     await b.say("hello");
     // a board that always comes with the same display may go on at once; another one is looked at first
@@ -609,6 +740,8 @@ async function run() {
   }
 }
 $("lang").onclick = () => { lang = lang === "de" ? "en" : "de"; words(); redraw(); };
-function words() { document.documentElement.lang = lang; $("lang").textContent = t("lang"); $("state").textContent = t("state"); document.title = "Target-XS: " + t("hello"); }
+function words() { document.documentElement.lang = lang; $("lang").textContent = t("lang"); $("state").textContent = t("state"); document.title = "Target-XS: " + t(show() ? "show" : "hello"); }
+addEventListener("hashchange", () => { if (["start", "back"].includes($("card").dataset.ask)) { words(); start(); } });
+greeting.silk = Object.assign(new Image(), { src: DATA.silk });
 words();
 start();

@@ -1,5 +1,5 @@
 // Target-XS - PC preview: the interface of tgxs.h, tgxs_worker.h and tgxs_lvgl.h on a PC
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // The app's own sources run unchanged, app_main() included. Time is simulated: it goes on only while the app's loop
@@ -262,6 +262,7 @@ void disp_text(int x, int y, const char* s, uint16_t fg, uint16_t bg, int scale)
 
 static int s_px, s_py;
 static int64_t s_up = -1;
+static struct { int x, y, dx, dy; int64_t at; } s_drag;         // a finger that moves, 400 ms long
 #if defined __wasm__
 EXPORT("tgxs_finger") void tgxs_finger(int x, int y, int down) {
     s_px = x < 0 ? 0 : x >= DEV_DISP_W ? DEV_DISP_W - 1 : x;
@@ -284,6 +285,12 @@ EXPORT("tgxs_picture") uint32_t* tgxs_picture(void) {
 #endif
 bool touch_read(int* x, int* y) {
     if (!FINGER()) return false;
+    if (s_drag.at) {
+        int64_t t = s_ms - s_drag.at;
+        if (t > 400) t = 400;
+        s_px = s_drag.x + (int)(s_drag.dx * t / 400);
+        s_py = s_drag.y + (int)(s_drag.dy * t / 400);
+    }
     *x = s_px;
     *y = s_py;
     return true;
@@ -320,8 +327,14 @@ static void event(char* e) {
         printf("light at %d: %d\n", atoi(e + 6), s_bl);
     } else {
         int ms;
-        double px, py;
-        if (sscanf(e, "tap:%d:%lf:%lf", &ms, &px, &py) == 3) { s_px = (int)(px * (DEV_DISP_W - 1) / 100 + 1e-6); s_py = (int)(py * (DEV_DISP_H - 1) / 100 + 1e-6); s_up = s_ms + 100; }
+        double px, py, qx, qy;
+        if (sscanf(e, "drag:%d:%lf:%lf:%lf:%lf", &ms, &px, &py, &qx, &qy) == 5) {
+            s_drag.x = (int)(px * (DEV_DISP_W - 1) / 100), s_drag.y = (int)(py * (DEV_DISP_H - 1) / 100);
+            s_drag.dx = (int)(qx * (DEV_DISP_W - 1) / 100) - s_drag.x, s_drag.dy = (int)(qy * (DEV_DISP_H - 1) / 100) - s_drag.y;
+            s_drag.at = s_ms;
+            s_up = s_ms + 500;
+        }
+        if (sscanf(e, "tap:%d:%lf:%lf", &ms, &px, &py) == 3) { s_drag.at = 0; s_px = (int)(px * (DEV_DISP_W - 1) / 100 + 1e-6); s_py = (int)(py * (DEV_DISP_H - 1) / 100 + 1e-6); s_up = s_ms + 100; }
     }
 }
 

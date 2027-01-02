@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - live preview: an app runs in the browser, on every board it fits, and answers the finger
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/live.py <app> [board ...] [--out <file.html>]        one page with everything in it: opens offline, can be put on a website

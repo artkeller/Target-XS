@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - makes the fonts of LVGL apps (ui/fonts/) from Montserrat Medium; needed only to change them
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/mkuifont.py <Montserrat-Medium.ttf>      (needs node: npx lv_font_conv, pinned below)
@@ -57,7 +57,7 @@ def make(ttf, name, size, cps, out=OUT, origin="Montserrat Medium (SIL Open Font
         s = re.sub(r"(\n/\*-+\n \*\s+BITMAPS)", "\n#ifndef TGXS_SIGNS\n#define TGXS_SIGNS 1       // 0: the app draws none of LVGL's signs "
                    "(tools/tgxs.py says so)\n#endif\n#if TGXS_SIGNS\nLV_FONT_DECLARE(%s)\n#endif\n\\1" % sym, s, count=1)
     s = re.sub(r"/\*{5,}.*?\*{5,}/", "// Target-XS - UI font %s, made by tools/mkuifont.py from %s\n"
-               "// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>" % (name, origin.replace("\\", "/")), s, count=1, flags=re.S)
+               "// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>" % (name, origin.replace("\\", "/")), s, count=1, flags=re.S)
     open(path, "w", encoding="utf-8").write(s)
     return {"name": name, "size": size, "line_h": int(re.search(r"\.line_height = (\d+)", s).group(1)),
             "cap_px": next((g[ix[ord(c)]][3] for c in "H0AE1" if ord(c) in ix), max(x[3] for x in g)),
@@ -122,12 +122,12 @@ def main(argv):
     ms = [make(argv[1], "tgxs_text_%d" % s, s, TEXT_CP) for s in TEXT] + [make(argv[1], "tgxs_num_%d" % s, s, NUM_CP) for s in NUM]
     head = "// Target-XS - the fonts of LVGL apps: tgxs_text_<px> (Latin-1), tgxs_num_<px> (digits, for large\n" \
            "//             numbers), tgxs_sym_<px> (LVGL's signs, LV_SYMBOL_...; the text fonts fall back to them by themselves)\n" \
-           "// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>\n" \
+           "// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>\n" \
            "// (C) 2026 Thomas Walloschke, secon trust consult; the glyphs: Montserrat and Font Awesome Free 5, SIL Open Font License 1.1 (OFL.txt)\n"
     with open(os.path.join(OUT, "tgxs_fonts.h"), "w") as f:
         f.write(head + "#pragma once\n#include \"lvgl.h\"\n" + "".join("LV_FONT_DECLARE(%s)\n" % x for x in [m["name"] for m in ms] + ["tgxs_sym_%d" % z for z in TEXT if z >= 10]))
     with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as f:
-        json.dump({"$note": "made by tools/mkuifont.py; Target-XS P1V1R19 | Magic: TGXS-P1V1R19-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
+        json.dump({"$note": "made by tools/mkuifont.py; Target-XS P1V1R20 | Magic: TGXS-P1V1R20-20270102 | (C) 2026 Thomas Walloschke, secon trust consult",
                    "unit": "adv16: width in 1/16 pixel", "fonts": ms}, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     print("mkuifont: %d fonts in ui/fonts" % len(ms))

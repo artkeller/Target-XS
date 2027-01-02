@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - time zones: every zone of the database, worked out by the boards' C code, against Python's zoneinfo
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Needs a C compiler and the Python package tzdata (in tools/requirements.txt). For each zone every change

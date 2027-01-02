@@ -1,5 +1,5 @@
 // Target-XS - the interface for apps: everything an app may use of a board
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // An app includes this header (and tgxs_lvgl.h with ui: lvgl) and nothing below it: no pins, no buses, no chips.
@@ -12,7 +12,7 @@
 //   APP_NAME, APP_VERSION, APP_COPYRIGHT        texts from the app's manifest
 //   APP_FEAT_DISPLAY, APP_FEAT_RTC, ...         0 or 1 for each capability of catalog/capabilities.yaml
 //   DEV_ID, DEV_NAME, DEV_STATUS                the board, as texts
-//   DEV_DISP_W, DEV_DISP_H                      the panel in pixels (its natural orientation)
+//   DEV_DISP_W, DEV_DISP_H                      the display in pixels, as the board is held
 //   the layout: APP_R_<REGION>, APP_F_<REGION> (design kind regions) or APP_SCALE, APP_ROW_<ROW> (kind rows)
 #pragma once
 #include <stdbool.h>

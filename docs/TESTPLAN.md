@@ -1,6 +1,6 @@
-# Target-XS P1V1R19 - test plan
+# Target-XS P1V1R20 - test plan
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Deutsch: [TESTPLAN.de.md](TESTPLAN.de.md)
 
@@ -99,12 +99,12 @@ No board needed, except in G4. One result is enough, not one per board.
 
 | | do | expected | result |
 |---|---|---|---|
-| G1 | Unpack R19 into a new folder in WSL: `./build.sh --app clock ws43b` | Runs through; near the end stand name and size of the image: 1518656 bytes | ☐ |
+| G1 | Unpack R20 into a new folder in WSL: `./build.sh --app clock ws43b` | Runs through; near the end stand name and size of the image: 1518672 bytes | ☐ |
 | G2 | `./build.sh --all` | Builds Smoketest, Clock and analyzers for every board | ☐ |
 | G3 | The same folder from Windows and from WSL, one after the other | Neither breaks the other's Python environment | ☐ |
 | G4 | Make a new app in the studio, then `factory.cmd flash --app ..\<app>` without building | A message with the two lines for WSL. Copied there they build the image, and the same flash command then works | ☐ |
 | G5 | Studio on Windows: first page, app from another folder, button for the folder | All apps are listed; the folder opens or the page says what happened | ☐ |
-| G6 | `factory.cmd -q list`, `factory.cmd -v list`, and double-click `docs/live-clock.html` | `-q` says less, `-v` more; the clock runs in the browser on four boards | ☐ |
+| G6 | `factory.cmd -q list`, `factory.cmd -v list`, and double-click `docs/live-clock.html` | `-q` says less, `-v` more; the clock runs in the browser on five boards | ☐ |
 | G7 | GitHub, Actions, "time zones": Run workflow | Green, with `nothing new` or a pull request. It must have been allowed once under Settings, Actions | ☐ |
 
 ## H Way back and unusual boards
@@ -125,6 +125,25 @@ Can wait.
 |---|---|---|---|---|---|---|
 | I1 | MAX17048 with a battery on the I2C plug, then `factory.cmd options` | `found`, and the Smoketest shows percent. Not possible on fnk0114b; ws43b only with an address translator. **Check the polarity first** | - | ☐ | ☐ | - |
 
+## J New in R20
+
+Results of the plan for R19 stay good: of what A to I test, R20 has changed two things: the page stands still, and the boards with a touch interrupt wake by it. The Yellow Board (`cyd2usb`) comes first here.
+
+| | do | expected | cyd2usb | fnk0114b | fnk0114s |
+|---|---|---|---|---|---|
+| J1 | Flash the clock with the onboarding page. Hold the board across, the USB side on the left | The picture is upright and fills the display; weekday and date below the time; a tap at the lower edge calls the copyright line back. The corners are asked for once more | ☐ | - | - |
+| J2 | `factory.cmd flash --app tests\idle_app`, leave it alone for 5 s, then tap | It wakes at once, and that tap presses nothing. The command first sends the board to the doctor: look at the picture, then `factory.cmd release <last 4 digits of its MAC>` | ☐ | - | - |
+| J3 | `docs/onboard.html#show` ("Show it on your board"), once without and once with the proof | Our picture is on the display; afterwards your app starts again. With the proof: the checksum before and after is the same. It takes about a minute longer | ☐ | ☐ | ☐ |
+| J4 | The whole onboarding page on a Freenove | Recognised; picture, corners, colours; backup; the clock runs | - | ☐ | ☐ |
+| J7 | Clock: wait until the copyright line is gone, then drag over the display | The page stands still, upwards and downwards | ☐ | ☐ | ☐ |
+
+Once, on the PC:
+
+| | do | expected | result |
+|---|---|---|---|
+| J5 | GitHub, Actions, "website" after the push. Once before that: Settings, Pages, Source "GitHub Actions" | Green, and the last step says `online: ... shows P1V1R20` | ☐ |
+| J6 | The website in Chrome, on a phone as well, in three languages | The clock runs on all five boards; a line of the 26 lights up its place | ☐ |
+
 ## Already confirmed on boards, no need to repeat
 
 - LVGL and the clock on all four boards (R9); Smoketest with both pages (R10, R11).
@@ -134,8 +153,9 @@ Can wait.
 - Studio with its files; `factory options` on fnk0114s and ws43b (R16).
 - Analyzer, flash and `settime` on ws43b: clock right, battery "missing or empty" without a cell (R18).
 - Building an app of one's own in WSL for ws43b (R18 with the fix).
+- cyd2usb: display test, backup, clock and Smoketest, setting the clock, all in the browser, still upright (interim 2 of R20, 2027-01-01).
 
-## Nothing to test in R19
+## Nothing to test in R20
 
 Card slot, CAN, RS485, digital inputs and outputs: the boards have them, the release offers nothing for them. Do not connect anything there for this plan.
 

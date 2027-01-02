@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the onboarding page: in Chrome against an emulated ESP32, and its pictures against a display made of code
-# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """Two halves. 1. boards/esp32/look/main/panel.c compiled for the PC, its SPI bus tied to a small model of an ST7789 and an ILI9341: what is on
 the glass, for right and for wrong settings, is what the page shows. 2. The page itself, Web Serial tied to the UART of an ESP32 in QEMU:
@@ -9,6 +9,7 @@ import http.server
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -80,7 +82,8 @@ static void byte(uint8_t b) {
         else {
             half = 0;
             uint16_t v = swap ? b << 8 | hi : hi << 8 | b;
-            int X = (madctl >> 6 & 1) != g_mx ? W - 1 - px : px, Y = (madctl >> 7 & 1) != g_my ? H - 1 - py : py;
+            int col = madctl >> 5 & 1 ? py : px, row = madctl >> 5 & 1 ? px : py;      /* MV: rows and columns change places */
+            int X = (madctl >> 6 & 1) != g_mx ? W - 1 - col : col, Y = (madctl >> 7 & 1) != g_my ? H - 1 - row : row;
             if (py <= y1 && X >= 0 && X < W && Y >= 0 && Y < H) ram[Y * W + X] = v;
             if (++px > x1) { px = x0; py++; }
         }
@@ -92,14 +95,23 @@ int main(int c, char** a) {     /* w h | is7789 bgr inv mx my mode | the setting
     W = atoi(a[1]); H = atoi(a[2]); is7789 = atoi(a[3]); g_bgr = atoi(a[4]); g_inv = atoi(a[5]); g_mx = atoi(a[6]); g_my = atoi(a[7]); g_mode = atoi(a[8]);
     ram = calloc(W * H, 2);
     panel_pins_t p = {13, 12, 14, 15, 2, -1};
-    panel_set_t s = {atoi(a[9]), 20000, atoi(a[10]), atoi(a[11]), W, H};
+    int across = atoi(a[10]) >> 5 & 1;
+    panel_set_t s = {atoi(a[9]), 20000, atoi(a[10]), atoi(a[11]), across ? H : W, across ? W : H};
     if (panel_start(&p, &s)) return 1;
     for (int r = 0; r < 256; r++) {                                       /* what is refused: everything that would stay in the controller */
         const char* e = panel_reg((uint8_t)r, (uint8_t[]){0}, 0);
         if (!e && (r == 0xD0 || r == 0xD1 || r == 0xD2 || r >= 0xFA || r < 0x26)) return 2;
     }
     panel_start(&p, &s);
-    if (panel_show(a[12], 500, 500)) return 3;
+    if (!strcmp(a[12], "rows")) {                                         /* a picture, a few rows at a time: red grows to the right, green downwards */
+        if (panel_rows(s.h - 1, 2) || panel_rows(-1, 1) || panel_rows(0, 1000)) return 4;
+        for (int y = 0; y < s.h; y += 8) {
+            int n = panel_rows(y, 8);
+            uint8_t* d = panel_rows_at();
+            for (int i = 0; i < n / 2; i++) { uint16_t v = (i % s.w) * 31 / (s.w - 1) << 11 | (y + i / s.w) * 63 / (s.h - 1) << 5; d[2 * i] = v >> 8; d[2 * i + 1] = v; }
+            if (panel_rows_show(y, n)) return 5;
+        }
+    } else if (panel_show(a[12], 500, 500)) return 3;
     for (int i = atoi(a[13]); i; i--) panel_flip();
     printf("P6 %d %d 255\n", W, H);
     for (int i = 0; i < W * H; i++) {
@@ -192,6 +204,35 @@ def pictures(tmp):
     ok(not any(g.show(w, h, (1, 0, 0, 0, 0, 3), (0, 0, 0), "fields")) and g.show(w, h, (1, 0, 0, 0, 0, 3), (3, 0, 0), "fields") == drawn(js["fields240"], w, h), "another SPI mode: nothing to be seen until it is tried")
     refused = all(g.show(w, h, (1, 0, 0, 0, 0, 0), (0, 0, 0), n) is not None for n in ("tones", "cross"))
     ok(refused, "tones and cross are drawn; display commands that stay for good are refused")
+
+
+def held_across(tmp):
+    """the setting for a board held across: in the firmware (disp.c), on the page (page.js), and what is then on the glass"""
+    g = Glass(tmp)
+    with open(os.path.join(ROOT, "boards", "esp32", "board", "disp.c"), encoding="utf-8") as f:
+        c = f.read()
+    c = c[c.index("    bool mx = DEV_DISP_MIRROR_X"):]
+    c = c[:c.index(";", c.index("uint8_t madctl")) + 1]
+    with open(os.path.join(ROOT, "tools", "onboard", "page.js"), encoding="utf-8") as f:
+        j = f.read()
+    j = j[j.index("    let mx = d.mirror_x"):]
+    j = j[:j.index("    const [w, h]")]
+    w, h, bad = 240, 320, []
+    for turn in (0, 90, 270):
+        for mx, my in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            with open(os.path.join(tmp, "m.c"), "w") as f:
+                f.write("#include <stdio.h>\n#include <stdint.h>\n#include <stdbool.h>\n#define DEV_DISP_BGR 1\n#define DEV_DISP_TURN %d\n#define DEV_DISP_MIRROR_X %d\n#define DEV_DISP_MIRROR_Y %d\nint main(void) {\n%s\nprintf(\"%%d\", madctl); }\n" % (turn, mx, my, c))
+            subprocess.run(["gcc", "-o", os.path.join(tmp, "m"), os.path.join(tmp, "m.c")], check=True)
+            m = int(subprocess.run([os.path.join(tmp, "m")], capture_output=True, text=True).stdout)
+            js = "const d = {turn: %d, mirror_x: %s, mirror_y: %s}, across = d.turn !== 0;\n%s; console.log(8 | (across ? 32 : 0) | (mx ? 64 : 0) | (my ? 128 : 0))" % (turn, "ft"[mx] == "t" and "true" or "false", "ft"[my] == "t" and "true" or "false", j)
+            k = int(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+            glass = g.show(w, h, (0, 1, 0, mx, my, 0), (0, m, 0), "rows")
+            at = lambda x, y: (glass[3 * (y * w + x)] > 127, glass[3 * (y * w + x) + 1] > 127)      # right half?, lower half? of the picture
+            top_left = {0: (0, 0), 90: (w - 1, 0), 270: (0, h - 1)}[turn]
+            top_right = {0: (w - 1, 0), 90: (w - 1, h - 1), 270: (0, 0)}[turn]
+            if m != k or at(*top_left) != (False, False) or at(*top_right) != (True, False):
+                bad.append((turn, mx, my, m, k))
+    ok(not bad, "held across: the firmware and the page set the same, and the picture stands upright, for every way a panel is built %s" % (bad or ""))
 
 
 # ---- the page in Chrome, its serial port tied to QEMU ----------------------------------------------------------
@@ -358,7 +399,7 @@ def as_board(i):
 
     def f(h):
         a = "const marks = await b.marks(), list"
-        assert h.count(a) == 1
+        assert h.count(a) == 2                           # the questions, and "show it on your board"
         return h.replace(a, "const marks = {...await b.marks(), pins: %s}, list" % json.dumps(pins))
     return f
 
@@ -378,6 +419,14 @@ def in_chrome(q):
     page.ask("document.getElementById('go').click()")
     ok(at(page, "foreign", 90) and "GPIO" in page.ask("document.getElementById('card').textContent"), "a board whose wiring we do not know: said so, by the real pins of the emulator")
     ok(not page.ask("sent.some(x => x[0] === '@')"), "and not one pin of it was driven")
+    page.ask("(() => { const i = document.getElementById('my_share_name'); i.value = 'My & board'; i.oninput(); })()")
+    x = json.loads(page.ask("JSON.stringify({text: document.getElementById('facts').textContent, url: document.getElementById('give').href})"))
+    body = urllib.parse.parse_qs(urllib.parse.urlparse(x["url"]).query)
+    ok(x["text"].startswith("Board: My & board\n") and "Pins: 0:" in x["text"] and "Chip: esp32" in x["text"] and x["text"] in body["body"][0] and "CC0" in body["body"][0] and body["title"] == ["New board: My & board"]
+       and x["url"].startswith("https://github.com/artkeller/Target-XS/issues/new?"), "its data may be given to us: what stands there is what goes into the message, and nothing is sent from here")
+    ok(not re.search(r"(?:[0-9A-Fa-f]{2}[:-]?){6}", x["text"].split("Pins:")[0]) and "mac" not in x["url"].lower(), "no MAC address is in it")
+    page.ask("document.querySelector('#share .clear').click()")
+    ok(page.ask("document.getElementById('my_share_name').value") == "", "the cross empties the field")
     ok(end(), "its flash is as before")
 
     # the Yellow Board as the community describes one batch: colours the other way round, inverted, mirrored, SPI mode 3
@@ -385,6 +434,8 @@ def in_chrome(q):
     r = walk(page, [("found", "go"), ("blink", "yes"), ("see", "no"), ("now", "yes"), ("same", "no"), ("ground", "white"), ("colour", "blue"), ("letter", "11"), ("same", "yes"), ("still", "st7789"), ("nicer", "1")])
     page.wait("sent.some(x => / reg E1 /.test(x))", 20)
     say(page, "ok")
+    r = r and at(page, "pale")
+    say(page, "ends")
     r = r and at(page, "tap")
     say(page, "no")
     r = r and at(page, "lamp") and page.wait("sent.some(x => / lamp 0 0 1 /.test(x))", 20)
@@ -392,14 +443,15 @@ def in_chrome(q):
     r = r and at(page, "done")
     x = json.loads(page.ask("document.getElementById('card').dataset.result") or "{}")
     ok(r and x.get("display") == {"spi_mode": 3, "khz_seen": 20000, "color_order": "rgb", "invert": True, "mirror_x": False, "mirror_y": True}, "the long way: every answer leads to its setting (%s)" % x.get("display"))
-    ok(x.get("seen") == {"light": True, "picture": True, "controller": "st7789", "look": "tuned", "touch": False, "led": "yes"} and x.get("board") == "cyd2usb", "and the result says what was seen")
+    ok(x.get("seen") == {"light": True, "picture": True, "controller": "st7789", "look": "tuned", "pale": "ends", "touch": False, "led": "yes"} and x.get("board") == "cyd2usb", "and the result says what was seen")
     ok(not page.ask("!!document.getElementById('toapp')"), "a display our image is not for: no app is offered")
     ok(x and "mac" not in json.dumps(x).lower() and page.ask("sent[sent.length - 1]").startswith("signals"), "no MAC in it, and the board is reset at the end")
     ok(end(), "the flash is as before")
 
     page, end, emu = visit(q, as_board("cyd2usb"))
-    r = walk(page, [("found", "go"), ("blink", "yes"), ("see", "yes"), ("same", "yes"), ("still", "other"), ("nicer", "ok"), ("tap", "no"), ("lamp", "colours"), ("done", None)])
-    ok(r and page.ask("!!document.getElementById('toapp')"), "the short way: eight answers, and an app may follow")
+    r = walk(page, [("found", "go"), ("blink", "yes"), ("see", "yes"), ("same", "yes"), ("still", "other"), ("nicer", "ok"), ("pale", "sides"), ("tap", "no"), ("lamp", "colours"), ("done", None)])
+    ok(r and page.ask("!!document.getElementById('toapp')"), "the short way: nine answers, and an app may follow")
+    ok("upright" in page.ask("document.getElementById('card').textContent"), "and how this one is best held")
     page.ask("document.getElementById('lang').click()")
     ok(page.ask("document.querySelector('h1').textContent").startswith("Fertig"), "in German as well")
     end()
@@ -413,7 +465,7 @@ def in_chrome(q):
     end()
 
     page, end, emu = visit(q, as_board("fnk0114s"))
-    ok(walk(page, [("known", "go"), ("blink", "yes"), ("see", "yes"), ("same", "yes"), ("tap", None)]), "a board we know, its touch on the lines of the display")
+    ok(walk(page, [("known", "go"), ("blink", "yes"), ("see", "yes"), ("same", "yes"), ("pale", "none"), ("tap", None)]), "a board we know, its touch on the lines of the display")
     n = page.ask("sent.length")
     time.sleep(1)
     ok(page.ask("sent.length") > n + 3, "and the touch panel is read all the while")
@@ -422,9 +474,45 @@ def in_chrome(q):
     end()
 
 
+def teaser(q):
+    """show it on your board: the picture arrives, damaged pieces go again, and the flash is neither read nor written"""
+    page, end, emu = visit(q, as_board("cyd2usb"))
+    page.ask("location.hash = '#show'")
+    r = page.wait("!!document.getElementById('prove')")
+    text = page.ask("document.getElementById('card').textContent")
+    ok(r and "black hole" in text and "Cheap Yellow Display" in text, "it says what it does before it does it, and for which boards")
+    page.ask("(() => { const f = window.fetch; let n = 0; window.fetch = (u, o) => { if (u === '/tx' && sent.some(x => / img /.test(x)) && o.body.length > 4000 && ++n === 2) { const b = o.body.slice(); b[100] ^= 1; o = {...o, body: b}; } if (u === '/tx') window.raw = (window.raw || []).concat([[...o.body.slice(0, 3)]]); return f(u, o); }; })()")
+    page.ask("document.getElementById('go').click()")
+    r = at(page, "shown", 120)
+    n = page.ask("sent.filter(x => / img /.test(x)).map(x => x.split(' ').slice(2, 4).join(' '))")
+    ok(r and n[0] == "0 12" and n[-1] == "228 12" and len(n) == 21 and n[1] == n[2], "the picture, 320 x 240, went over in pieces, a damaged one twice (%d)" % len(n))
+    ok(page.ask("sent.some(x => / disp 0 20000 232 0 320 240 /.test(x))"), "for a board held across")
+    page.ask("window.resets = 1")
+    say(page, "yes")
+    ok(at(page, "back", 30) and "gone" in page.ask("document.getElementById('card').textContent") and not page.ask("!!document.getElementById('proof')"), "and it is gone again")
+    # what the boot loader was told: a frame begins C0 00 <command>. 05 06 07 memory, 08 hello, 0A a register of the chip, 0F the speed, 14 which chip it is
+    told = {x[2] for x in page.ask("raw") if x[:2] == [0xC0, 0]}
+    ok({5, 6, 7, 8} <= told <= {5, 6, 7, 8, 10, 15, 20}, "the boot loader got no command that reads or writes a flash, not even one that asks who it is: %s" % sorted(told))
+    ok(end(), "the flash is as before")
+
+    page, end, emu = visit(q, as_board("cyd2usb"), bytes(range(256)) * (4 << 12))
+    page.ask("location.hash = '#show'")
+    page.wait("!!document.getElementById('prove')")
+    page.ask("window.resets = 1; document.getElementById('prove').click(); document.getElementById('go').click()")
+    r = at(page, "shown", 200)
+    say(page, "no")
+    import hashlib
+    want = hashlib.md5(bytes(range(256)) * (4 << 12)).hexdigest()
+    ok(r and at(page, "back", 120) and page.ask("document.getElementById('proof').textContent").count(want) == 1, "with proof: the chip works out its checksum before and after, the true one")
+    ok(page.ask("document.getElementById('tolook').textContent").startswith("To the display"), "a picture that looks wrong leads to the display test")
+    page.ask("document.getElementById('tolook').click()")
+    ok(at(page, "start") and not page.ask("!!document.getElementById('prove')"), "which is the page's usual beginning")
+    ok(end(), "the flash is as before")
+
+
 def write(q):
     """the whole way: keep the factory software, write an app, hear it"""
-    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R19.bin")
+    fw = os.path.join(ROOT, "firmware", "smoketest_fnk0114b_P1V1R20.bin")
     old = bytearray(b"\xff" * (4 << 20))                 # a factory flash: something in places, most of it empty
     old[0x1000:0x9000] = os.urandom(0x8000)
     old[0x10000:0x40000] = os.urandom(0x30000)
@@ -466,7 +554,7 @@ def write(q):
         f.seek(0x9000)
         f.write(b"\x5a" * 64)
     page.ask("document.getElementById('another').click()")
-    ok(at(page, "ours", 60) and "P1V1R19" in page.ask("document.getElementById('card').textContent"), "an app of ours is on it: nothing new to keep")
+    ok(at(page, "ours", 60) and "P1V1R20" in page.ask("document.getElementById('card').textContent"), "an app of ours is on it: nothing new to keep")
     say(page, "skip")
     at(page, "which")
     say(page, "0")
@@ -549,7 +637,7 @@ def main():
     tx = yaml.safe_load(open(os.path.join(ROOT, "tools", "onboard", "data.yaml"), encoding="utf-8"))["text"]
     js = open(os.path.join(ROOT, "tools", "onboard", "page.js"), encoding="utf-8").read()
     ok(all(set(v) == {"en", "de"} and all(isinstance(x, str) and x for x in v.values()) for v in tx.values()), "every sentence in English and German")
-    lost = [k for k in tx if '"%s"' % k.removesuffix("_more") not in js and not k.startswith(("look_", "app_"))]
+    lost = [k for k in tx if '"%s"' % k.removesuffix("_more") not in js and not k.startswith(("look_", "app_", "hold_"))]
     ok(not lost, "no sentence without a use %s" % lost)
     with open(onboard.PAGE, encoding="utf-8") as f:
         s = f.read()
@@ -559,6 +647,7 @@ def main():
     tmp = tempfile.mkdtemp()
     if shutil.which("gcc") and shutil.which("node"):
         pictures(tmp)
+        held_across(tmp)
         words()
         hears()
     else:
@@ -566,9 +655,9 @@ def main():
     shutil.rmtree(tmp, ignore_errors=True)
     q = os.environ.get("QEMU_XTENSA") or shutil.which("qemu-system-xtensa")
     if q and chrome.find():
-        if "--write" not in sys.argv:
-            in_chrome(q)
-        write(q)
+        for name, f in (("chrome", in_chrome), ("teaser", teaser), ("write", write)):
+            if not [a for a in sys.argv[1:] if a.startswith("--")] or "--" + name in sys.argv:
+                f(q)
     else:
         print("skip  the page in Chrome: Chrome and QEMU are needed")
     print("test_onboard: %d FAIL" % fails)

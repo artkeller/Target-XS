@@ -1,5 +1,5 @@
 // Target-XS - nobody is there: the light goes down, then the board sleeps; a touch brings it back (idle: in requires.yaml)
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Three states: awake, dim, asleep. The loop of tgxs_lvgl_run() calls tgxs_idle(); asleep it does not come back from there,

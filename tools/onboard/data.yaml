@@ -1,5 +1,5 @@
 # Target-XS - the onboarding page: its words, and what it tries on a display
-# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 baud: 230400
 speeds: [230400, 115200]             # for the flash; the next one after a piece that arrived damaged
@@ -21,7 +21,7 @@ looks:
     - {id: curve, regs: ["26 02", "wait 120", "26 01"]}
 text:
   lang: {en: "Deutsch", de: "English"}
-  state: {en: "second part - look, keep, write; not a release yet", de: "zweiter Teil – hinsehen, sichern, aufspielen; noch kein Release"}
+  state: {en: "preview: more boards to come", de: "Vorschau: weitere Boards folgen"}
   hello: {en: "Let us get to know your board", de: "Wir lernen dein Board kennen"}
   hello_1: {en: "Plug it into this computer with a USB data cable, then connect. After that you only say what you see on its screen; there is nothing to know and nothing to set.", de: "Stecke es mit einem USB-Datenkabel an diesen Computer und verbinde es. Danach sagst du nur, was du auf seinem Bildschirm siehst; du musst nichts wissen und nichts einstellen."}
   hello_2: {en: "Nothing is written to the board until you say so, and never before its own software is safe with you.", de: "Auf das Board wird nichts geschrieben, bevor du es sagst, und nie, bevor seine eigene Software bei dir gesichert ist."}
@@ -116,6 +116,13 @@ text:
   notyet_more: {en: "This page can only look at boards with the classic ESP32 so far. For the others: factory probe.", de: "Diese Seite kann bisher nur Boards mit dem klassischen ESP32 ansehen. Für die anderen: factory probe."}
   foreign: {en: "We do not know this board yet", de: "Dieses Board kennen wir noch nicht"}
   foreign_more: {en: "Nearest is {0}, but this differs: {1}. We drive nothing on a board we do not know, so it ends here; the board is as it was.", de: "Am nächsten kommt {0}, aber hier unterscheidet es sich: {1}. Auf einem unbekannten Board steuern wir nichts an, deshalb ist hier Schluss; das Board ist wie vorher."}
+  share: {en: "Would you give us its data?", de: "Gibst du uns seine Daten frei?"}
+  share_1: {en: "Then others can use this board as well, and we try to take it in as soon as we can. Below is everything that would be passed on. The MAC address and the serial number are not in it; they do not leave your browser.", de: "Dann können auch andere dieses Board benutzen, und wir versuchen, es so bald wie möglich aufzunehmen. Unten steht alles, was weitergegeben würde. MAC-Adresse und Seriennummer sind nicht dabei; sie verlassen deinen Browser nicht."}
+  share_name: {en: "What is the board called?", de: "Wie heißt das Board?"}
+  share_link: {en: "Product page or schematic, if you have a link", de: "Produktseite oder Schaltplan, falls du einen Link hast"}
+  share_2: {en: "The button opens a prepared message at GitHub. You can read and change it there, and only when you send it is it public, under your GitHub name. The data are then free for everyone (CC0).", de: "Der Knopf öffnet eine vorbereitete Nachricht bei GitHub. Dort kannst du sie lesen und ändern; erst wenn du sie abschickst, ist sie öffentlich, unter deinem GitHub-Namen. Die Daten sind dann frei für alle (CC0)."}
+  share_go: {en: "Go to GitHub", de: "Weiter zu GitHub"}
+  clear: {en: "Clear", de: "Löschen"}
   lost: {en: "The board is gone", de: "Das Board ist weg"}
   lost_more: {en: "The cable came loose, or the board stopped answering. Plug it in again and begin anew.", de: "Das Kabel hat sich gelöst, oder das Board antwortet nicht mehr. Stecke es neu an und beginne von vorn."}
   busy: {en: "Another program holds the board", de: "Ein anderes Programm hält das Board fest"}
@@ -165,3 +172,49 @@ text:
   halfway_more: {en: "The board may stay dark until an app is written again. Nothing is broken: begin anew. It said: {0}", de: "Das Board kann dunkel bleiben, bis wieder eine App aufgespielt ist. Kaputt ist nichts: Beginne von vorn. Gemeldet wurde: {0}"}
   noimage: {en: "The app could not be fetched", de: "Die App ließ sich nicht holen"}
   noimage_more: {en: "It has to be in the folder firmware, unchanged. Nothing was written.", de: "Sie muss unverändert im Ordner firmware liegen. Es wurde nichts aufgespielt."}
+  pale: {en: "When does the picture turn pale?", de: "Wann wird das Bild blass?"}
+  pale_more: {en: "Hold the board upright, the USB socket at the bottom. First tilt its top towards you and away from you. Then turn it to the left and to the right.", de: "Halte das Board hochkant, die USB-Buchse unten. Kippe zuerst die Oberkante zu dir und von dir weg. Dann drehe es nach links und nach rechts."}
+  pale_ends: {en: "When tilted forwards or back", de: "Beim Kippen nach vorn und hinten"}
+  pale_sides: {en: "When turned left or right", de: "Beim Drehen nach links und rechts"}
+  pale_both: {en: "Both ways", de: "Bei beidem"}
+  pale_none: {en: "It stays clear", de: "Es bleibt klar"}
+  l_hold: {en: "Best held", de: "Am besten"}
+  hold_ends: {en: "across", de: "quer halten"}
+  hold_sides: {en: "upright", de: "hochkant halten"}
+  hold_both: {en: "looked at straight on", de: "gerade daraufsehen"}
+  hold_none: {en: "any way you like", de: "wie du willst"}
+  took: {en: "Read out in {0} minutes at {1} kBaud.", de: "In {0} Minuten ausgelesen, mit {1} kBaud."}
+  took_slower: {en: "Read out in {0} minutes: {1} kBaud, from {2} % on {3} kBaud, as one piece had arrived damaged. Every piece is checked.", de: "In {0} Minuten ausgelesen: mit {1} kBaud, ab {2} % mit {3} kBaud, weil ein Stück beschädigt ankam. Jedes Stück ist geprüft."}
+  # "show it on your board": what it says about the flash has to be true word for word
+  show: {en: "Show it on your board", de: "Zeig es auf deinem Board"}
+  show_1: {en: "A picture of ours on your display, for a moment. Nothing is installed.", de: "Ein Bild von uns auf deinem Display, für einen Augenblick. Es wird nichts installiert."}
+  show_2: {en: "Your app stays where it is: we do not read it, we do not load it down, we do not change it. To us it is a black hole. After a restart our program is gone without a trace.", de: "Deine App bleibt, wo sie ist: Wir lesen sie nicht, wir laden sie nicht herunter, wir ändern sie nicht. Für uns ist sie ein schwarzes Loch. Nach einem Neustart ist unser Programm spurlos weg."}
+  show_how: {en: "How can that be?", de: "Wie kann das sein?"}
+  show_how_1: {en: "An ESP32 has two memories. Your app lies in the flash, for good. The RAM is empty after every restart. We put a small program into the RAM only; the chip has had a way to do that from the factory.", de: "Ein ESP32 hat zwei Speicher. Im Flash liegt deine App, dauerhaft. Der Arbeitsspeicher (RAM) ist nach jedem Neustart leer. Wir legen ein kleines Programm nur in den RAM; den Weg dafür hat der Chip ab Werk."}
+  show_how_2: {en: "To recognize the board, we ask the chip for its type and look at which pins are held up or down. Your app is stopped meanwhile and starts again afterwards. What it has not saved is lost, as with any restart.", de: "Um das Board zu erkennen, fragen wir den Chip nach seinem Typ und sehen nach, welche Pins hoch- oder heruntergezogen sind. Deine App hält solange an und startet danach neu. Was sie nicht gespeichert hat, ist weg, wie bei jedem Neustart."}
+  show_how_3: {en: "A board its maker has locked may refuse. The program and this page are open source: look for yourself.", de: "Ein Board, das sein Hersteller gesperrt hat, lehnt das vielleicht ab. Das Programm und diese Seite sind quelloffen: Sieh selbst nach."}
+  show_boards: {en: "So far for: {0}.", de: "Bisher für: {0}."}
+  show_proof: {en: "With proof: the chip itself works out the checksum of its flash, before and after, and tells us only that", de: "Mit Beweis: Der Chip rechnet selbst die Prüfsumme seines Flash aus, vorher und nachher, und sagt uns nur diese"}
+  show_go: {en: "Connect the board", de: "Board verbinden"}
+  proof_before: {en: "The chip works out its checksum", de: "Der Chip rechnet seine Prüfsumme aus"}
+  proof_before_more: {en: "Before we do anything. What is in the flash does not leave the board.", de: "Bevor wir irgendetwas tun. Was im Flash steht, verlässt das Board nicht."}
+  proof_after: {en: "And once more, after it", de: "Und noch einmal, hinterher"}
+  proof_after_more: {en: "If both are the same, nothing has changed.", de: "Sind beide gleich, hat sich nichts geändert."}
+  proof_same: {en: "Checksum before and after: {0}. The same, so the flash has not changed by a single bit.", de: "Prüfsumme vorher und nachher: {0}. Gleich, also hat sich im Flash kein einziges Bit geändert."}
+  proof_other: {en: "Checksum before: {0}, after: {1}. They differ. That must not be: please tell us.", de: "Prüfsumme vorher: {0}, nachher: {1}. Sie sind verschieden. Das darf nicht sein: Bitte sag uns Bescheid."}
+  show_loading: {en: "Our program goes into the RAM", de: "Unser Programm kommt in den RAM"}
+  show_loading_more: {en: "The display may be dark for a moment.", de: "Der Bildschirm kann kurz dunkel sein."}
+  show_sending: {en: "Look at your board", de: "Sieh auf dein Board"}
+  show_sending_more: {en: "The picture grows from top to bottom.", de: "Das Bild wächst von oben nach unten."}
+  shown: {en: "Is it there?", de: "Ist es da?"}
+  shown_more: {en: "Right colours, nothing mirrored?", de: "Die Farben richtig, nichts gespiegelt?"}
+  shown_yes: {en: "Yes, give me my app back", de: "Ja, jetzt wieder meine App"}
+  shown_no: {en: "No, or it looks different", de: "Nein, oder es sieht anders aus"}
+  back: {en: "The board has restarted", de: "Das Board ist neu gestartet"}
+  back_more: {en: "Our program is gone, and your app starts as always.", de: "Unser Programm ist weg, und deine App startet wie immer."}
+  back_no: {en: "Our program is gone. Boards of this name come with different displays; a short test finds out which one yours has, in the RAM as well.", de: "Unser Programm ist weg. Boards mit diesem Namen haben verschiedene Displays; ein kurzer Test findet heraus, welches deines hat, ebenfalls nur im RAM."}
+  to_look: {en: "Get to know the board", de: "Board kennenlernen"}
+  to_test: {en: "To the display test", de: "Zum Display-Test"}
+  show_again: {en: "Once more", de: "Noch einmal"}
+  pic_hello: {en: "Hello from your browser", de: "Hallo aus deinem Browser"}
+  pic_ram: {en: "only in the RAM, nothing installed", de: "nur im RAM, nichts installiert"}

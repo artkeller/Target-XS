@@ -1,5 +1,5 @@
 // Target-XS - devguard: recognise a board from its device-file guard, before anything is driven
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One board's guard as data (written by tools/tgxs.py from the device file). dg_check() runs it:

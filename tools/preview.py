@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - PC preview: an app's screen on every board, from the resolved layout, before anything is flashed
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """For each board the app fits: tgxs gen writes the board's headers with the resolved layout, the app's own
 screen code is built for the PC, and the picture it draws is saved.
@@ -187,6 +187,7 @@ def render(app, dev_id, out, opt):
             shots[n] = "%s_%s_%s.raw" % (name, dev_id, n)
             ev.append((ms, "shot:%d:%s" % (ms, shots[n])))
         ev += [(ms, "tap:%d:%.6f:%.6f" % (ms, x, y)) for x, y, ms in opt["taps"]]
+        ev += [(d[4], "drag:%d:%.6f:%.6f:%.6f:%.6f" % (d[4], *d[:4])) for d in opt.get("drags", [])]      # for the tests
         args = [e for _, e in sorted(ev, key=lambda x: x[0])]
         if opt["cal"] and d["touch"].get("calibrate"):
             shots["calibration"] = "%s_%s_calibration.raw" % (name, dev_id)

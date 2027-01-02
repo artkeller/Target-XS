@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # Target-XS - what an image is made of: its software bill of materials (SBOM), CycloneDX 1.6 with the BSI TR-03183-2 properties
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/sbom.py <what> <target> <version> <image.bin> --build <folder> --idf <ESP-IDF> --idf-python <python>
                          [--app-dir <folder>] [--board <id>] [--lvgl <folder>]
 
-Called by build.sh after each build. Writes <image>.cdx.json beside the image. what: the app's name, "analyzer" or "probe".
+Called by build.sh after each build. Writes <image>.cdx.json beside the image. what: the app's name, "analyzer", "probe" or "look".
 
 Nothing is listed because it might be in there: the linker's map says which object files really are in the image, the
 compiler's list says from which source each was made, and the source says where it belongs (tools/sbom_parts.yaml, or
@@ -28,8 +28,8 @@ import yaml
 
 import sizes
 
-VERSION = "P1V1R19"
-MAGIC = "TGXS-P1V1R19-20261230"
+VERSION = "P1V1R20"
+MAGIC = "TGXS-P1V1R20-20270102"
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SUPPLIER = {"name": "secon trust consult", "contact": [{"email": "contact@secon-tc.eu"}]}
 COPYRIGHT = "(C) 2026 Thomas Walloschke, secon trust consult"
@@ -240,12 +240,12 @@ def make(a):
     v = _read(os.path.join(a.idf, "tools", "cmake", "version.cmake"))
     idf_version = ".".join(re.search(r"IDF_VERSION_%s (\d+)" % k, v).group(1) for k in ("MAJOR", "MINOR", "PATCH"))
     trees = Trees(a, parts_file, idf_version)
-    own = a.what in ("analyzer", "probe")
+    own = a.what in ("analyzer", "probe", "look")
     image = os.path.basename(a.image)
     parts, binaries = {}, ["app"]
     collect(trees, a.idf_python, a.build, os.path.join(a.build, a.what + ".map"), "app", parts)
     boot = os.path.join(a.build, "bootloader")
-    if a.what != "probe":
+    if a.what not in ("probe", "look"):
         binaries.append("bootloader")
         collect(trees, a.idf_python, boot, os.path.join(boot, "bootloader.map"), "bootloader", parts)
 
@@ -283,9 +283,9 @@ def make(a):
             deps[p["under"]].append(ref)
     tops = lambda w: [c["bom-ref"] for c in comps if ("tgxs:bytes:" + w) in {x["name"] for x in c["properties"]}            # noqa: E731
                       and not any(c["bom-ref"] in v for k, v in deps.items() if k in trees_of)]
-    title = {"analyzer": "Target-XS board analyzer", "probe": "Target-XS probe, a program for the RAM"}.get(a.what, a.what)
+    title = {"analyzer": "Target-XS board analyzer", "probe": "Target-XS probe, a program for the RAM", "look": "Target-XS look program, for the RAM: a picture, the touch, the LED"}.get(a.what, a.what)
     root = "image:" + image
-    if a.what == "probe":
+    if a.what in ("probe", "look"):
         deps[root] = tops("app")
     else:
         files = [("bootloader", os.path.join(boot, "bootloader.bin"), "firmware", "ESP-IDF's second-stage boot loader", trees_of["esp-idf"]["supplier"], idf_version, "Apache-2.0"),

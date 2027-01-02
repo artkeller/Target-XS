@@ -14,7 +14,7 @@ This notice must remain visible on the display whenever the device is in normal 
 
 ## Naming and Versioning of Modified Versions
 
-Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R19” or any similar official versioning pattern).
+Modified versions of this firmware (including self-built versions derived from the source code) must not use the original product name or the original version scheme (e.g. “P1V1R20” or any similar official versioning pattern).
 
 Modified versions must be clearly identified as modified and must carry a different name and their own version identifier so that they cannot be mistaken for the official, digitally signed firmware distributed by the original author.
 
@@ -34,7 +34,7 @@ The contents of this NOTICE file are for informational purposes. Attribution not
 
 ## Trademark notices
 
-Target-XS · P1V1R19 · Magic `TGXS-P1V1R19-20261230` · (C) 2026 Thomas Walloschke, secon trust consult
+Target-XS · P1V1R20 · Magic `TGXS-P1V1R20-20270102` · (C) 2026 Thomas Walloschke, secon trust consult
 
 This project is independent and has no affiliation with the manufacturers named. It uses no third-party logos.
 
@@ -50,6 +50,8 @@ This project is independent and has no affiliation with the manufacturers named.
 - Adafruit and STEMMA are trademarks of Adafruit Industries; SparkFun and Qwiic of SparkFun Electronics; JST of J.S.T. Mfg. Co., Ltd.; Molex and PicoBlade of Molex, LLC; Grove and Seeed of Seeed Technology Co., Ltd.; M5Stack of M5Stack Technology Co., Ltd.; Maxim Integrated (MAX17048) and Linear Technology (LTC4316) belong to Analog Devices, Inc. They are named only to say which part or plug is meant.
 - LVGL is a project of LVGL Kft; Montserrat is a typeface of The Montserrat Project Authors. JetBrains Mono is a typeface of JetBrains s.r.o.
 - QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+- Claude and Anthropic (Anthropic, PBC), ChatGPT and OpenAI (OpenAI), Gemini and Google (Google LLC), DeepSeek, Qwen and Alibaba Cloud, Grok and xAI are trademarks of their owners; they are named in the AI declaration only to say what was used.
+- Chrome is a trademark of Google LLC, Firefox of the Mozilla Foundation, Edge of Microsoft, Safari of Apple Inc.
 - Python is a trademark of the Python Software Foundation.
 - Microsoft and Windows are trademarks of the Microsoft group of companies.
 - GitHub is a trademark of GitHub, Inc.

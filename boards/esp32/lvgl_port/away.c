@@ -1,5 +1,5 @@
 // Target-XS - the copyright line slides down out of the screen after a while and comes back when asked (away: in requires.yaml)
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // One state for the whole app: here or away. Every page with the line follows it. The place of the line stays free, so nothing
@@ -96,6 +96,7 @@ static page_t* add(lv_obj_t* screen) {
     for (int i = 0; i < PAGES; i++)
         if (!s_page[i].screen) {
             s_page[i].screen = screen;
+            lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);           // the line goes beyond its edge: not a reason to scroll there
             lv_obj_add_event_cb(screen, event, LV_EVENT_DELETE, &s_page[i]);
             lv_obj_add_event_cb(screen, event, LV_EVENT_SCREEN_LOADED, &s_page[i]);
             return &s_page[i];

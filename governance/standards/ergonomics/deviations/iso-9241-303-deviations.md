@@ -4,8 +4,8 @@ standard: ISO 9241-303:2011
 domain: ergonomics
 status: example
 owner: Thomas Walloschke
-version: P1V1R19
-magic: TGXS-P1V1R19-20261230
+version: P1V1R20
+magic: TGXS-P1V1R20-20270102
 deviations:
   - id: iso9241-303-view
     what: "the viewing distance of the task"

@@ -1,0 +1,13 @@
+{
+  "app": "clock",
+  "version": "P1V1R20",
+  "target_xs": "P1V1R20",
+  "magic": "TGXS-P1V1R20-20270102",
+  "boards": [
+    {"board": "cyd2usb", "built": true, "file": "clock_cyd2usb_P1V1R20.bin", "sha256": "32523e996e12abeda37825405701af9c1ab90e86f69e23c314a9aecc149157fa", "size": {"flash": 708240, "ram": 17571}, "layout": {"verdict": "warn", "approved": ["all-copyright-micro"], "open": ["text-weather"], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114b", "built": true, "file": "clock_fnk0114b_P1V1R20.bin", "sha256": "b79bf8e578fd84f023ac76e3c00691733922085e87d7538ba54710e7e9d12234", "size": {"flash": 711888, "ram": 17498}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "fnk0114s", "built": true, "file": "clock_fnk0114s_P1V1R20.bin", "sha256": "59b0b24b410a0b28b3afc8fa127c51e974e5eb16789893e70185bdad98204ab3", "size": {"flash": 913952, "ram": 17575}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws28b", "built": true, "file": "clock_ws28b_P1V1R20.bin", "sha256": "ee39cf7556c0c5b23b87fae921480d73666e2b78e4bff809aaea63ebbb530713", "size": {"flash": 1335888, "ram": 20800}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}},
+    {"board": "ws43b", "built": true, "file": "clock_ws43b_P1V1R20.bin", "sha256": "47cff6a4bc5f1a31e00e232122b9bbc1df87ecf06f67fbf92010784bbf79ffe4", "size": {"flash": 1453136, "ram": 20649}, "layout": {"verdict": "ok", "approved": ["all-copyright-micro"], "open": [], "governance": "TGXS-STD-ERG (example)"}}
+  ]
+}

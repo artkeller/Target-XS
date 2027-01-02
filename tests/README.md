@@ -1,6 +1,6 @@
 # The tests
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
 
 > **For developers.** This explains the folder you are in, not the project. The project: [README](../README.md)
 
@@ -12,7 +12,7 @@
 | `test_*.py` | one file per subject; the second line of each says which |
 | `stress_start.py` | many starts in the emulator, for a fault that shows only now and then; called by hand |
 | `windows_wine.py` | the PC tools with Python for Windows, under Wine; called by hand |
-| `chrome.py` | drives a headless browser for `test_live.py` |
+| `chrome.py` | drives a headless browser for `test_live.py`, `test_onboard.py` and `test_site.py` |
 | `lvgl_app/` | an app with LVGL |
 | `keys_app/` | a field of keys, a font of its own, a deviation of its own |
 | `cpp_app/` | an app in C++ with sources outside its folder |

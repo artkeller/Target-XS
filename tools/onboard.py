@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the onboarding page: makes docs/onboard.html, and opens it from this PC
-# Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/onboard.py [--port 8743] [--no-browser]     opens the page in the browser; Ctrl+C ends it
@@ -57,8 +57,9 @@ def boards():
                         "pins": [s["mosi"], s["miso"], s["sclk"], s["cs"], s["dc"], s["rst"], bl["pin"], 1 if bl["active_high"] else 0],
                         "touch": ([s["sclk"], s["mosi"], s["miso"], t["cs"]] if shared else [t["clk"], t["din"], t["dout"], t["cs"]]) if t["controller"] == "xpt2046" else None,
                         "led": [led["r"], led["g"], led["b"], 0 if led["active_low"] else 1] if led["kind"] == "rgb_gpio" else None,
-                        "display": {"w": x["width"], "h": x["height"], "mode": 0, "bgr": x["color_order"] == "bgr", "invert": x["invert"],
-                                    "mirror_x": x.get("mirror_x", False), "mirror_y": x.get("mirror_y", False), "measured": x["grade"] == "measured", "varies": x.get("varies", False)},
+                        "display": {"w": d["_panel"][0], "h": d["_panel"][1], "turn": d["_turn"], "mode": 0, "bgr": x["color_order"] == "bgr", "invert": x["invert"],
+                                    "mirror_x": x.get("mirror_x", False), "mirror_y": x.get("mirror_y", False), "measured": x["grade"] == "measured", "varies": x.get("varies", False),
+                                    "view": x.get("view", {}).get("good", "")},
                         "marks": {k: m[k] for k in ("chip", "flash.kb", "pins")}})
     return out
 
@@ -106,7 +107,8 @@ def page():
     ver = re.search(r"Version: (P\d+V\d+R\d+)", html).group(1)
     data = {"version": "Target-XS " + ver, "baud": d["baud"], "mark": MARK, "looks": d["looks"], "text": d["text"], "boards": boards(),
             "magic": re.search(r"Magic: (\S+)", html).group(1), "esptool": "esptool-js 0.8.1", "speeds": d["speeds"], "apps": apps([b["id"] for b in boards()], d["apps"]),
-            "tz": {k: v for k, v in json.loads(_read(tgxs.ROOT, "catalog", "timezones.json")).items() if k in ("iana", "zones", "rules")}, "look": base64.b64encode(look_image()).decode()}
+            "tz": {k: v for k, v in json.loads(_read(tgxs.ROOT, "catalog", "timezones.json")).items() if k in ("iana", "zones", "rules")}, "look": base64.b64encode(look_image()).decode(),
+            "silk": "data:image/jpeg;base64," + base64.b64encode(_read(SRC, "silk.jpg", mode="rb")).decode()}
     icon = re.search(r'<link rel="icon".*?>', _read(tgxs.ROOT, "docs", "settime.html")).group(0)
     for a, b in (("<!--MADE-->", "<!-- made by tools/onboard.py from tools/onboard/, not edited by hand -->"), ("<!--ICON-->", icon),
                  ("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")), ("/*ESPTOOL*/", tool), ("/*SCRIPT*/", _read(SRC, "page.js"))):
@@ -133,6 +135,7 @@ def server(port, body):
             here = self.server.server_address[1]
             if self.headers.get("Host") not in ("127.0.0.1:%d" % here, "localhost:%d" % here):      # not another site's name that points here
                 return self.send_error(403)
+            self.path = self.path.split("?")[0]          # ?lang=de is for the page, not for us
             if self.path == "/":                         # the page finds images and pictures beside itself, as on a website
                 self.send_response(302)
                 self.send_header("Location", "/docs/onboard.html")

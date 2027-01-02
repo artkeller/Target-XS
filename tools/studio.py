@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - studio: your app live in the browser while you write it, on every board it fits
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/studio.py [<app>] [board ...] [--port <n>] [--no-browser]        Ctrl+C ends it

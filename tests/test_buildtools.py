@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - build.sh with the helpers ESP-IDF brings: old and new ones, missing ones, a folder shared by two systems
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """ESP-IDF fetches its helpers by a list of its own, which changes: on one PC esptool 5 and esp_idf_size 2, on the next 4 and 1, with
 other names for the same thing. Stand-ins here take only the words of their version, as the real ones do. Needs bash; no ESP-IDF."""

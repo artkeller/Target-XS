@@ -1,5 +1,5 @@
 # Target-XS - the property catalog: quantities a board has, with their units
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Platform-neutral like the capability catalog: an app's design and the ergonomic rules use these names.
@@ -7,8 +7,8 @@
 # computed from stated values, never stored in a board file.
 catalog: properties
 properties:
-  - {name: display.w_px,      unit: px,   what: "width in the panel's natural orientation"}
-  - {name: display.h_px,      unit: px,   what: "height in the panel's natural orientation"}
+  - {name: display.w_px,      unit: px,   what: "width as the board is held"}
+  - {name: display.h_px,      unit: px,   what: "height as the board is held"}
   - {name: display.short_px,  unit: px,   what: the shorter side, derived: true}
   - {name: display.long_px,   unit: px,   what: the longer side, derived: true}
   - {name: display.aspect,    unit: "1",  what: shorter side / longer side, derived: true}

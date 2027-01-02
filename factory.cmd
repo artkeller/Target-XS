@@ -1,6 +1,6 @@
 @echo off
 rem Target-XS - factory backup / restore / Smoketest flashing (Windows)
-rem Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+rem Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 rem (C) 2026 Thomas Walloschke, secon trust consult
 rem   factory.cmd ports                      the serial ports; the board is marked
 rem   factory.cmd backup                     the one board found, or: factory.cmd backup --port COM5
@@ -9,7 +9,7 @@ rem   factory.cmd flash ws43b                refused without a backup of exactly
 rem   factory.cmd settime                    set the board's clock from this PC; says how it was found
 rem   factory.cmd options                    look for parts added to the board, keep the result there
 rem   factory.cmd recal                      erase the stored touch calibration; the board calibrates again
-rem   factory.cmd onboard                    a new board: opens a page in the browser that gets to know it; writes nothing to it
+rem   factory.cmd onboard                    a new board: opens a page in the browser that gets to know it; an app only after a backup
 rem   factory.cmd studio                     no board needed: the Smoketest in the browser, its files beside it: change, save, see
 rem   factory.cmd studio ..\my-app           the same for your own app
 rem   factory.cmd restore backups\<file>.bin

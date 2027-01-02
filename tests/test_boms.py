@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the board BOMs and the Integration BOMs (tools/boardbom.py)
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """No board, no ESP-IDF: looks at boms/, at the Integration BOMs beside the images in firmware/, and at what the tool does
 when a board answers differently."""
@@ -114,7 +114,7 @@ def main():
     # with an image on it
     made = sorted(glob.glob(os.path.join(ROOT, "firmware", "*_%s.*.integration.cdx.json" % tgxs.VERSION)))
     images = sorted(glob.glob(os.path.join(ROOT, "firmware", "*_%s.cdx.json" % tgxs.VERSION)))
-    images = [x for x in images if not os.path.basename(x).startswith(("analyzer_", "probe_"))]
+    images = [x for x in images if not os.path.basename(x).startswith(("analyzer_", "probe_", "look_"))]
     if not images:
         print("skip  no images of this version in firmware/ (build.sh --all makes them)")
     else:

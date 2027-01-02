@@ -1,5 +1,5 @@
 // Target-XS - board: calibration of a resistive touch panel - the four corners once, the values kept in NVS
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdlib.h>
 #include "esp_log.h"
@@ -36,7 +36,7 @@ void touch_calibrate(void) {
     // the calibration is stored with the display mapping it was made under; a changed mapping (another
     // mirroring or size in a new release) makes it invalid, and the crosses come again
     // tag: display size and mirroring, plus the calibration's own format (format 5: four corners)
-    const int32_t tag = (5 << 28) | (DEV_DISP_W << 16) | (DEV_DISP_H << 4) | (DEV_DISP_MIRROR_X << 1) | DEV_DISP_MIRROR_Y;
+    const int32_t tag = (5 << 28) | (DEV_DISP_W << 16) | (DEV_DISP_H << 4) | ((DEV_DISP_TURN == 90) << 2) | (DEV_DISP_MIRROR_X << 1) | DEV_DISP_MIRROR_Y;
     int32_t cal[7] = {0};
     size_t len = sizeof cal;
     // NVS namespace "devdb": an early name, kept so that calibrated boards keep their calibration

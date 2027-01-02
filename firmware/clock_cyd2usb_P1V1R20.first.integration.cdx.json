@@ -1,0 +1,408 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:fb114f20-081d-5e26-81c9-0ab37aa8d24b",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-02T00:00:00Z",
+  "lifecycles": [
+   {
+    "phase": "build"
+   }
+  ],
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "Target-XS boardbom.py",
+     "version": "P1V1R20",
+     "supplier": {
+      "name": "secon trust consult",
+      "contact": [
+       {
+        "email": "contact@secon-tc.eu"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "authors": [
+   {
+    "name": "Thomas Walloschke",
+    "email": "contact@secon-tc.eu"
+   }
+  ],
+  "supplier": {
+   "name": "secon trust consult",
+   "contact": [
+    {
+     "email": "contact@secon-tc.eu"
+    }
+   ]
+  },
+  "component": {
+   "type": "device",
+   "bom-ref": "device",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "clock_cyd2usb_P1V1R20 on Cheap Yellow Display 2.8\" 2 USB",
+   "version": "P1V1R20 on first",
+   "description": "Integration BOM: a board of this variant with this image on it",
+   "properties": [
+    {
+     "name": "tgxs:magic",
+     "value": "TGXS-P1V1R20-20270102"
+    },
+    {
+     "name": "tgxs:project",
+     "value": "TGXS"
+    },
+    {
+     "name": "tgxs:organisation",
+     "value": "SECON-TC"
+    },
+    {
+     "name": "tgxs:board",
+     "value": "cyd2usb"
+    },
+    {
+     "name": "tgxs:variant",
+     "value": "first"
+    },
+    {
+     "name": "tgxs:parts_used",
+     "value": "7"
+    },
+    {
+     "name": "tgxs:parts_left_alone",
+     "value": "0"
+    }
+   ]
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "firmware",
+   "bom-ref": "image:clock_cyd2usb_P1V1R20.bin",
+   "supplier": {
+    "name": "secon trust consult"
+   },
+   "name": "clock_cyd2usb_P1V1R20",
+   "version": "P1V1R20",
+   "description": "clock for cyd2usb",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "32523e996e12abeda37825405701af9c1ab90e86f69e23c314a9aecc149157fa"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "289f4ee461a696e3c4ab1722c280326843af48b53d77cb2938c1313829cd3dd377ba0aa8c1d0d9b4b45c0ef41425bed974974f190a95c9537746f2eda2f61cb7"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:d8176d9e-fb4b-54f7-a05d-c3c18e1402c9/1",
+     "comment": "SBOM of the image: clock_cyd2usb_P1V1R20.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "35fed59d1a41d50aefdc35cf1d3bc8543b65041dbc57e94044ef1bf7b9e638f8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "board:cyd2usb",
+   "manufacturer": {
+    "name": "Sunton and others"
+   },
+   "name": "Cheap Yellow Display 2.8\" 2 USB",
+   "version": "first",
+   "description": "Board, variant \"first\": 1 device, 4 recordings by the probe",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1",
+     "comment": "board BOM: cyd2usb-first.cdx.json",
+     "hashes": [
+      {
+       "alg": "SHA-256",
+       "content": "5d41e34c277df97d15b8892b8808f34b2c88f9663201e10c502d248f1668559e"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "chip",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32-D0WD-V3",
+   "version": "v3.1",
+   "description": "microcontroller",
+   "cpe": "cpe:2.3:h:espressif:esp32-d0wd-v3:-:*:*:*:*:*:*:*",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#chip",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "firmware",
+   "bom-ref": "chip-rom",
+   "manufacturer": {
+    "name": "Espressif Systems (Shanghai) CO LTD"
+   },
+   "name": "ESP32 ROM code",
+   "version": "v3.1",
+   "description": "the first program that runs; fixed in the chip, so only another chip revision changes it",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#chip-rom",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "flash",
+   "manufacturer": {
+    "name": "XMC (Wuhan Xinxin Semiconductor Manufacturing)"
+   },
+   "name": "XMC flash 204016",
+   "description": "flash memory, 4 MB: holds the image",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#flash",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "module",
+   "name": "ESP32-WROOM-32",
+   "description": "module with the chip and its flash",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#module",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ili9341",
+   "manufacturer": {
+    "name": "Ilitek"
+   },
+   "name": "ILI9341",
+   "description": "display controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#ili9341",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: display"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "xpt2046",
+   "name": "XPT2046",
+   "description": "resistive touch controller",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#xpt2046",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "for: touch"
+    }
+   ]
+  },
+  {
+   "type": "device",
+   "bom-ref": "ch340",
+   "manufacturer": {
+    "name": "WCH (Nanjing Qinheng Microelectronics)"
+   },
+   "name": "CH340C",
+   "description": "USB to serial converter",
+   "externalReferences": [
+    {
+     "type": "bom",
+     "url": "urn:cdx:f01f0b4e-e2dd-5fc6-ad69-3b7a1a796212/1#ch340",
+     "comment": "this part in the board BOM"
+    }
+   ],
+   "properties": [
+    {
+     "name": "tgxs:used_by_image",
+     "value": "yes"
+    },
+    {
+     "name": "tgxs:because",
+     "value": "every image needs it"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "device",
+   "dependsOn": [
+    "board:cyd2usb",
+    "image:clock_cyd2usb_P1V1R20.bin"
+   ]
+  },
+  {
+   "ref": "image:clock_cyd2usb_P1V1R20.bin",
+   "dependsOn": [
+    "ch340",
+    "chip",
+    "chip-rom",
+    "flash",
+    "ili9341",
+    "module",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "board:cyd2usb",
+   "dependsOn": [
+    "ch340",
+    "ili9341",
+    "module",
+    "xpt2046"
+   ]
+  },
+  {
+   "ref": "chip",
+   "dependsOn": [
+    "chip-rom"
+   ]
+  },
+  {
+   "ref": "chip-rom",
+   "dependsOn": []
+  },
+  {
+   "ref": "flash",
+   "dependsOn": []
+  },
+  {
+   "ref": "module",
+   "dependsOn": [
+    "chip",
+    "flash"
+   ]
+  },
+  {
+   "ref": "ili9341",
+   "dependsOn": []
+  },
+  {
+   "ref": "xpt2046",
+   "dependsOn": []
+  },
+  {
+   "ref": "ch340",
+   "dependsOn": []
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "board:cyd2usb"
+   ]
+  }
+ ]
+}

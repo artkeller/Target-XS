@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the cleaner: does the code of an app go with its requires.yaml? Asked before the compiler, answered in plain words
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/cleaner.py <app> [--de]        what does not go together; exit code 1 when there is something

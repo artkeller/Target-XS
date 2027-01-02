@@ -5,17 +5,26 @@
   <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="420">
 </picture>
 
-![Target-XS: eine App auf vier ESP32-Display-Boards mit demselben Bild](docs/hero.png)
+![Target-XS: eine App auf fünf ESP32-Display-Boards mit demselben Bild](docs/hero.png)
 
-<!-- Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+**Von mir gebaut, mit KI als Werkzeug.** Wer was gemacht hat und warum du es nicht einfach glauben musst: [AI-DECLARATION.de.md](AI-DECLARATION.de.md)
 
-**Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf vier Boards von zwei Herstellern, von 240 × 320 bis
+**Ein Proof of Concept mit Anspruch.** Was es kann, wo es aufhört und wie Tester helfen können: [LIMITATIONS.de.md](LIMITATIONS.de.md)
+
+**Sieh es laufen:** [artkeller.github.io/Target-XS](https://artkeller.github.io/Target-XS/?lang=de) - die Uhr auf fünf Boards in deinem Browser, und ein Weg, sie auf deinem zu sehen, ohne etwas daran zu ändern.
+
+<!-- Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime> -->
+
+**Die App weiß nicht, auf welchem Board sie läuft.** Dieselben Quellen laufen unverändert auf fünf Boards, von 240 × 320 bis
 800 × 480 Pixel, mit resistivem oder kapazitivem Touch, mit oder ohne PSRAM.
 
 Board-Unterstützung nach Fähigkeiten. Eine App sagt, was sie braucht - Display, Touch, eine Uhr - in Worten
 eines gemeinsamen Katalogs; Target-XS entscheidet, welche Boards passen, sagt bei den anderen warum nicht,
 erzeugt für jedes passende Board die Konfiguration der App, prüft beim Start, dass es das richtige Board ist,
 und flasht es (vorher mit Sicherung der Werks-Firmware). Programme tragen kein eigenes Boardwissen.
+
+Das Ziel ist Portabilität: ein Entwurf, der auf das nächste Board mitzieht. Seiten beschreibt man in Prozent, und die Pixel setzt Target-XS, mit Absicht. Wer lieber jeden Pixel selbst setzt, findet dafür sehr gute
+Werkzeuge; beides ergänzt sich.
 
 Was die Displays oben zeigen, ist nicht für das Bild gezeichnet: Es ist die Ausgabe der App, die hier folgt, aus einem Satz Quellen, die Boards
 in ihrer echten Größe zueinander (`tools/preview.py`, `tools/mkhero.py`).
@@ -26,7 +35,7 @@ Das ist das ganze Programm:
 
 ```c
 // Clock - this is the whole program
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include "tgxs_lvgl.h"
 
@@ -40,7 +49,7 @@ Das ist das ganze Design:
 
 ```yaml
 # Clock - this is the whole design
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 app: clock
 name: Clock
@@ -72,16 +81,16 @@ Und so kommt sie auf ein Board:
 factory.cmd flash --app clock           stellt fest, welches Board es ist, und flasht das passende Image
 ```
 
-Die Arbeit ist nicht verschwunden. Sie steckt in Target-XS und wird dort einmal gemacht statt in jeder App neu: vier Display-Treiber, zwei Arten Touch, die passenden Schriften, das
+Die Arbeit ist nicht verschwunden. Sie steckt in Target-XS und wird dort einmal je Board gemacht statt in jeder App neu: die Display-Treiber, zwei Arten Touch, die passenden Schriften, das
 Bild, für jeden Bildschirm zugeschnitten und dort abgedunkelt, wo ein Text es braucht, die Uhr mit ihren Zeitzonen, das Licht, das zurückgeht, wenn niemand da ist. Lege dein
 eigenes Bild an die Stelle von `silk.png`, dann ist es deine Uhr.
 
 Das Wetter ist erfunden, und der Bildschirm sagt das auch. Target-XS hat noch keinen Funk; sobald es ihn hat, ändert sich die Quelle des Wertes und die Seite nicht.
 
-**Was dieses Release kann:** Das [Datenblatt zu P1V1R19](docs/DATASHEET.de.md) ist eine Tabelle aller Merkmale, von den 598 Zeitzonen bis zur Stückliste, und kennzeichnet, was ein echtes Board noch nicht bestätigt hat.
+**Was dieses Release kann:** Das [Datenblatt zu P1V1R20](docs/DATASHEET.de.md) ist eine Tabelle aller Merkmale, von den 598 Zeitzonen bis zur Stückliste, und kennzeichnet, was ein echtes Board noch nicht bestätigt hat.
 Was noch offen ist, steht im [Testplan](docs/TESTPLAN.de.md).
 
-**Ohne Board ausprobieren:** [docs/live-clock.html](docs/live-clock.html) oder für den Boardtest [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Die App läuft dort auf allen vier Boards zugleich, und
+**Ohne Board ausprobieren:** [docs/live-clock.html](docs/live-clock.html) oder für den Boardtest [docs/live.html](docs/live.html) herunterladen und im Browser öffnen. Die App läuft dort auf allen fünf Boards zugleich, und
 du kannst auf die Bildschirme tippen.
 
 ## Wegweiser
@@ -91,6 +100,7 @@ du kannst auf die Bildschirme tippen.
 | wissen, was in welchem Board steckt | [docs/BOARDS.md](docs/BOARDS.md) |
 | wissen, welcher Stecker, Akku oder Zusatz wo passt und welche Boards kommen | [docs/HARDWARE.md](docs/HARDWARE.md) (englisch) |
 | Werks-Firmware sichern, Board bestimmen, flashen | [Sicherung](#vor-jedem-flashen-sicherung-der-werks-firmware) |
+| die ersten Schritte im Browser gehen: Display-Test, Sicherung, erste App | [die Onboarding-Seite](#die-ersten-schritte-im-browser) |
 | die Uhr stellen | `factory settime`, [Die Uhr](#die-uhr) |
 | Akku oder ein Zusatzteil nutzen | [Zusatzteile und Akku](#zusatzteile-und-akku) |
 | eine App schreiben, selbst oder mit einer KI | [Eigene App](#eigene-app-selbst-oder-mit-einer-ki) |
@@ -173,6 +183,23 @@ Neues Board: ähnlichste Datei kopieren, Abweichungen eintragen, jeden Wert grad
 Die Smoketest-App verlangt Display, Backlight und Touch; Ton, LED, Bewegungssensor, RTC und Akkuspannung sind
 optional.
 
+## Die ersten Schritte im Browser
+
+[docs/onboard.html](docs/onboard.html) braucht keine Installation: Chrome oder Edge auf einem Computer oder Firefox ab 151, von der [Website](https://artkeller.github.io/Target-XS/docs/onboard.html?lang=de) oder von diesem PC mit
+`factory.cmd onboard`. Sie ist eine **Vorschau**, für die Boards mit klassischem ESP32: das Yellow Board (getestet), beide Freenove-Boards (an den Boards noch nicht probiert).
+
+**Zeig es auf deinem Board.** Unser kleines Programm geht in den Arbeitsspeicher des Boards und zeichnet ein Bild. Der Flash wird weder ausgelesen noch beschrieben. Um das Board zu erkennen, fragt die Seite den Chip nach seinem Typ und
+sieht sich die Pins an. Deine App hält solange an und startet danach neu; was sie nicht gespeichert hat, ist weg, wie bei jedem Neustart. Mit dem Haken beim Beweis rechnet der Chip die Prüfsumme seines ganzen Flash aus, vorher und nachher.
+
+**Lerne dein Board kennen.** Bild, Ecken und Farben: Ein Mensch sagt, was zu sehen ist, weil bei manchen Boards keine Messung verrät, welches Display darauf sitzt. Dann die vollständige Sicherung der Hersteller-Software, die auf deinen
+PC geht und nirgendwo sonst hin; dann eine App; dann die Uhr. Ohne Sicherung wird nichts aufgespielt. Die MAC-Adresse deines Boards verlässt nie deinen Browser.
+
+**Ein Board, das wir noch nicht kennen.** Die Seite zeigt, was sie gemessen hat: Chip, Flash, wie die Pins beschaltet sind. Wenn du magst, bereitet sie damit eine Nachricht bei GitHub vor; du liest sie dort und schickst sie selbst
+ab. Wir versuchen, das Board so bald wie möglich aufzunehmen. MAC-Adresse und Seriennummer sind nicht dabei.
+
+**Das Yellow Board** wird unter demselben Namen mit einem von zwei Displays verkauft und sagt nicht, mit welchem. Deshalb schickt die Kommandozeile jedes zuerst zum Arzt (`factory doctor`, `factory release`), und die Seite bittet dich,
+hinzusehen. Es liegt quer: Hochkant wird sein Bild schon nach wenigen Grad Kippen milchig.
+
 ## Vor jedem Flashen: Sicherung der Werks-Firmware
 
 Ein Board mit Datenkabel anstecken, dann (Windows: `factory.cmd`, Linux/macOS: `./factory.sh`):
@@ -185,7 +212,7 @@ factory.cmd verify                      die neueste Sicherung: Inhalt geprüft, 
 factory.cmd analyze                     flasht den Board-Analyzer: welches Board ist das? stellt Uhr und Zeitzone
 factory.cmd probe                       welches Board ist das? schreibt nichts, braucht keine Sicherung
 factory.cmd flash                       Analyse, dann die Smoketest-App für das gefundene Board
-factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R19.bin direkt, meldet dann die Boardprüfung der App
+factory.cmd flash ws43b                 schreibt firmware/smoketest_ws43b_P1V1R20.bin direkt, meldet dann die Boardprüfung der App
                                         (beides ohne Sicherung dieses Boards verweigert)
 factory.cmd flash --app ..\meine-app    dasselbe für eine andere App, gebaut mit build.sh --app
 factory.cmd settime                     stellt die Uhr des Boards von diesem PC und sagt, wie sie ging; flasht nichts, braucht
@@ -405,8 +432,13 @@ SBOM und Board-Stückliste mit Nummer und SHA-256 und sagt zu jedem Teil, ob die
 - Nichts darin unterscheidet dein Board von einem anderen derselben Art: keine MAC-Adresse, keine Seriennummer.
 - Schwachstellen stehen in keiner der drei Listen. Sie gehören in ein VEX-Dokument, das per BOM-Link auf jedes Teil zeigen kann.
 
-## Was getestet ist (P1V1R19)
+## Was getestet ist (P1V1R20)
 
+- P1V1R20 auf dem Yellow Board (01.01.2027, von Hand, Bild noch hochkant): Display-Test, Sicherung, Uhr und Smoketest, Kalibrierung, LED, Uhr stellen, alles aus dem Browser. Das Lesen lief mit 230.400 Baud bis etwa zur Hälfte und dann
+  langsamer: Die Seite schaltet von selbst zurück. **Offen, auf den Boards:** das Bild im Querformat, die weckende Berührung, „Zeig es auf deinem Board“, die Seite mit beiden Freenove-Boards.
+- P1V1R20, in den Tests: Die Onboarding-Seite in Chrome gegen einen emulierten ESP32: jede Antwort, ein falsches Board, ein gezogenes Kabel, ein beschädigtes Stück Bild; „Zeig es auf deinem Board“ lässt jedes Byte des Flash, wie es war,
+  und der Bootloader bekommt keinen Befehl, der ihn liest oder beschreibt. Ein quer gehaltenes Board zeigt das Bild bei jeder Spiegelung richtig herum. Die Seite der Uhr steht beim Ziehen still, auf allen fünf Boards.
+- P1V1R20: die Website (`tests/test_site.py`): jeder Link, die 26 Zeilen gegen die Dateien der Uhr, die Uhr läuft auf fünf Boards in drei Sprachen, auch in der Breite eines Handys. **Offen:** online.
 - P1V1R19: Dimmen, Schlafen und Aufwachen in der Vorschau auf allen vier Boards (`tests/test_idle.py`): Die Berührung, die weckt, drückt nichts; eine App kann widersprechen und sich zu
   einer Zeit wecken lassen. In QEMU schläft die Firmware so weit ein, wie der Emulator folgen kann; den Schlaf des Chips kennt er nicht. **Offen, auf den Boards:** der Schlaf selbst und
   jeder Weg heraus: Berühren, Bewegen, BOOT; vor allem das Bild danach auf den beiden Boards mit RGB-Panel.

@@ -1,5 +1,5 @@
 // Target-XS - the look program: a display on SPI (panel.h)
-// Version: P1V1R20 | Magic: TGXS-P1V1R20-20261231 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 //
 // Only commands that the ST7789, the ILI9341 and the ST7796 have in common, so a picture does not depend on knowing which
@@ -54,6 +54,30 @@ static void fill(int x, int y, int w, int h, uint16_t c) {
     for (int i = 0; i < w; i++) s_line[i] = c;
     spi_transaction_t t = {.length = 16 * w, .tx_buffer = s_line};
     for (int i = 0; i < h; i++) spi_device_polling_transmit(s_dev, &t);
+}
+
+#define ROWS 8192                                            // bytes of a picture at a time
+static uint8_t* s_rows;
+
+int panel_rows(int y, int rows) {
+    if (!s_dev || y < 0 || rows < 1 || y + rows > s_s.h || rows * s_s.w * 2 > ROWS) return 0;
+    if (!s_rows) s_rows = heap_caps_malloc(ROWS, MALLOC_CAP_DMA);
+    return s_rows ? rows * s_s.w * 2 : 0;
+}
+uint8_t* panel_rows_at(void) { return s_rows; }
+
+const char* panel_rows_show(int y, int bytes) {
+    int w = s_s.w, h = bytes / 2 / w;
+    if (!s_dev) return "no display";
+    uint8_t ca[4] = {0, 0, (w - 1) >> 8, w - 1}, ra[4] = {y >> 8, y, (y + h - 1) >> 8, y + h - 1};
+    send(0x2A, ca, 4);
+    send(0x2B, ra, 4);
+    send(0x2C, NULL, 0);
+    for (int i = 0; i < h; i++) {
+        spi_transaction_t t = {.length = 16 * w, .tx_buffer = s_rows + 2 * w * i};
+        spi_device_polling_transmit(s_dev, &t);
+    }
+    return NULL;
 }
 
 static const char* attach(void) {

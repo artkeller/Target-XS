@@ -1,0 +1,107 @@
+# Target-XS - every sentence of the first page, in English, German and Japanese. tools/mksite.py puts them in
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# (C) 2027 Thomas Walloschke, secon trust consult
+#
+# {lines}, {design}, {code}, {boards} are counted when the page is made, so no number here can go stale. [[text|address]] is a link.
+title: {en: "Target-XS: one app, many ESP32 displays", de: "Target-XS: eine App, viele ESP32-Displays", ja: "Target-XS：ひとつのアプリ、たくさんの ESP32 ディスプレイ"}
+n_why: {en: "Why", de: "Warum", ja: "なぜ"}
+n_show: {en: "On your board", de: "Auf deinem Board", ja: "あなたのボードで"}
+n_state: {en: "What works", de: "Was geht", ja: "できること"}
+n_more: {en: "More", de: "Mehr", ja: "もっと見る"}
+
+kicker: {en: "One app for many ESP32 boards with a display", de: "Eine App für viele ESP32-Boards mit Display", ja: "ディスプレイ付き ESP32 ボードのための、ひとつのアプリ"}
+h_lines: {en: "lines: a complete clock.", de: "Zeilen: eine ganze Uhr.", ja: "行で、時計がまるごと。"}
+h_boards: {en: "boards: the same {lines} lines.", de: "Boards: dieselben {lines} Zeilen.", ja: "枚のボードで、同じ {lines} 行。"}
+lead: {en: "{design} lines say what is to be seen. {code} lines of C start it. No pin, no display chip and no board name is in them: read them below.", de: "{design} Zeilen sagen, was zu sehen ist. {code} Zeilen C starten es. Kein Pin, kein Display-Chip und kein Board-Name steht darin: Lies sie unten nach.", ja: "{design} 行は「何を見せるか」、{code} 行の C は「それを動かす」。ピン番号も、表示チップも、ボード名も出てきません。下で全部読めます。"}
+b_show: {en: "Show it on your board", de: "Zeig es auf deinem Board", ja: "自分のボードに映す"}
+b_github: {en: "GitHub", de: "GitHub", ja: "GitHub"}
+live_on: {en: "This is the app itself, running in your browser, the boards in their true sizes to each other. Tap them.", de: "Das ist die App selbst, sie läuft in deinem Browser, die Boards in ihrer echten Größe zueinander. Tippe sie an.", ja: "これは画像ではなくアプリそのもので、ブラウザの中で動いています。大きさの比率は実物どおり。触ってみてください。"}
+live_off: {en: "These are pictures. In Chrome or Edge from 137, Firefox from 153 and Safari from 27 the app itself runs here.", de: "Das sind Bilder. In Chrome oder Edge ab 137, Firefox ab 153 und Safari ab 27 läuft hier die App selbst.", ja: "これは静止画です。Chrome・Edge 137 以降、Firefox 153 以降、Safari 27 以降では、アプリそのものがここで動きます。"}
+live_load: {en: "The app is being fetched …", de: "Die App wird geholt …", ja: "アプリを読み込んでいます…"}
+
+code_h: {en: "All {lines} lines", de: "Alle {lines} Zeilen", ja: "{lines} 行、これで全部"}
+code_p: {en: "Point at a line, or tap it: the boards show what it does.", de: "Zeig auf eine Zeile oder tippe sie an: Die Boards zeigen, was sie bewirkt.", ja: "行を指すか、タップしてください。何をしている行なのか、ボードが教えてくれます。"}
+l_name: {en: "What the app is called, and who owns it.", de: "Wie die App heißt und wem sie gehört.", ja: "アプリの名前と権利者。"}
+l_ui: {en: "Drawn with LVGL, the graphics library most ESP32 displays use.", de: "Gezeichnet mit LVGL, der Grafikbibliothek der meisten ESP32-Displays.", ja: "描画は LVGL。ESP32 のディスプレイで最もよく使われるライブラリです。"}
+l_requires: {en: "Without these it makes no sense. A board that lacks one is left out, and is told why.", de: "Ohne das geht es nicht. Fehlt einem Board etwas davon, wird es ausgelassen, mit Begründung.", ja: "これがないと成り立ちません。足りないボードは、理由を示して対象から外します。"}
+l_optional: {en: "Used where it is: a clock chip, a motion sensor. Where it is missing nothing is built in, and nobody misses it.", de: "Wird benutzt, wo es da ist: ein Uhrenchip, ein Bewegungssensor. Wo es fehlt, wird nichts eingebaut, und es fällt nicht auf.", ja: "あれば使います：時計チップ、モーションセンサー。なければ組み込まず、困ることもありません。"}
+l_demo: {en: "A made-up value, and the screen says so: it has the word demo behind it.", de: "Ein erfundener Wert, und der Bildschirm sagt es auch: Dahinter steht das Wort demo.", ja: "これは架空の値。画面にも demo と表示され、本物のふりはしません。"}
+l_idle: {en: "Nobody there for two minutes: the light goes down to 20 percent. A finger, a movement or the BOOT key brings it back.", de: "Zwei Minuten niemand da: Das Licht geht auf 20 Prozent zurück. Ein Finger, eine Bewegung oder die BOOT-Taste holt es wieder.", ja: "2 分間だれもいなければ明るさを 20 % に。指、動き、BOOT キーで元に戻ります。"}
+l_design: {en: "The design in percent, from 240 × 320 pixels up. Target-XS works out pixels and font sizes for each board.", de: "Der Entwurf in Prozent, ab 240 × 320 Pixel. Pixel und Schriftgrößen rechnet Target-XS für jedes Board aus.", ja: "レイアウトは百分率で、240 × 320 ピクセルから。ピクセル数と文字の大きさはボードごとに Target-XS が計算します。"}
+l_back: {en: "One picture. For each board it is cut, scaled, and made a little darker behind the letters.", de: "Ein Bild. Für jedes Board wird es zugeschnitten, skaliert und hinter der Schrift etwas abgedunkelt.", ja: "画像は 1 枚だけ。ボードごとに切り抜き、拡大縮小し、文字の後ろだけ少し暗くします。"}
+l_weather: {en: "The line at the top.", de: "Die Zeile oben.", ja: "いちばん上の行。"}
+l_time: {en: "The time. The largest digits that fit are taken, on each board its own.", de: "Die Uhrzeit. Target-XS nimmt für jedes Board die größten Ziffern, die dort passen.", ja: "時刻。そのボードに収まる、いちばん大きな数字を選びます。"}
+l_day: {en: "Weekday and date. Without a time there are dashes, never a wrong one.", de: "Wochentag und Datum. Ohne Zeit stehen dort Striche, nie eine falsche.", ja: "曜日と日付。時刻が分からないときは線を表示し、間違った時刻は出しません。"}
+l_copyright: {en: "The copyright line. After ten seconds it steps aside; a finger at the lower edge calls it back.", de: "Die Copyright-Zeile. Nach zehn Sekunden geht sie beiseite; ein Finger am unteren Rand holt sie zurück.", ja: "著作権表示。10 秒たつと引っ込み、画面の下端に触れると戻ります。"}
+l_landscape: {en: "Held across, the same page. An app may also give a second one.", de: "Im Querformat dieselbe Seite. Eine App darf auch eine eigene mitgeben.", ja: "横向きでも同じページ。別のレイアウトを用意することもできます。"}
+l_ergo: {en: "Before anything is built, it is worked out whether every text can be read at 30 cm and every key be hit.", de: "Vor dem Bauen wird ausgerechnet, ob jeder Text aus 30 cm lesbar und jede Taste zu treffen ist.", ja: "ビルドの前に、30 cm の距離で文字が読めるか、キーを指で押せるかを計算します。"}
+l_c: {en: "The whole program: check the board, show the page.", de: "Das ganze Programm: das Board prüfen, die Seite zeigen.", ja: "プログラムはこれだけ：ボードを確かめ、ページを表示する。"}
+
+rest_h: {en: "And where is the rest?", de: "Und wo steckt der Rest?", ja: "残りはどこに？"}
+rest_p: {en: "There is no magic in it. The work lies underneath: in one file for each board with its pins, display and touch, in the drivers, and in LVGL. On the Yellow Board the finished clock takes {image} KB. That work is done once for a board, not once for every app.", de: "Zauberei ist das nicht. Die Arbeit steckt darunter: in einer Datei je Board mit Pins, Display und Touch, in den Treibern und in LVGL. Auf dem Yellow Board ist die fertige Uhr {image} KB groß. Diese Arbeit macht man einmal je Board, nicht einmal je App.", ja: "魔法ではありません。仕事はその下にあります：ピン・表示・タッチを書いたボードごとのファイル、ドライバー、そして LVGL。Yellow Board 用に完成した時計は {image} KB です。この仕事はボードごとに一度だけ。アプリごとに繰り返す必要はありません。"}
+
+why_h: {en: "Why there is such a thing", de: "Warum es das gibt", ja: "なぜ作ったのか"}
+why_1h: {en: "The same name, another board", de: "Derselbe Name, ein anderes Board", ja: "同じ名前、ちがうボード"}
+why_1: {en: "Every board is wired differently. With the well-known Yellow Board it is a lottery even under one name: there are boards with this or that display chip, and only the eye can tell. Ours told us nothing when we asked it, so a person had to look.", de: "Jedes Board ist anders verdrahtet. Beim bekannten Yellow Board ist es sogar unter einem Namen Lotterie: Es gibt Boards mit diesem und mit jenem Display-Chip, und nur das Auge kann es sagen. Unseres hat auf Fragen nicht geantwortet, also musste ein Mensch hinsehen.", ja: "配線はボードごとに違います。有名な Yellow Board は、同じ名前でも表示チップが違うことがあり、まるでくじ引き。見分けられるのは人の目だけです。私たちの 1 枚は問いかけに答えず、人が画面を見て確かめました。"}
+why_2h: {en: "The app says what, Target-XS knows how", de: "Die App sagt was, Target-XS weiß wie", ja: "アプリは「何を」、Target-XS は「どうやって」"}
+why_2: {en: "An app says that it needs a display, touch and perhaps a clock. Target-XS knows which boards have that, lays out the page for each of them, and checks at the start that it is the right board. On a wrong one the image drives nothing.", de: "Eine App sagt, dass sie ein Display, Touch und vielleicht eine Uhr braucht. Target-XS weiß, welche Boards das haben, richtet die Seite für jedes ein und prüft beim Start, ob es das richtige Board ist. Auf einem falschen steuert das Image nichts an.", ja: "アプリは「ディスプレイとタッチ、できれば時計がほしい」と言うだけ。Target-XS は、それを備えたボードを知っていて、それぞれに合わせてページを配置し、起動時に正しいボードかを確かめます。違うボードでは何も駆動しません。"}
+why_3h: {en: "Nothing gets lost", de: "Nichts geht verloren", ja: "何も失わない"}
+why_3: {en: "Before the first app is written, the maker's software is kept, complete and checked. Without a backup nothing is written.", de: "Bevor die erste App aufgespielt wird, wird die Software des Herstellers gesichert, vollständig und geprüft. Ohne Sicherung wird nichts aufgespielt.", ja: "最初のアプリを書き込む前に、メーカーのソフトウェアを丸ごと保存し、検証します。バックアップなしでは何も書き込みません。"}
+
+move_h: {en: "A design that moves along", de: "Ein Entwurf, der mitzieht", ja: "いっしょに引っ越せるデザイン"}
+move_p: {en: "Target-XS has one aim: portability. An app should run on the next board without being drawn anew. That is why a page is described in percent and Target-XS sets the pixels. That is on purpose.", de: "Target-XS hat ein Ziel: Portabilität. Eine App soll auf dem nächsten Board laufen, ohne dass man sie neu zeichnet. Deshalb beschreibt man die Seite in Prozent, und das Setzen der Pixel übernimmt Target-XS. Das ist Absicht.", ja: "Target-XS の目標はひとつ、移植性です。次のボードでも描き直さずに動くこと。だからページは百分率で書き、ピクセルは Target-XS が決めます。これは意図したことです。"}
+pix_h: {en: "You would rather set your pixels yourself?", de: "Du setzt deine Pixel lieber selbst?", ja: "ピクセルは自分で決めたい？"}
+pix_p: {en: "Then do. There are very good tools for it, and displays made with love are among the finest things makers do. Target-XS is not the right thing for you then. Perhaps later, when the same app is to go onto a second board.", de: "Dann tu das. Es gibt sehr gute Werkzeuge dafür, und mit viel Liebe gestaltete Displays gehören zum Schönsten in der Maker-Szene. Target-XS ist dann nicht das Richtige für dich. Vielleicht später, wenn dieselbe App auf ein zweites Board soll.", ja: "ぜひ、そうしてください。そのための優れた道具がありますし、愛情を込めて作られた画面は、メイカーの世界でも指折りの素敵なものです。その場合、Target-XS は向いていません。同じアプリを 2 枚目のボードで動かしたくなったら、そのときに。"}
+
+try_h: {en: "Try it now: USB cable, board, done", de: "Probier es gleich: USB-Kabel, Board, fertig", ja: "いますぐ試せます：USB ケーブルとボードだけ"}
+try_p: {en: "Nothing to install, no account. A computer with Chrome, Edge or Firefox (from 151) is enough, and the board is recognized by itself.", de: "Nichts installieren, kein Konto. Ein Computer mit Chrome, Edge oder Firefox (ab 151) genügt, und das Board wird automatisch erkannt.", ja: "インストールも登録も不要。Chrome、Edge、Firefox（151 以降）のあるパソコンだけで、ボードは自動で見分けます。"}
+try_1h: {en: "Plug it in", de: "Anstecken", ja: "つなぐ"}
+try_1: {en: "Plug in the board and press the button. The page finds out which board it is, and changes nothing on it. So far this works in the browser with the classic ESP32; for the ESP32-S3 a command on your PC does it.", de: "Board anstecken, Knopf drücken. Die Seite stellt fest, welches Board es ist, und ändert nichts daran. Im Browser geht das bisher mit dem klassischen ESP32; beim ESP32-S3 macht es ein Befehl auf deinem PC.", ja: "ボードをつないでボタンを押すだけ。どのボードかをページが調べ、何も変更しません。ブラウザで使えるのは今のところ従来の ESP32 です。ESP32-S3 はパソコンのコマンドで調べます。"}
+try_2h: {en: "We know your board", de: "Wir kennen dein Board", ja: "知っているボードなら"}
+try_2: {en: "Then our picture is on your display, and if you like, the clock. On your own computer you can make apps of your own for it: see them in the studio at once, then build the image (Linux, or WSL on Windows).", de: "Dann steht unser Bild auf deinem Display und, wenn du magst, die Uhr. Auf deinem eigenen Rechner kannst du eigene Apps dafür machen: im Studio sofort ansehen, dann das Image bauen (Linux, oder WSL unter Windows).", ja: "画面に私たちの画像が現れ、お望みなら時計も動きます。自分のパソコンで自分のアプリも作れます。スタジオですぐに確かめ、イメージをビルドします（Linux、Windows では WSL）。"}
+try_3h: {en: "We do not know it yet", de: "Wir kennen es noch nicht", ja: "まだ知らないボードなら"}
+try_3: {en: "Then we would be glad if you gave us its data: chip, flash, and how its pins are wired. You see beforehand exactly what it is; the MAC address and the serial number are not in it. We try to take the board in as soon as we can.", de: "Dann freuen wir uns, wenn du seine Daten freigibst: Chip, Speicher und wie die Pins beschaltet sind. Du siehst vorher genau, was es ist; MAC-Adresse und Seriennummer sind nicht dabei. Wir versuchen, das Board so bald wie möglich aufzunehmen.", ja: "データを提供していただけるとうれしいです：チップ、フラッシュ、ピンの配線。送る内容は事前にすべて見られ、MAC アドレスとシリアル番号は含まれません。できるだけ早く対応できるよう努めます。"}
+show_h: {en: "What happens on your board", de: "Was dabei auf deinem Board passiert", ja: "そのとき、ボードの中では"}
+show_p: {en: "Our picture comes out of the RAM. Your app stays where it is: we do not read it, we do not load it down, we do not change it. To us it is a black hole.", de: "Unser Bild kommt aus dem Arbeitsspeicher. Deine App bleibt, wo sie ist: Wir lesen sie nicht, wir laden sie nicht herunter, wir ändern sie nicht. Für uns ist sie ein schwarzes Loch.", ja: "画像は RAM から表示します。あなたのアプリはそのまま：読まず、ダウンロードもせず、変更もしません。私たちにとってはブラックホールです。"}
+mem_flash: {en: "Flash", de: "Flash", ja: "フラッシュ"}
+mem_flash_p: {en: "Your app lives here, for good. We stay out.", de: "Hier wohnt deine App, dauerhaft. Wir bleiben draußen.", ja: "あなたのアプリがずっと住む場所。私たちは入りません。"}
+mem_ram: {en: "RAM", de: "Arbeitsspeicher (RAM)", ja: "RAM"}
+mem_ram_p: {en: "Empty after every restart. Here our small program stands for a moment.", de: "Nach jedem Neustart leer. Hier steht unser kleines Programm für einen Augenblick.", ja: "再起動のたびに空になる場所。ここに小さなプログラムを、ほんのひととき置きます。"}
+show_1: {en: "To recognize the board we ask the chip for its type and look at which pins are held up or down.", de: "Um das Board zu erkennen, fragen wir den Chip nach seinem Typ und sehen nach, welche Pins hoch- oder heruntergezogen sind.", ja: "ボードを見分けるため、チップの種類をたずね、どのピンがプルアップ・プルダウンされているかを見ます。"}
+show_2: {en: "Your app is stopped meanwhile and starts again afterwards. What it has not saved is lost, as with any restart.", de: "Deine App hält solange an und startet danach neu. Was sie nicht gespeichert hat, ist weg, wie bei jedem Neustart.", ja: "その間あなたのアプリは止まり、あとで再起動します。保存していない内容は、ふつうの再起動と同じく消えます。"}
+show_3: {en: "If you want proof: the chip itself works out the checksum of its flash, before and after.", de: "Wer es beweisen will: Der Chip rechnet selbst die Prüfsumme seines Flash aus, vorher und nachher.", ja: "証拠がほしい方へ：チップ自身がフラッシュのチェックサムを、前と後に計算します。"}
+show_4: {en: "So far for {ramboards}. In Chrome, Edge or Firefox (from 151) on a computer.", de: "Bisher für {ramboards}. In Chrome, Edge oder Firefox (ab 151) auf einem Computer.", ja: "対応ボード：{ramboards}。パソコンの Chrome、Edge、Firefox（151 以降）で。"}
+preview: {en: "Preview", de: "Vorschau", ja: "プレビュー"}
+
+state_h: {en: "What works, and what is still open", de: "Was geht, und was noch offen ist", ja: "できること、まだのこと"}
+state_p: {en: "Real boards have the last word. What none of them has confirmed yet stands in the [[test plan|TESTPLAN]], point by point.", de: "Echte Boards haben das letzte Wort. Was noch keines bestätigt hat, steht Punkt für Punkt im [[Testplan|TESTPLAN]].", ja: "最後に決めるのは本物のボードです。まだ確認できていないことは、[[テスト計画|TESTPLAN]]に一つずつ書いてあります。"}
+state_yes: {en: "Seen on real boards", de: "Auf echten Boards gesehen", ja: "実機で確認済み"}
+yes_1: {en: "The test app on all five boards, the clock on the Yellow Board", de: "Die Test-App auf allen fünf Boards, die Uhr auf dem Yellow Board", ja: "テストアプリ（5 枚すべて）と時計（Yellow Board）"}
+yes_2: {en: "Recognizing a board without writing to it", de: "Ein Board erkennen, ohne darauf zu schreiben", ja: "書き込まずにボードを見分けること"}
+yes_3: {en: "Backup, writing an app and setting the clock in the browser, on the Yellow Board", de: "Sichern, aufspielen und Uhr stellen im Browser, auf dem Yellow Board", ja: "ブラウザでのバックアップ・書き込み・時刻合わせ（Yellow Board）"}
+state_no: {en: "Still open", de: "Noch offen", ja: "まだのこと"}
+no_1: {en: "The clock on the other four boards, and sleeping and waking: tested on the PC only", de: "Die Uhr auf den anderen vier Boards sowie Schlafen und Aufwachen: bisher nur am PC geprüft", ja: "残り 4 枚での時計、スリープと復帰：PC 上でのみ確認"}
+no_2: {en: "The Yellow Board held across, new in this release", de: "Das Yellow Board im Querformat, neu in diesem Release", ja: "Yellow Board の横向き表示：このリリースの新機能"}
+no_3: {en: "“Show it on your board”: new, on the emulator only so far", de: "„Zeig es auf deinem Board“: neu, bisher nur im Emulator", ja: "「自分のボードに映す」：新機能、今のところエミュレーターのみ"}
+no_4: {en: "Wi-Fi, Bluetooth and the card slot: not in this release", de: "WLAN, Bluetooth und Kartenschacht: nicht in diesem Release", ja: "Wi-Fi、Bluetooth、カードスロット：このリリースにはありません"}
+
+test_h: {en: "A proof of concept, and glad about testers", de: "Ein Proof of Concept, der sich über Tester freut", ja: "これは概念実証です。テストしてくださる方を歓迎します"}
+test_p: {en: "Or a beta, in the older sense of the word. It is made with ambition: what has been tested should work well, and if it does not, that is a bug. Of each type of board we have one; yours may show what ours does not. Where it ends and how you can help: [[limitations|LIMITS]].", de: "Nach alter Lesart eine Beta. Es ist mit Anspruch gemacht: Was getestet ist, soll gut funktionieren, und tut es das nicht, ist es ein Fehler. Von jedem Board-Typ haben wir eines; deines zeigt vielleicht, was unseres nicht zeigt. Wo es aufhört und wie du helfen kannst: [[Grenzen|LIMITS]].", ja: "昔ながらの言い方なら、ベータ版です。それでも手は抜いていません。テスト済みの機能はきちんと動くべきもので、動かなければ不具合です。ボードは各種 1 枚ずつしか持っていません。あなたの 1 枚が、私たちの知らないことを教えてくれるかもしれません。できないことと協力の方法は[[こちら|LIMITS]]。"}
+ai_h: {en: "Built by me, with AI as a tool", de: "Von mir gebaut, mit KI als Werkzeug", ja: "AI を道具として、私が作りました"}
+ai_p: {en: "That was a deliberate decision. Who did what, and why you need not simply trust it, is in the [[AI declaration|AI]].", de: "Das war eine bewusste Entscheidung. Wer was gemacht hat und warum du es nicht einfach glauben musst, steht in der [[KI-Erklärung|AI]].", ja: "よく考えて決めたことです。だれが何をしたか、なぜ鵜呑みにしなくてよいかは、[[AI に関する宣言|AI]]にあります。"}
+
+more_h: {en: "More", de: "Mehr", ja: "もっと見る"}
+m_onboard: {en: "Get to know your board", de: "Lerne dein Board kennen", ja: "ボードを知る"}
+m_onboard_p: {en: "Display test, backup, first app: step by step in the browser.", de: "Display-Test, Sicherung, erste App: Schritt für Schritt im Browser.", ja: "表示テスト、バックアップ、最初のアプリ。ブラウザで順番に。"}
+m_settime: {en: "Set its clock", de: "Die Uhr stellen", ja: "時刻を合わせる"}
+m_settime_p: {en: "To the time of your computer, 598 time zones, from the browser.", de: "Auf die Zeit deines Computers, 598 Zeitzonen, aus dem Browser.", ja: "パソコンの時刻に。598 のタイムゾーン、ブラウザから。"}
+m_live: {en: "The test app, running", de: "Die Test-App, sie läuft", ja: "動くテストアプリ"}
+m_live_p: {en: "Every part of a board on two pages.", de: "Jedes Teil eines Boards auf zwei Seiten.", ja: "ボードの全部品を 2 ページで。"}
+m_data: {en: "Data sheet", de: "Datenblatt", ja: "データシート"}
+m_data_p: {en: "Every feature in one table.", de: "Alle Merkmale in einer Tabelle.", ja: "全機能を 1 つの表に。"}
+m_boards: {en: "The boards", de: "Die Boards", ja: "ボード一覧"}
+m_boards_p: {en: "What each has, and how sure that is.", de: "Was jedes hat, und wie sicher das ist.", ja: "それぞれの装備と、その確かさ。"}
+m_start: {en: "Your own app", de: "Deine eigene App", ja: "自分のアプリを"}
+m_start_p: {en: "By hand or with an AI: the README shows the way.", de: "Selbst oder mit einer KI: Das README zeigt den Weg.", ja: "自分で書くか、AI と一緒に。README が案内します。"}
+foot: {en: "Waveshare, Freenove, Espressif and ESP32 are names or trademarks of their owners; Target-XS is independent of them. The boards are named because they lay on our table, not as a recommendation. Drawn with LVGL. This page counts nobody and sets no cookies; it is hosted by GitHub, which sees your IP address as every web server does.", de: "Waveshare, Freenove, Espressif und ESP32 sind Namen oder Marken ihrer Inhaber; Target-XS ist davon unabhängig. Die Boards sind genannt, weil sie auf unserem Tisch lagen, nicht als Empfehlung. Gezeichnet mit LVGL. Diese Seite zählt niemanden und setzt keine Cookies; sie liegt bei GitHub, das wie jeder Webserver deine IP-Adresse sieht.", ja: "Waveshare、Freenove、Espressif、ESP32 は各所有者の名称または商標で、Target-XS とは無関係です。ボード名を挙げているのは手元にあったからで、推薦ではありません。描画は LVGL。このページは訪問者を数えず、Cookie も使いません。GitHub 上にあるため、ほかの Web サーバーと同じく IP アドレスは GitHub に見えます。"}
+ja_note: {en: "", de: "", ja: "日本語は機械の助けを借りて書きました。おかしなところがあれば、GitHub で教えてください。"}

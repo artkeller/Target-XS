@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - the messages of resolver, cleaner and preview in German, for the pages that speak both languages
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """The tools speak English; a message is written once, where it arises. The studio's page can be read in German as well: de()
 gives a message in German, line by line, and what it does not know - the compiler's own words - as it is."""

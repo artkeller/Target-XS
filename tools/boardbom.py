@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Target-XS - what a board is made of (board BOM), and what a board with an image on it is made of (Integration BOM), CycloneDX 1.6
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 """
     python tools/boardbom.py boards                          writes boms/<board>-<variant>.cdx.json for each released variant, and docs/BOMS.md
@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tgxs                                                         # noqa: E402
 import variants                                                     # noqa: E402
 
-VERSION = "P1V1R19"
-MAGIC = "TGXS-P1V1R19-20261230"
+VERSION = "P1V1R20"
+MAGIC = "TGXS-P1V1R20-20270102"
 ROOT = tgxs.ROOT
 SUPPLIER = {"name": "secon trust consult", "contact": [{"email": "contact@secon-tc.eu"}]}
 CHIPMAKER = "Espressif Systems (Shanghai) CO LTD"
@@ -267,7 +267,7 @@ def page(bs):
             q = p(c)
             L.append("| %s%s%s | %s | %s | %s | %s | %s |" % (q["count"] + " x " if "count" in q else "", c["name"], " " + c["version"] if "version" in c else "", c["description"],
                                                              c.get("manufacturer", {}).get("name", "not stated"), q["presence"], q["identity"], q["evidence"]))
-    return "\n".join(L + ["", "Part names and makers are trademarks of their owners; not affiliated.", "", "(C) 2026 Thomas Walloschke, secon trust consult", ""])
+    return "\n".join(L + ["", tgxs.WITHOUT_GUARANTEE, "", "Part names and makers are trademarks of their owners; not affiliated.", "", "(C) 2026 Thomas Walloschke, secon trust consult", ""])
 
 
 def boards(root=ROOT):

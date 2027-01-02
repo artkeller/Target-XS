@@ -1,4 +1,4 @@
-# Target-XS - P1V1R19
+# Target-XS - P1V1R20
 _local/
 backups/
 apps/*/out/
@@ -15,3 +15,4 @@ tests/cpp_app/app/firmware/
 tests/cpp_app/app/preview/
 tests/clock_app/build/
 tests/clock_app/sdkconfig
+/build/

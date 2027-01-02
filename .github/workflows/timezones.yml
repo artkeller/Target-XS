@@ -1,5 +1,5 @@
 # Target-XS - keeps the time zone database current: a new IANA release becomes a pull request
-# Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+# Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 # (C) 2026 Thomas Walloschke, secon trust consult
 #
 # Every Monday: the newest tzdata from PyPI; if it is another IANA release than the one in catalog/, the files

@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- Target-XS P1V1R19 | Magic: TGXS-P1V1R19-20261230 | (C) 2026 Thomas Walloschke, secon trust consult -->
+<!-- Target-XS P1V1R20 | Magic: TGXS-P1V1R20-20270102 | (C) 2026 Thomas Walloschke, secon trust consult -->
 
 Nothing below is copied into this repository except where said; the tools are installed or used from their own sources.
 

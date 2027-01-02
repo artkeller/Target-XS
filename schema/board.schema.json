@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/artkeller/Target-XS/schema/board.schema.json",
   "title": "Target-XS device (after extends is resolved)",
-  "description": "Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | (C) 2026 Thomas Walloschke, secon trust consult",
+  "description": "Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | (C) 2026 Thomas Walloschke, secon trust consult",
   "type": "object",
   "required": [
     "id",
@@ -304,6 +304,30 @@
             "portrait",
             "landscape"
           ]
+        },
+        "view": {
+          "description": "the axis of the glass over which the board can be tilted before the picture turns pale; the other one is the weak one",
+          "type": "object",
+          "required": [
+            "good",
+            "grade"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "good": {
+              "enum": [
+                "width",
+                "height",
+                "both"
+              ]
+            },
+            "grade": {
+              "$ref": "#/$defs/grade"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
         },
         "color_order": {
           "enum": [
@@ -976,9 +1000,17 @@
       "additionalProperties": false,
       "properties": {
         "orientation": {
+          "description": "how the board is held: what its picture is best seen in, not only how the panel is built",
           "enum": [
             "portrait",
             "landscape"
+          ]
+        },
+        "turn": {
+          "description": "degrees the picture is turned on the panel, clockwise; only where orientation is not display.natural, and only for a display on SPI",
+          "enum": [
+            90,
+            270
           ]
         },
         "auto_rotate": {

@@ -1,5 +1,5 @@
 // Target-XS - board: touch, GT911 (I2C, capacitive) or XPT2046-type (SPI, resistive)
-// Version: P1V1R19 | Magic: TGXS-P1V1R19-20261230 | ID: P=TGXS O=SECON-TC U=<login at runtime>
+// Version: P1V1R20 | Magic: TGXS-P1V1R20-20270102 | ID: P=TGXS O=SECON-TC U=<login at runtime>
 // (C) 2026 Thomas Walloschke, secon trust consult
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,6 +117,10 @@ static int32_t s_cal[6];               // raw x at screen 0, raw x at screen W, 
 
 #if DEV_TOUCH_BUS_SPI_BITBANG
 static void tp_init_io(void) {
+#if DEV_TOUCH_INT >= 0
+    gpio_config_t q = {.pin_bit_mask = 1ULL << DEV_TOUCH_INT, .mode = GPIO_MODE_INPUT};      // low while a finger is down: wakes the chip (doze.c)
+    gpio_config(&q);
+#endif
     gpio_config_t o = {.pin_bit_mask = (1ULL << DEV_TOUCH_CLK) | (1ULL << DEV_TOUCH_DIN) | (1ULL << DEV_TOUCH_CS),
                        .mode = GPIO_MODE_OUTPUT};
     gpio_config(&o);
