@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo/target-xs-logo-dark.svg">
-  <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="420">
+  <img src="docs/logo/target-xs-logo-light.svg" alt="Target-XS" width="140">
 </picture>
 
 ![Target-XS: one app on five ESP32 display boards with the same picture](docs/hero.png)
